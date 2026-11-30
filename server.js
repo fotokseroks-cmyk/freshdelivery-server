@@ -75,17 +75,6 @@ app.get('/api/notify', function (req, res) {
   res.json(notifyCfg);
 });
 
-// Админка публикует уведомление (нужен токен после входа)
-app.post('/api/notify', requireAuth, function (req, res) {
-  const d = req.body || {};
-  if (typeof d.enabled === 'boolean') notifyCfg.enabled = d.enabled;
-  if (typeof d.full === 'boolean') notifyCfg.full = d.full;
-  if (d.color === 'info' || d.color === 'warn' || d.color === 'danger') notifyCfg.color = d.color;
-  if (typeof d.text === 'string') notifyCfg.text = d.text.slice(0, 500);
-  try { fs.writeFileSync(NOTIFY_FILE, JSON.stringify(notifyCfg)); } catch (e) {}
-  res.json({ ok: true });
-});
-
 // ---------- Статика сайта ----------
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -371,6 +360,17 @@ app.post('/api/login', function (req, res) {
 
 app.post('/api/logout', function (req, res) {
   tokens.delete(req.headers['x-admin-token'] || '');
+  res.json({ ok: true });
+});
+
+// Админка публикует уведомление (нужен токен после входа)
+app.post('/api/notify', requireAuth, function (req, res) {
+  const d = req.body || {};
+  if (typeof d.enabled === 'boolean') notifyCfg.enabled = d.enabled;
+  if (typeof d.full === 'boolean') notifyCfg.full = d.full;
+  if (d.color === 'info' || d.color === 'warn' || d.color === 'danger') notifyCfg.color = d.color;
+  if (typeof d.text === 'string') notifyCfg.text = d.text.slice(0, 500);
+  try { fs.writeFileSync(NOTIFY_FILE, JSON.stringify(notifyCfg)); } catch (e) {}
   res.json({ ok: true });
 });
 
