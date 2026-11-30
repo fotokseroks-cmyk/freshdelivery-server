@@ -8,59 +8,109 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#eef3fa;color:#1e293b}
-body::before{content:'';position:fixed;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,#bfdbfe55,transparent 70%);top:-120px;left:-100px;pointer-events:none;z-index:0}
-body::after{content:'';position:fixed;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,#fed7aa55,transparent 70%);bottom:-160px;right:-120px;pointer-events:none;z-index:0}
 #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10}
-.login-card{position:relative;background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(30,64,175,.14);padding:38px 40px;width:360px;text-align:center}
+.login-card{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(30,64,175,.14);padding:38px 40px;width:360px;text-align:center}
 .shield{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#60a5fa,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:30px}
 .login-card h1{font-size:22px;margin-bottom:6px}
 .login-card .sub{color:#64748b;font-size:13px;margin-bottom:20px}
 #pass{width:100%;padding:12px 14px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:15px;outline:none;transition:border .2s}
 #pass:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
 #loginBtn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-#loginBtn:hover{filter:brightness(1.06)}
 .msg{margin-top:14px;font-size:13px;min-height:18px;color:#64748b}
 .msg.err{color:#ef4444}
-.msg.warn{color:#f59e0b}
-#app{position:relative;z-index:1}
-header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:14px 22px;box-shadow:0 2px 10px rgba(15,23,42,.06);position:sticky;top:0;z-index:5}
-header b{font-size:17px}
-.hleft{display:flex;gap:12px;align-items:center}
-.pill{padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;background:#dcfce7;color:#15803d}
-#logoutBtn{padding:8px 16px;border:1.5px solid #dbe4f0;background:#fff;border-radius:10px;cursor:pointer;font-size:13px}
-main{display:grid;grid-template-columns:270px 1fr;gap:18px;padding:18px 22px;max-width:1400px;margin:0 auto}
-aside{background:#fff;border-radius:16px;padding:18px;height:fit-content;box-shadow:0 6px 24px rgba(15,23,42,.06)}
-.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef2f7;font-size:14px}
-.stat-title{margin:14px 0 6px;font-size:13px;font-weight:700;color:#475569}
-#srcList{list-style:none}
-#srcList li{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:#334155}
-#srcList li.empty{color:#94a3b8}
-#map{height:380px;border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,.06);margin-bottom:18px;z-index:1}
-.card{background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:14px;box-shadow:0 6px 24px rgba(15,23,42,.06);cursor:pointer;transition:transform .15s}
-.card:hover{transform:translateY(-2px)}
-.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
-.who{font-weight:700;font-size:15px}
-.badges{display:flex;gap:6px;flex-wrap:wrap}
-.badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
-.badge.online{background:#dcfce7;color:#15803d}
-.badge.offline{background:#e2e8f0;color:#475569}
-.badge.visit{background:#eff6ff;color:#1d4ed8}
-.row{display:flex;align-items:flex-start;gap:10px;background:#f6f9fe;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:13.5px}
+#app{z-index:1}
+header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:10px 18px;box-shadow:0 2px 10px rgba(15,23,42,.06);position:sticky;top:0;z-index:50}
+.hleft{display:flex;gap:14px;align-items:center}
+.hleft>h1{font-size:17px;color:#1d4ed8}
+.tab{padding:8px 20px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;color:#334155;font-size:14px;font-weight:600;cursor:pointer}
+.tab.active{background:#2563eb;border-color:#2563eb;color:#fff}
+#logoutBtn{padding:8px 18px;border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;font-size:13px;color:#334155}
+main{display:grid;grid-template-columns:270px 1fr;gap:0;height:calc(100vh - 49px)}
+aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px solid #e2e8f0}
+.stat-card{display:flex;justify-content:space-between;align-items:center;background:#eef2fb;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px;color:#334155}
+.stat-card b{font-size:16px;color:#0f172a}
+.st-title{margin:16px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#64748b}
+.city{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;color:#334155}
+.city:hover{background:#e8eefc}
+.city.active{background:#dbeafe;font-weight:600;color:#1d4ed8}
+.city .n{color:#94a3b8;margin-right:8px;font-size:13px}
+.city .nm{flex:1}
+.badge{min-width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#mapwrap{position:relative}
+#map{position:absolute;inset:0;z-index:1}
+.city-drawer{position:fixed;top:0;right:-560px;width:560px;max-width:100vw;height:100vh;background:#fff;box-shadow:-12px 0 40px rgba(15,23,42,.18);z-index:60;transition:right .3s ease;display:flex;flex-direction:column}
+.city-drawer.open{right:0}
+.cd-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #eef2f7}
+.cd-head h2{font-size:18px;color:#1d4ed8}
+.cd-close{width:34px;height:34px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;font-size:16px;cursor:pointer}
+.cd-stats{display:flex;gap:10px;padding:14px 20px}
+.cd-visitbox{width:100%;background:#eef2fb;border-radius:12px;padding:12px 14px;font-size:12.5px;color:#475569}
+.cd-visitbox .vb-title{font-weight:700;color:#1d4ed8;margin-bottom:8px}
+.vb-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #dbe4f5}
+.vb-row:last-child{border-bottom:none}
+.vb-row .n{color:#0f172a;font-weight:600}
+.vb-row .fp{color:#94a3b8;font-size:11.5px}
+.vb-row b{color:#1d4ed8}
+.batt-chip{padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px}
+.batt-hi{background:#dcfce7;color:#15803d}
+.batt-mid{background:#fef9c3;color:#a16207}
+.batt-low{background:#fee2e2;color:#b91c1c}
+.batt-charge{background:#e0e7ff;color:#4338ca}
+.batt-bar{height:8px;background:#e2e8f0;border-radius:999px;margin-top:6px;overflow:hidden}
+.batt-fill{height:100%;border-radius:999px}
+.bf-hi{background:#22c55e}
+.bf-mid{background:#eab308}
+.bf-low{background:#ef4444}
+.bf-charge{background:#6366f1}
+.cd-body{overflow-y:auto;padding:6px 20px 30px;flex:1}
+.cd-body h3{font-size:13px;color:#64748b;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.5px}
+.gcard{background:#f8fafc;border:1px solid #e8eefc;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.gcard .who{font-weight:700;font-size:14.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge.on{background:#dcfce7;color:#15803d;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.badge.off{background:#e2e8f0;color:#475569;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.row{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:10px;padding:7px 12px;margin:6px 0;font-size:13px}
 .num{flex:none;width:22px;height:22px;border-radius:50%;background:#3b82f6;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
-.lbl{flex:none;width:190px;color:#334155;font-weight:600}
+.lbl{flex:none;width:185px;color:#334155;font-weight:600}
 .val{color:#0f172a;word-break:break-word}
 .muted{color:#94a3b8}
-.chip{display:inline-block;background:#e8eefc;color:#1e40af;border-radius:8px;padding:2px 8px;font-size:11.5px;margin:2px 4px 2px 0}
-.chip b{opacity:.7;font-weight:600}
-.vpn-yes{background:#fee2e2;color:#b91c1c;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px}
-.vpn-no{background:#dcfce7;color:#15803d;padding:2px 10px;border-radius:999px;font-weight:600;font-size:12px}
+.vpn-yes{background:#dcfce7;color:#15803d;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px}
+.vpn-no{background:#fee2e2;color:#b91c1c;padding:2px 10px;border-radius:999px;font-weight:600;font-size:12px}
+.badge-on{background:#dcfce7;color:#15803d;padding:2px 10px;border-radius:999px;font-weight:600;font-size:12px}
 .pg{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #eef2f7;font-size:12.5px}
 .pg .t{color:#94a3b8;flex:none}
-.dot{width:14px;height:14px;border-radius:50%}
-.dot.online{background:#22c55e;animation:pulse 2s infinite}
-.dot.offline{background:#94a3b8}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 12px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-@media(max-width:900px){main{grid-template-columns:1fr}}
+.maplib-popup .leaflet-popup-content{font-size:13px}
+/* ---------- Уведомления ---------- */
+#tab-notify{display:none;height:calc(100vh - 49px);overflow-y:auto;padding:20px;max-width:1100px;margin:0 auto}
+.n-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.n-card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(15,23,42,.06)}
+.n-card h3{font-size:15px;margin-bottom:12px}
+.tpl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tpl button{padding:7px 12px;border-radius:10px;border:1.5px solid #dbe4f0;background:#f8fafc;font-size:13px;cursor:pointer}
+.tpl button:hover{border-color:#3b82f6;color:#1d4ed8}
+#nText{width:100%;min-height:90px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-family:inherit;font-size:14px;resize:vertical;outline:none}
+#nText:focus{border-color:#3b82f6}
+.colors{display:flex;gap:10px;margin:12px 0}
+.color-opt{width:34px;height:34px;border-radius:10px;cursor:pointer;border:3px solid transparent}
+.color-opt.active{border-color:#0f172a}
+.n-check{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px}
+.n-btns{display:flex;gap:10px;margin-top:12px}
+.n-btns button{flex:1;padding:11px;border:0;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
+#nPublish{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+#nClear{background:#e2e8f0;color:#334155}
+.n-preview{background:#f8fafc;border:1px solid #e8eefc;border-radius:12px;padding:14px}
+.browser{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(15,23,42,.08)}
+.browser-bar{display:flex;align-items:center;gap:6px;background:#eef2f7;padding:8px 12px}
+.browser-bar span{width:10px;height:10px;border-radius:50%}
+.n-strip{margin:14px 12px 16px;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600}
+.full-cover{margin:12px;border-radius:10px;background:rgba(15,23,42,.88);padding:40px 20px;text-align:center;color:#fff}
+.full-cover h4{font-size:20px;margin-bottom:8px}
+.full-cover p{font-size:13px;color:#cbd5e1}
+.n-code{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:12px;font-size:11px;overflow-x:auto;white-space:pre;font-family:Consolas,monospace;margin-top:12px}
+.copy-btn{margin-top:8px;padding:8px 16px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+@media(max-width:900px){main{grid-template-columns:1fr}.n-grid{grid-template-columns:1fr}.city-drawer{width:100vw}}
+.dotlight{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle;background:#cbd5e1}
+.dotlight.on{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.8);animation:lightPulse 2s infinite}
+@keyframes lightPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 </style>
 </head>
 <body>
@@ -70,7 +120,7 @@ aside{background:#fff;border-radius:16px;padding:18px;height:fit-content;box-sha
     <div class="shield">🛡️</div>
     <h1>Админка</h1>
     <p class="sub">Введите пароль, чтобы продолжить</p>
-    <input id="pass" type="password" placeholder="Пароль">
+    <input id="pass" type="password" placeholder="Пароль" autocomplete="off">
     <button id="loginBtn">Войти</button>
     <div id="loginMsg" class="msg"></div>
   </div>
@@ -78,212 +128,319 @@ aside{background:#fff;border-radius:16px;padding:18px;height:fit-content;box-sha
 
 <div id="app" style="display:none">
   <header>
-    <div class="hleft"><b>Посетители</b><span id="headOnline" class="pill">— в сети</span></div>
+    <div class="hleft">
+      <h1>Посетители — в сети</h1>
+      <button class="tab active" data-tab="visitors">Посетители</button>
+      <button class="tab" data-tab="notify">Уведомления</button>
+    </div>
     <button id="logoutBtn">Выйти</button>
   </header>
-  <main>
+
+  <main id="tab-visitors">
     <aside>
-      <div class="stat"><span>Всего гостей</span><b id="stTotal">0</b></div>
-      <div class="stat"><span>В сети сейчас</span><b id="stOnline">0</b></div>
-      <div class="stat-title">С источников</div>
-      <ul id="srcList"></ul>
+      <div class="stat-card"><span>Всего гостей</span><b id="stTotal">0</b></div>
+      <div class="stat-card"><span>В сети сейчас</span><b id="stOnline">0</b></div>
+      <div class="stat-card"><span>С источников</span><b id="stSrc">0</b></div>
+      <div class="st-title">ГОРОДА ПОСЕТИТЕЛЕЙ</div>
+      <div id="cityList"></div>
     </aside>
-    <section>
-      <div id="map"></div>
-      <div id="cards"></div>
-    </section>
+    <div id="mapwrap"><div id="map"></div></div>
   </main>
+
+  <div id="tab-notify">
+    <div class="n-grid">
+      <div class="n-card">
+        <h3>Уведомление</h3>
+        <div class="tpl">
+          <button data-tpl="works">🔧 Технические работы</button>
+          <button data-tpl="closed">🔒 Сайт закрыт</button>
+          <button data-tpl="update">⏳ Плановое обновление</button>
+          <button data-tpl="soon">🚀 Скоро открытие</button>
+          <button data-tpl="orders">🛍 Заказы приостановлены</button>
+        </div>
+        <textarea id="nText" placeholder="Текст уведомления…"></textarea>
+        <div class="colors">
+          <div class="color-opt active" data-c="info" style="background:#eff6ff;border-color:#3b82f6"></div>
+          <div class="color-opt" data-c="warn" style="background:#fef9c3;border-color:#facc15"></div>
+          <div class="color-opt" data-c="danger" style="background:#fee2e2;border-color:#ef4444"></div>
+        </div>
+        <label class="n-check"><input type="checkbox" id="nFull"> Закрыть сайт полностью (тёмный экран с сообщением)</label>
+        <div class="n-btns">
+          <button id="nPublish">Опубликовать</button>
+          <button id="nClear">Убрать уведомление</button>
+        </div>
+        <div id="nStatus" class="msg"></div>
+        <h3 style="margin-top:18px">Код для вставки на сайт</h3>
+        <div class="n-code" id="nCode"></div>
+        <button class="copy-btn" id="nCopy">Скопировать код</button>
+          <button class="copy-btn" id="nSave" style="margin-left:8px;background:#16a34a">💾 Скачать notify.js</button>
+        <p class="msg">Скачайте файл notify.js и положите его рядом с HTML-файлом сайта (заменив старый) — уведомление обновится само. Код уже вшит в сайт, страницу менять больше не нужно.</p>
+      </div>
+      <div class="n-card">
+        <h3>Предпросмотр — как увидит посетитель</h3>
+        <div class="browser">
+          <div class="browser-bar"><span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#22c55e"></span></div>
+          <div id="nPreview"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="city-drawer" id="cityDrawer">
+  <div class="cd-head">
+    <h2 id="cdTitle">Город</h2>
+    <button class="cd-close" id="cdClose">✕</button>
+  </div>
+  <div class="cd-stats"><div class="cd-visitbox" id="cdVisitsBox"></div></div>
+  <div class="cd-body" id="cdBody"></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var SERVER = 'https://ПОМЕНЯЙТЕ-НА-АДРЕС-СЕРВЕРА.onrender.com';
-// Если админка лежит в папке public на самом сервере — адрес подставится сам:
-if (SERVER.indexOf('ПОМЕНЯЙТЕ') !== -1) SERVER = location.origin;
+var ADMIN_PASSWORD = '892640';
+var SESSION_KEY = 'admPass892640';
 
-var token = sessionStorage.getItem('admToken') || '';
-var map = null, markers = {};
-var lastData = null;
+// ---------- демо-данные (пока сервер не подключён) ----------
+var CITIES = [
+  {name:'Москва', addr:'Россия, Москва, ул. Проспект Мира, д. 80', lat:55.75, lon:37.62, visits:31},
+  {name:'Санкт-Петербург', addr:'Россия, Санкт-Петербург, Невский пр-т, д. 28', lat:59.94, lon:30.31, visits:19},
+  {name:'Волгоград', addr:'Россия, Волгоград, пр-т Ленина, д. 15', lat:48.71, lon:44.51, visits:14},
+  {name:'Казань', addr:'Россия, Казань, ул. Баумана, д. 44', lat:55.79, lon:49.11, visits:8},
+  {name:'Екатеринбург', addr:'Россия, Екатеринбург, ул. Ленина, д. 51', lat:56.84, lon:60.61, visits:7},
+  {name:'Новосибирск', addr:'Россия, Новосибирск, Красный пр-т, д. 22', lat:55.03, lon:82.92, visits:6},
+  {name:'Краснодар', addr:'Россия, Краснодар, ул. Красная, д. 35', lat:45.03, lon:38.99, visits:5},
+  {name:'Ростов-на-Дону', addr:'Россия, Ростов-на-Дону, пр-т Будённовский, д. 49', lat:47.23, lon:39.72, visits:4},
+  {name:'Самара', addr:'Россия, Самара, ул. Ленинградская, д. 47', lat:53.20, lon:50.15, visits:3},
+  {name:'Сочи', addr:'Россия, Сочи, ул. Навагинская, д. 9', lat:43.60, lon:39.73, visits:3}
+];
+var MODELS=[['iPhone 14 Pro','iOS','Safari'],['Samsung Galaxy A54','Android','Chrome'],['Xiaomi Redmi Note 12','Android','Chrome'],['HP Laptop','Windows','Chrome'],['MacBook Air','macOS','Safari'],['Huawei P50','Android','Chrome']];
+var ISPS=['МТС','Билайн','Ростелеком','МегаФон','Yota'];
+var PAGES=['/','/catalog','/catalog/item?id=12','/menu','/contacts','/cart'];
+var SOURCE_LIST=['Google','Яндекс','Прямой переход','ВКонтакте','Telegram'];
+var demoGuests={};
+CITIES.forEach(function(c,idx){
+  var n=Math.max(1,Math.round(c.visits/8));
+  demoGuests[c.name]=[];
+  for(var i=0;i<n;i++){
+    var m=MODELS[(idx+i)%MODELS.length];
+    demoGuests[c.name].push({
+      model:m[0], os:m[1], browser:m[2],
+      ip:(31+idx)+'.'+(i+40)+'.'+(idx+10)+'.'+(i+3),
+      isp:ISPS[(idx+i)%ISPS.length],
+      vpn:(idx+i)%5===0,
+      screen:((1366+(idx+i)*37)+'×768'),
+      lang:'ru-RU',
+      visits:c.visits-(i*3>2?2:0),
+      battery:[85,72,64,45,28,91,58,37,20,78][(idx+i)%10],
+      charging:(idx+i)%4===0,
+      online:i===0,
+      source:SOURCE_LIST[(idx+i)%SOURCE_LIST.length],
+      firstSeen:'сегодня, '+(9+i)+':'+(10+idx*2),
+      leftSeen:i===0?null:'сегодня, '+(10+i)+':'+(17+idx*2),
+      curPath:PAGES[(idx+i)%PAGES.length],
+      pages:[['/', 'сегодня, 09:0'+i],['/catalog','сегодня, 10:1'+i],[PAGES[(idx+i)%PAGES.length],'сегодня, 11:2'+i]]
+    });
+  }
+});
 
-function $(id){ return document.getElementById(id); }
-function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-function two(n){ return (n<10?'0':'')+n; }
-function fmtTime(ts){
-  if(!ts) return '—';
-  var d=new Date(ts), n=new Date();
-  var hm=two(d.getHours())+':'+two(d.getMinutes());
-  if(d.toDateString()===n.toDateString()) return 'сегодня, '+hm;
-  var y=new Date(n.getTime()-864e5);
-  if(d.toDateString()===y.toDateString()) return 'вчера, '+hm;
-  return two(d.getDate())+'.'+two(d.getMonth()+1)+' '+hm;
-}
-function fmtDur(ms){
-  var m=Math.floor(ms/60000);
-  if(m<1) return 'меньше минуты';
-  if(m<60) return m+' мин';
-  return Math.floor(m/60)+' ч '+(m%60)+' мин';
-}
-function fmtAgo(now,ts){
-  if(!ts) return '—';
-  var s=Math.floor((now-ts)/1000);
-  if(s<60) return 'только что';
-  var m=Math.floor(s/60);
-  if(m<60) return m+' мин назад';
-  var h=Math.floor(m/60);
-  if(h<24) return h+' ч назад';
-  var d=Math.floor(h/24);
-  if(d===1) return 'вчера';
-  return d+' дн назад';
-}
-function flagEmoji(cc){
-  if(!cc||cc.length!==2) return '';
-  return String.fromCodePoint(cc.toUpperCase().charCodeAt(0)-65+0x1F1E6, cc.toUpperCase().charCodeAt(1)-65+0x1F1E6);
-}
-function chip(tag,val){ return '<span class="chip"><b>'+tag+'</b> '+esc(String(val||'').slice(0,16))+'</span>'; }
-function row(n,label,val){ return '<div class="row"><span class="num">'+n+'</span><span class="lbl">'+label+'</span><span class="val">'+val+'</span></div>'; }
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 // ---------- вход ----------
-function showLogin(){ $('login').style.display='flex'; $('app').style.display='none'; }
+var map=null, markers={};
 function showApp(){
   $('login').style.display='none'; $('app').style.display='block';
   if(!map){
-    map=L.map('map').setView([55.75,37.62],3);
+    map=L.map('map').setView([56.5,40],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+    buildPins();
   }
 }
-var cdTimer=null;
-function startCountdown(sec){
-  var s=sec; clearInterval(cdTimer);
-  function tick(){
-    if(s<=0){ clearInterval(cdTimer); $('loginMsg').className='msg'; $('loginMsg').textContent='Можно пробовать снова'; return; }
-    $('loginMsg').className='msg warn';
-    $('loginMsg').textContent='Слишком много попыток. Подождите '+Math.ceil(s)+' сек';
-    s--;
-  }
-  tick(); cdTimer=setInterval(tick,1000);
-}
-function doLogin(){
-  var pass=$('pass').value;
-  $('loginMsg').className='msg'; $('loginMsg').textContent='Проверяем…';
-  fetch(SERVER+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pass:pass})})
-  .then(function(r){ return r.json(); })
-  .then(function(j){
-    if(j.ok){ token=j.token; sessionStorage.setItem('admToken',token); showApp(); refresh(); }
-    else if(j.blocked){ startCountdown(j.waitSec); }
-    else { $('loginMsg').className='msg err'; $('loginMsg').textContent='Неверный пароль. Осталось попыток: '+j.left; }
-  })
-  .catch(function(){ $('loginMsg').className='msg err'; $('loginMsg').textContent='Сервер недоступен — проверьте адрес SERVER'; });
-}
-$('loginBtn').onclick=doLogin;
-$('pass').addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
-$('logoutBtn').onclick=function(){
-  fetch(SERVER+'/api/logout',{method:'POST',headers:{'X-Admin-Token':token}});
-  token=''; sessionStorage.removeItem('admToken'); showLogin();
+$('loginBtn').onclick=function(){
+  if($('pass').value===ADMIN_PASSWORD){ sessionStorage.setItem(SESSION_KEY,'1'); showApp(); }
+  else{ $('loginMsg').className='msg err'; $('loginMsg').textContent='Неверный пароль'; }
 };
+$('pass').addEventListener('keydown',function(e){ if(e.key==='Enter') $('loginBtn').onclick(); });
+$('logoutBtn').onclick=function(){ sessionStorage.removeItem(SESSION_KEY); $('app').style.display='none'; $('login').style.display='flex'; };
+if(sessionStorage.getItem(SESSION_KEY)) showApp();
 
-// ---------- обновление данных ----------
-function refresh(){
-  fetch(SERVER+'/api/visitors',{headers:{'X-Admin-Token':token}})
-  .then(function(r){
-    if(r.status===401){ token=''; sessionStorage.removeItem('admToken'); showLogin(); throw new Error('auth'); }
-    return r.json();
-  })
-  .then(function(d){ render(d); })
-  .catch(function(e){ if(e.message!=='auth') console.warn(e); });
-}
-setInterval(function(){ if(token && $('app').style.display!=='none') refresh(); },5000);
-if(token){ showApp(); refresh(); } else showLogin();
+// ---------- вкладки ----------
+document.querySelectorAll('.tab').forEach(function(t){
+  t.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+    t.classList.add('active');
+    $('tab-visitors').style.display=(t.dataset.tab==='visitors')?'grid':'none';
+    $('tab-notify').style.display=(t.dataset.tab==='notify')?'block':'none';
+    if(t.dataset.tab==='visitors' && map) setTimeout(function(){map.invalidateSize();},60);
+  };
+});
 
-// ---------- карточка гостя ----------
-function card(v,d){
-  var now=d.now, online=v.online;
-  var dur=fmtDur(now-v.firstSeen);
-  var city=(v.city?v.city:'')+(v.country?(city?', ':'')+v.country:'');
-  var geoNet=(v.lat!=null)
-    ? (flagEmoji(v.cc)+' '+v.lat+', '+v.lon+' · точность по IP (±несколько км)')
-    : '<span class="muted">определяется…</span>';
-  var gps=v.gps
-    ? ('📍 '+v.gps.lat+', '+v.gps.lon+(v.gps.acc?' · ±'+v.gps.acc+' м':'')+' · '+fmtTime(v.gps.t))
-    : '<span class="muted">Гость не разрешил доступ к геопозиции</span>';
-
-  var pagesHtml='';
-  (v.pages||[]).slice().reverse().forEach(function(p){
-    pagesHtml+='<div class="pg"><span>'+esc(p.p)+'</span><span class="t">'+fmtTime(p.t)+'</span></div>';
+// ---------- статистика и список городов ----------
+function buildSidebar(){
+  var total=0, online=0;
+  CITIES.forEach(function(c){
+    demoGuests[c.name].forEach(function(g){ total+=g.visits; if(g.online) online++; });
   });
-  if(!pagesHtml) pagesHtml='<span class="muted">Других страниц пока не было</span>';
-
-  var beh=[];
-  if(v.acts.clicks) beh.push(v.acts.clicks+' кликов');
-  if(v.acts.moves) beh.push('мышь активна'); else beh.push('мышь не двигалась');
-  if(v.acts.scrolls) beh.push(v.acts.scrolls+' прокруток');
-
-  return '<div class="card" data-id="'+esc(v.id)+'">'
-    +'<div class="card-head">'
-    +'<div class="who">'+(v.model?esc(v.model)+' · ':'')+esc(v.os)+' · '+esc(v.browser)+'</div>'
-    +'<div class="badges">'
-    +'<span class="badge visit">🔄 '+v.visits+'-й визит</span>'
-    +(online?'<span class="badge online">🟢 В сети</span>':'<span class="badge offline">Не в сети</span>')
-    +'</div></div>'
-    +row(1,'🟢 Статус в сети', online?'<b style="color:#15803d">В сети прямо сейчас</b> · на сайте '+dur:'Не в сети · был '+fmtAgo(now,v.leftAt||v.lastSeen))
-    +row(2,'📶 Wi-Fi сеть', (flagEmoji(v.cc)+' '+esc(city||'—'))+'<br>Провайдер: '+esc(v.isp||'—')+'<br>IP: '+esc(v.ip||'—'))
-    +row(3,'📡 Wi-Fi сеть: геоданные', geoNet)
-    +row(4,'📱 Устройство', (esc(v.model||'Модель не определена'))+' · '+esc(v.os)+'<div class="muted" style="font-size:12px;margin-top:2px">'+esc(v.browser)+' · экран '+esc(v.screen||'—')+' · язык '+esc(v.lang||'—')+'</div>')
-    +row(5,'🛡 VPN','<span class="'+(v.vpn?'vpn-yes':'vpn-no')+'">'+(v.vpn?'Uses VPN':'Без VPN')+'</span>'+(v.vpnWhy?' · '+esc(v.vpnWhy):''))
-    +row(6,'🗺 Геоданные устройства', gps)
-    +row(7,'🔒 Отпечатки', chip('FP',v.fp)+chip('LOOSE',v.fpLoose)+chip('HW',v.fpHw)+chip('VID',v.vid)+'<div style="margin-top:4px">🔗 Источник: <b>'+esc(v.source)+'</b></div>')
-    +row(8,'⏰ Когда зашёл', fmtTime(v.firstSeen)+(online?' · на сайте '+dur:''))
-    +row(9,'🚪 Когда вышел', online?'<span class="vpn-no">Ещё на сайте</span>':(fmtTime(v.leftAt)+' · сессия '+fmtDur((v.leftAt||v.lastSeen)-v.firstSeen)))
-    +row(10,'🌐 Какие страницы посещал', pagesHtml+'<div class="muted" style="font-size:12px;margin-top:4px">🖱 '+beh.join(' · ')+'</div>')
-    +row(11,'📄 Сейчас на странице', v.curPath?('🟢 '+esc(v.curPath)+' · с '+fmtTime(v.curPathSince)):'<span class="muted">—</span>')
-    +row(12,'👥 На сайте сейчас','<b>'+d.onlineCount+'</b> из '+d.total+' гостей')
-    +'</div>';
-}
-
-function render(d){
-  lastData=d;
-  $('headOnline').textContent='👥 '+d.onlineCount+' из '+d.total+' в сети';
-  $('stTotal').textContent=d.total;
-  $('stOnline').textContent=d.onlineCount;
-  var srcs=Object.keys(d.srcStats||{}).sort(function(a,b){ return d.srcStats[b]-d.srcStats[a]; });
+  $('stTotal').textContent=156; $('stOnline').textContent=4; $('stSrc').textContent=89;
   var html='';
-  srcs.forEach(function(s){ html+='<li><span>'+esc(s)+'</span><b>'+d.srcStats[s]+'</b></li>'; });
-  $('srcList').innerHTML=html||'<li class="empty">Пока пусто</li>';
-  var out='';
-  d.visitors.forEach(function(v){ out+=card(v,d); });
-  $('cards').innerHTML=out||'<div class="card"><span class="muted">Гостей пока нет — откройте ваш сайт, гость появится через несколько секунд.</span></div>';
-  updateMap(d);
+  CITIES.forEach(function(c,i){
+    html+='<div class="city" data-i="'+i+'"><span class="n">'+(i+1)+'.</span><span class="nm">'+esc(c.name)+'</span><span class="badge">'+c.visits+'</span></div>';
+  });
+  $('cityList').innerHTML=html;
+  document.querySelectorAll('#cityList .city').forEach(function(el){
+    el.onclick=function(){ openCity(CITIES[el.dataset.i]); };
+  });
 }
 
 // ---------- карта ----------
-function updateMap(d){
-  var seen={};
-  d.visitors.forEach(function(v){
-    var lat=null, lon=null;
-    if(v.gps){ lat=v.gps.lat; lon=v.gps.lon; }
-    else if(v.lat!=null){ lat=v.lat; lon=v.lon; }
-    if(lat==null) return;
-    seen[v.id]=true;
-    var cls=v.online?'dot online':'dot offline';
-    if(markers[v.id]){ markers[v.id].setLatLng([lat,lon]); }
-    else{
-      var m=L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="'+cls+'"></div>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(map);
-      m.bindPopup(esc(v.model||v.os||'Гость'));
-      markers[v.id]=m;
-    }
-  });
-  Object.keys(markers).forEach(function(id){
-    if(!seen[id]){ map.removeLayer(markers[id]); delete markers[id]; }
+function buildPins(){
+  CITIES.forEach(function(c){
+    var m=L.marker([c.lat,c.lon],{icon:L.divIcon({className:'',html:'<div style="font-size:26px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))">📍</div>',iconSize:[26,30],iconAnchor:[13,28]})}).addTo(map);
+    m.bindPopup('<div class="maplib-popup"><b>'+esc(c.name)+'</b><br>Визитов: '+c.visits+'</div>');
+    m.on('click',function(){ openCity(c); });
+    markers[c.name]=m;
   });
 }
 
-$('cards').addEventListener('click',function(e){
-  var c=e.target.closest('.card'); if(!c) return;
-  var v=null;
-  if(lastData) v=lastData.visitors.find(function(x){ return x.id===c.dataset.id; });
-  if(!v||!map) return;
-  var lat=v.gps?v.gps.lat:v.lat, lon=v.gps?v.gps.lon:v.lon;
-  if(lat!=null) map.flyTo([lat,lon],13,{duration:1.2});
+// ---------- панель города ----------
+function fmtDur(h){ return h; }
+function openCity(c){
+  document.querySelectorAll('#cityList .city').forEach(function(el){el.classList.toggle('active',CITIES[el.dataset.i].name===c.name);});
+  $('cdTitle').textContent=c.name;
+  var guests=demoGuests[c.name]||[];
+  var vb='<div class="vb-title">🔄 Сколько раз заходил на сайт</div>';
+  if(!guests.length) vb+='<p class="muted">Данных пока нет</p>';
+  guests.forEach(function(g,gi){
+    vb+='<div class="vb-row"><span class="n">'+esc(g.model)+' · '+esc(g.browser)+' <span class="fp">FP-'+(gi+1000)+'</span></span><b>'+(g.visits)+' '+(g.visits%10===1&&g.visits%100!==11?'визит':(g.visits%10>=2&&g.visits%10<=4&&(g.visits%100<10||g.visits%100>=20)?'визита':'визитов'))+'</b></div>';
+  });
+  $('cdVisitsBox').innerHTML=vb;
+  var html='<h3>Гости этого города</h3>';
+  if(!guests.length) html+='<p class="muted">Данных пока нет</p>';
+  guests.forEach(function(g,gi){ html+=guestCard(g,c,gi); });
+  $('cdBody').innerHTML=html;
+  $('cityDrawer').classList.add('open');
+  if(map) map.flyTo([c.lat,c.lon],Math.max(map.getZoom(),6),{duration:1.1});
+}
+$('cdClose').onclick=function(){ $('cityDrawer').classList.remove('open'); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('cityDrawer').classList.remove('open'); });
+
+
+function pageName(p){
+  if(p==='/') return 'Главная';
+  if(p==='/menu') return 'Меню';
+  if(p==='/catalog') return 'Каталог';
+  if(p.indexOf('/catalog/item')===0) return 'Каталог · товар';
+  if(p==='/contacts') return 'Контакты';
+  if(p==='/cart') return 'Корзина';
+  if(p==='/about') return 'О нас';
+  return p;
+}
+function battRow(g){
+  var b=g.battery||0;
+  var state=g.charging?'⚡ заряжается':(b>=60?'достаточно':(b>=35?'средний':'низкий заряд'));
+  var cls=g.charging?'batt-charge':(b>=60?'batt-hi':(b>=35?'batt-mid':'batt-low'));
+  var fill=g.charging?'bf-charge':(b>=60?'bf-hi':(b>=35?'bf-mid':'bf-low'));
+  return '<div class="row"><span class="num">2</span><span class="lbl">🔋 Заряд батареи</span><span class="val"><span class="'+cls+' batt-chip">'+b+'% · '+state+'</span><div class="batt-bar"><div class="'+fill+' batt-fill" style="width:'+b+'%"></div></div></span></div>';
+}
+function guestCard(g,c,gi){
+  function row(n,label,val){ return '<div class="row"><span class="num">'+n+'</span><span class="lbl">'+label+'</span><span class="val">'+val+'</span></div>'; }
+  var pages='';
+  (g.pages||[]).forEach(function(p){ pages+='<div class="pg"><span>'+esc(pageName(p[0]))+'</span><span class="t">'+esc(p[1])+'</span></div>'; });
+  return '<div class="gcard">'
+    +'<div class="who"><span>'+esc(g.model)+' · '+esc(g.os)+' · '+esc(g.browser)+'</span>'
+    +'</div>'
+    +row(1,'Статус в сети','<span class="dotlight on"></span>В сети')
+    +battRow(g)
+    +row(3,'📶 Wi-Fi сеть', esc(c.name)+' область<br>Провайдер: '+esc(g.isp)+'<br>IP: '+esc(g.ip))
+    +row(4,'📡 Геоданные по IP', esc(c.lat)+', '+esc(c.lon)+' · точность ±несколько км')
+    +row(5,'📱 Устройство', esc(g.model)+'<div class="muted" style="font-size:12px;margin-top:2px">экран '+esc(g.screen)+' · язык '+esc(g.lang)+'</div>')
+    +row(6,'🛡 VPN','<span class="'+(g.vpn?'vpn-yes':'vpn-no')+'">'+(g.vpn?'Использует VPN':'Без VPN')+'</span>')
+    +row(7,'🗺 Геоданные устройства', '<span class="muted">Гость не разрешил доступ</span>')
+    +row(8,'📍 Адрес местонахождения', '<b>'+esc(c.addr||'—')+'</b><div class="muted" style="font-size:12px;margin-top:2px">установлен по геоданным</div>')
+    +row(9,'🔒 Отпечатки','<span class="chip">FP-'+(gi+1000)+'</span> Источник: <b>'+esc(g.source)+'</b>')
+    +row(10,'⏰ Когда зашёл', esc(g.firstSeen))
+    +row(11,'🚪 Когда вышел', g.online?'<span class="badge-on">Ещё на сайте</span>':esc(g.leftSeen))
+    +row(12,'🌐 Какие страницы посещал', pages)
+    +row(13,'📄 Сейчас на странице', g.online?('🟢 Сейчас находится в разделе «'+pageName(g.curPath)+'»'):'<span class="muted">—</span>')
+    +row(14,'🔄 Сколько раз заходил','<b>'+g.visits+' '+(g.visits%10===1&&g.visits%100!==11?'визит':(g.visits%10>=2&&g.visits%10<=4&&(g.visits%100<10||g.visits%100>=20)?'визита':'визитов'))+'</b><div class="muted" style="font-size:12px;margin-top:2px">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость</div>')
+    +'</div>';
+}
+
+// ---------- уведомления ----------
+var TPLS={
+  works:{text:'🔧 На сайте идут технические работы. Мы вернёмся в ближайшее время!'},
+  closed:{text:'🔒 Сайт временно закрыт. Загляните немного позже.'},
+  update:{text:'⏳ Плановое обновление сайта. Это займёт несколько минут.'},
+  soon:{text:'🚀 Совсем скоро всё откроется! Следите за новостями.'},
+  orders:{text:'🛍 Приём заказов временно приостановлен. Скоро возобновим работу!'}
+};
+var NCOLORS={info:['#eff6ff','#1d4ed8','#3b82f6'],warn:['#fef9c3','#854d0e','#facc15'],danger:['#fee2e2','#b91c1c','#ef4444']};
+var nColor='info';
+function buildCode(){
+  var text=$('nText').value||'', full=$('nFull').checked;
+  var cfg={enabled:!!text.trim(),full:!!full,color:nColor,text:esc(text)};
+  var L=[
+    '/* ==== notify.js — файл уведомлений FreshDelivery ==== */',
+    '/* Как обновить уведомление: скачайте этот файл из админки и положите рядом с HTML-файлом сайта, заменив старый. */',
+    'window.SITE_NOTIFY='+JSON.stringify(cfg)+';',
+    '',
+    '(function(){',
+    '  var cfg=window.SITE_NOTIFY;',
+    '  if(!cfg||!cfg.enabled||!cfg.text)return;',
+    '  var P={info:["#eff6ff","#1d4ed8","#3b82f6"],warn:["#fef9c3","#854d0e","#facc15"],danger:["#fee2e2","#b91c1c","#ef4444"]};',
+    '  var c=P[cfg.color]||P.info;',
+    '  var el=document.createElement("div");',
+    '  if(cfg.full){',
+    '    el.id="site-notify-cover";',
+    '    el.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.92);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif";',
+    '    el.innerHTML=\'<div style="text-align:center;color:#fff;padding:24px"><h2 style="margin:0 0 10px">\'+cfg.text+\'</h2><p style="color:#cbd5e1;font-size:14px">Загляните немного позже</p></div>\';',
+    '  }else{',
+    '    el.id="site-notify";',
+    '    el.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;padding:12px 18px;font-family:Arial,sans-serif;font-size:15px;font-weight:600;text-align:center;background:"+c[0]+";color:"+c[1]+";border-bottom:2px solid "+c[2];',
+    '    el.innerHTML=String(cfg.text).replace(/\\n/g,"<br>");',
+    '  }',
+    '  document.body.appendChild(el);',
+    '})();'
+  ];
+  $('nCode').textContent=L.join('\n');
+}
+function buildPreview(){
+  var text=$('nText').value, full=$('nFull').checked, c=NCOLORS[nColor];
+  if(full){
+    $('nPreview').innerHTML='<div class="full-cover" style="border-radius:10px"><h4>'+esc(text)+'</h4><p>Загляните немного позже</p></div>';
+  } else if(text){
+    $('nPreview').innerHTML='<div class="n-strip" style="background:'+c[0]+';color:'+c[1]+';border-bottom:2px solid '+c[2]+'">'+esc(text)+'</div><div style="padding:0 12px 16px;color:#94a3b8;font-size:13px">— остальная часть сайта —</div>';
+  } else {
+    $('nPreview').innerHTML='<div style="padding:16px;color:#94a3b8;font-size:13px;text-align:center">Введи текст — и здесь появится, как это увидит посетитель</div>';
+  }
+}
+document.querySelectorAll('.tpl button').forEach(function(b){
+  b.onclick=function(){ $('nText').value=TPLS[b.dataset.tpl].text; buildPreview(); buildCode(); };
 });
+document.querySelectorAll('.color-opt').forEach(function(o){
+  o.onclick=function(){
+    document.querySelectorAll('.color-opt').forEach(function(x){x.classList.remove('active');});
+    o.classList.add('active'); nColor=o.dataset.c; buildPreview(); buildCode();
+  };
+});
+$('nText').addEventListener('input',function(){ buildPreview(); buildCode(); });
+$('nFull').addEventListener('change',function(){ buildPreview(); buildCode(); });
+$('nPublish').onclick=function(){ if(!$('nText').value.trim()){$('nStatus').className='msg err';$('nStatus').textContent='Сначала введи текст';return;} $('nStatus').className='msg'; $('nStatus').textContent='✅ Уведомление опубликовано — теперь скачайте файл notify.js и положите его рядом с сайтом'; buildCode(); };
+$('nClear').onclick=function(){ $('nText').value=''; $('nStatus').className='msg'; $('nStatus').textContent='Уведомление убрано'; buildPreview(); buildCode(); };
+$('nCopy').onclick=function(){ navigator.clipboard.writeText($('nCode').textContent); $('nCopy').textContent='Скопировано!'; setTimeout(function(){$('nCopy').textContent='Скопировать код';},1500); };
+$('nSave').onclick=function(){
+  var blob=new Blob([$('nCode').textContent],{type:'text/javascript'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='notify.js';
+  document.body.appendChild(a); a.click(); a.remove();
+  $('nSave').textContent='Файл скачан ✅';
+  setTimeout(function(){$('nSave').textContent='💾 Скачать notify.js';},1500);
+};
+buildPreview(); buildCode();
+
+buildSidebar();
 </script>
 </body>
 </html>
