@@ -1,11 +1,14 @@
 // ============================================================
-// server_v7.js — сервер админки "Посетители" (версия 7)
-// Запуск: node server_v7.js (нужен Node 18+)
+// server.js — сервер админки "Посетители" (версия 8)
+// Запуск: node server.js (нужен Node 18+)
 // Файлы сайта лежат в папке public рядом с этим файлом.
 // Трекер встроен: на страницах сайта подключите
 // <script src="https://freshdelivery-server.onrender.com/track.js"></script>
+// Новое в v8: API уведомлений — сайт читает /api/notify,
+// админка публикует POST /api/notify (нужен токен админа).
 // ============================================================
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const http = require('http');
@@ -25,7 +28,6 @@ app.use(function (req, res, next) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   next();
 });
-
 
 // ============================================================
 // ВСТРОЕННЫЙ ТРЕКЕР — отдаётся по адресу /track.js
@@ -50,12 +52,38 @@ const TRACKER_JS = [
 "document.addEventListener('mousemove',function(){acts.moves++;});",
 "window.addEventListener('scroll',function(){acts.scrolls++;});",
 "setInterval(function(){if(acts.clicks||acts.moves||acts.scrolls){post('/api/act',acts);acts={clicks:0,moves:0,scrolls:0};}},10000);",
-"if(n.geolocation){n.geolocation.getCurrentPosition(function(p){post('/api/geo',{lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)});},function(){},{timeout:8000,maximumAge:600000});}",
+"if(n.geolocation){n.geolocation.getCurrentPosition(function(p){post('/api/geo',{lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)});},function(){});}",
 "})();"
 ].join('\n');
 
 app.get('/track.js', function (req, res) {
   res.type('application/javascript').send(TRACKER_JS);
+});
+
+// ============================================================
+// УВЕДОМЛЕНИЯ — общее состояние для сайта
+// ============================================================
+let notifyCfg = { enabled: false, full: false, color: 'info', text: '' };
+const NOTIFY_FILE = path.join(__dirname, 'notifications.json');
+try {
+  const saved = JSON.parse(fs.readFileSync(NOTIFY_FILE, 'utf8'));
+  if (saved && typeof saved.enabled === 'boolean') notifyCfg = saved;
+} catch (e) {}
+
+// Сайт читает текущее уведомление
+app.get('/api/notify', function (req, res) {
+  res.json(notifyCfg);
+});
+
+// Админка публикует уведомление (нужен токен после входа)
+app.post('/api/notify', requireAuth, function (req, res) {
+  const d = req.body || {};
+  if (typeof d.enabled === 'boolean') notifyCfg.enabled = d.enabled;
+  if (typeof d.full === 'boolean') notifyCfg.full = d.full;
+  if (d.color === 'info' || d.color === 'warn' || d.color === 'danger') notifyCfg.color = d.color;
+  if (typeof d.text === 'string') notifyCfg.text = d.text.slice(0, 500);
+  try { fs.writeFileSync(NOTIFY_FILE, JSON.stringify(notifyCfg)); } catch (e) {}
+  res.json({ ok: true });
 });
 
 // ---------- Статика сайта ----------
