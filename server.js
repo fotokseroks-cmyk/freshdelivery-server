@@ -1,5 +1,5 @@
 /* freshdelivery-server — версия на Express.
-   Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js). */
+   Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне. */
 'use strict';
 const express = require('express');
 const path = require('path');
@@ -18,6 +18,10 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 
 /* Статика: admin.html, notice-widget.js и сайт из public/ */
 app.use(express.static(path.join(__dirname, 'public')));
+
+/* Главная страница лежит в корне репозитория */
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/index.html', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 
 app.listen(PORT, () => {
   console.log('Сервер запущен');
