@@ -1,238 +1,350 @@
-/* server-admin.js — подключение: в файле server.js добавьте строку
-     require('./server-admin')(app);
-   (после создания app и до app.listen). */
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — Посетители</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#eef3fa;color:#1e293b}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10}
+.login-card{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(30,64,175,.14);padding:38px 40px;width:360px;text-align:center}
+.shield{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#60a5fa,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:30px}
+.login-card h1{font-size:22px;margin-bottom:6px}
+.login-card .sub{color:#64748b;font-size:13px;margin-bottom:20px}
+#pass{width:100%;padding:14px 14px;font-size:15px;border:1.5px solid #dbe4f0;border-radius:12px;outline:none;transition:border .2s}
+#pass:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+#loginBtn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.msg{margin-top:14px;font-size:13px;min-height:18px;color:#64748b}
+.msg.err{color:#ef4444}
+#app{display:none}
+header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:10px 18px;box-shadow:0 2px 10px rgba(15,23,42,.06);position:sticky;top:0;z-index:50}
+.hl{display:flex;gap:14px;align-items:center}
+.hl h1{font-size:17px;color:#1d4ed8}
+.tab{padding:8px 20px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;color:#334155;font-size:14px;font-weight:600;cursor:pointer}
+.tab.active{background:#2563eb;border-color:#2563eb;color:#fff}
+.logoutBtn{padding:8px 18px;border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;font-size:13px;color:#334155}
+main{display:grid;grid-template-columns:280px 1fr;gap:0;height:calc(100vh - 52px)}
+aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px solid #e2e8f0}
+.stat-card{display:flex;justify-content:space-between;align-items:center;background:#eef2fb;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px;color:#334155}
+.stat-card b{font-size:16px;color:#0f172a}
+.sec-title{margin:16px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#64748b}
+.city-item{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px}
+.city-item:hover{background:#e2e8f0}
+.city-item.sel{background:#2563eb;color:#fff}
+.guests{padding:14px;overflow-y:auto}
+.guest{background:#fff;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px 16px;margin-bottom:10px;cursor:pointer;transition:box-shadow .15s}
+.guest:hover{box-shadow:0 4px 14px rgba(30,64,175,.10)}
+.g-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.g-model{font-weight:700;font-size:15px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot.on{background:#22c55e}
+.dot.off{background:#94a3b8}
+.g-sub{font-size:12.5px;color:#64748b;margin-top:4px}
+.tag{display:inline-block;background:#eef2fb;color:#2563eb;border-radius:8px;padding:2px 8px;font-size:11.5px;font-weight:600;margin-right:6px}
+#detail{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:100}
+.d-card{background:#fff;border-radius:18px;width:min(680px,94vw);max-height:88vh;overflow-y:auto;padding:22px 24px}
+.d-card h2{font-size:18px;margin-bottom:12px}
+.d-row{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13.5px}
+.d-row span:first-child{width:150px;color:#64748b;flex-shrink:0}
+.d-row span:last-child{word-break:break-all}
+#map{height:260px;border-radius:12px;margin-top:12px}
+.pages li{font-size:13px;padding:4px 0;border-bottom:1px dashed #e2e8f0;list-style:none;word-break:break-all}
+.closeX{float:right;background:none;border:0;font-size:22px;cursor:pointer;color:#64748b}
+.notify-wrap{padding:24px;max-width:640px}
+.notify-wrap h2{font-size:18px;margin-bottom:14px}
+#ntext{width:100%;height:110px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;resize:vertical;outline:none;font-family:inherit}
+#ntext:focus{border-color:#3b82f6}
+.n-opt{margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
+.n-colors{display:flex;gap:8px}
+.cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.cbtn.sel{border-color:#1e293b}
+.n-actions{margin-top:16px;display:flex;gap:10px}
+.btn{padding:11px 22px;border:0;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
+.n-status{margin-top:12px;font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+
+<div id="login">
+<div class="login-card">
+<div class="shield">🛡️</div>
+<h1>Админка</h1>
+<div class="sub">Введите пароль, чтобы продолжить</div>
+<input id="pass" type="password" placeholder="Пароль">
+<button id="loginBtn">Войти</button>
+<div class="msg" id="lmsg"></div>
+</div>
+</div>
+
+<div id="app">
+<header>
+<div class="hl">
+<h1>FreshDelivery — Админка</h1>
+<button class="tab active" data-tab="guests">Посетители</button>
+<button class="tab" data-tab="notify">Уведомление</button>
+</div>
+<button class="logoutBtn" id="logoutBtn">Выйти</button>
+</header>
+<main>
+<aside>
+<div class="stat-card">Всего гостей <b id="stTotal">0</b></div>
+<div class="stat-card">Сейчас онлайн <b id="stOnline">0</b></div>
+<div class="stat-card">Источников <b id="stSources">0</b></div>
+<div class="sec-title">ГОРОДА</div>
+<div id="cities"></div>
+</aside>
+<div class="guests" id="guestList"></div>
+<div class="notify-wrap" id="notifyTab" style="display:none">
+<h2>Уведомление на сайте</h2>
+<textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
+<div class="n-opt">
+<b>Цвет:</b>
+<div class="n-colors">
+<button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
+<button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
+<button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
+</div>
+<label><input type="checkbox" id="nfull"> Полностью закрыть сайт (тёмный экран без закрытия)</label>
+</div>
+<div class="n-actions">
+<button class="btn btn-go" id="nSet">Опубликовать</button>
+<button class="btn btn-stop" id="nClear">Снять уведомление</button>
+</div>
+<div class="n-status" id="nStatus"></div>
+</div>
+</main>
+</div>
+
+<div id="detail"><div class="d-card">
+<button class="closeX" id="dClose">✕</button>
+<h2 id="dTitle">Гость</h2>
+<div id="dBody"></div>
+<div id="map"></div>
+</div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
 'use strict';
-const express = require('express');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+var API = location.origin + '/api/admin/';
+var pass = '';
+try { pass = localStorage.getItem('fd_admin_pass') || ''; } catch (e) {}
+var data = null, cityFilter = null, curTab = 'guests', map = null, mapMarkers = [];
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '892640'; // пароль из админки
-const DATA_DIR = path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
-const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
-const SITE_FILE = path.join(DATA_DIR, 'site.json');
-
-function readJSON(file, fallback) {
-  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; }
+function api(path, opts, cb) {
+opts = opts || {};
+opts.headers = Object.assign({ 'x-admin-pass': pass }, opts.headers || {});
+fetch(API + path, opts).then(function (r) {
+if (r.status === 401) { showLogin(); throw new Error('unauthorized'); }
+return r.json();
+}).then(function (j) { cb(j); }).catch(function (e) {});
 }
-function writeJSON(file, data) {
-  fs.writeFileSync(file, JSON.stringify(data, null, 2));
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function tsStr(t) {
+if (!t) return '—';
+var d = new Date(t * 1000);
+return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU', {hour:'2-digit',minute:'2-digit'});
 }
-
-// Сколько минут считать посетителя «в сети» с последнего пинга
-const ONLINE_WINDOW = 2 * 60 * 1000;
-// Если гость отсутствовал дольше 30 минут — новый заход считается новым визитом
-const SESSION_GAP = 30 * 60 * 1000;
-// Токены живут в памяти: после перезапуска сервера нужно войти заново
-const sessions = new Set();
-
-function requireAdmin(req, res, next) {
-  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token || !sessions.has(token)) return res.status(401).json({ error: 'unauthorized' });
-  next();
+function ago(t) {
+var s = Math.floor(Date.now() / 1000) - (t || 0);
+if (s < 60) return 'только что';
+if (s < 3600) return Math.floor(s / 60) + ' мин назад';
+if (s < 86400) return Math.floor(s / 3600) + ' ч назад';
+return Math.floor(s / 86400) + ' дн назад';
 }
 
-// Проверка пароля из заголовка x-admin-pass (для классической админки)
-function adminOk(req) {
-  return (req.headers['x-admin-pass'] || '') === ADMIN_PASSWORD;
+/* ---------- Вход ---------- */
+function showLogin() {
+document.getElementById('app').style.display = 'none';
+document.getElementById('login').style.display = 'flex';
 }
-function num(v) { const n = Number(v); return (v === undefined || v === null || v === '' || isNaN(n)) ? null : n; }
-function sec(t) { return Math.round((t || 0) / 1000); }
-
-module.exports = function attachAdmin(app) {
-  app.use(express.json());
-
-  // Разрешаем запросы с любого домена (сайт на Netlify, сервер отдельно).
-  // Для безопасности можно заменить '*' на 'https://freshdeli-very.netlify.app'
-  app.use('/api', (req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-pass');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-    if (req.method === 'OPTIONS') return res.sendStatus(204);
-    next();
-  });
-
-  /* ---------- ПУБЛИЧНЫЕ ЭНДПОИНТЫ (вызывает скрипт на сайте) ---------- */
-
-  // Пинг посетителя: скрипт notice-widget.js шлёт его каждые 30 секунд
-  app.post('/api/track', (req, res) => {
-    const b = req.body || {};
-    if (!b.id) return res.status(400).json({ error: 'no id' });
-    const visitors = readJSON(VISITORS_FILE, []);
-    const now = Date.now();
-    let v = visitors.find(x => x.id === b.id);
-    if (!v) {
-      v = { id: String(b.id), visits: 1, firstSeen: now, pages: [] };
-      visitors.push(v);
-    } else if (now - (v.lastSeen || 0) > SESSION_GAP) {
-      v.visits = (v.visits || 1) + 1; // вернулся после долгого отсутствия — новый визит
-    }
-    const prevPath = v.curPath;
-    const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang','battery','charging','curPath'];
-    fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
-    v.lastSeen = now;
-    if (b.curPath && b.curPath !== prevPath) {
-      v.pages = v.pages || [];
-      v.pages.push({ t: now, path: String(b.curPath) });
-      if (v.pages.length > 50) v.pages = v.pages.slice(-50);
-    }
-    if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000); // не растём бесконечно
-    writeJSON(VISITORS_FILE, visitors);
-    res.json({ ok: true });
-  });
-
-  // Текущее уведомление и статус закрытия сайта
-  app.get('/api/notice', (req, res) => {
-    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
-    const n = site.notice || {};
-    res.json({
-      active: !!n.active,
-      text: n.text || '',
-      color: n.color || 'info',
-      closeSite: !!site.closeSite,
-      publishedAt: n.publishedAt || 0
-    });
-  });
-
-  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (токен) ---------- */
-
-  app.post('/api/admin/login', (req, res) => {
-    if (req.body && req.body.password === ADMIN_PASSWORD) {
-      const token = crypto.randomBytes(24).toString('hex');
-      sessions.add(token);
-      return res.json({ ok: true, token });
-    }
-    res.status(401).json({ error: 'Неверный пароль' });
-  });
-
-  // Полный список гостей
-  app.get('/api/admin/visitors', requireAdmin, (req, res) => {
-    const visitors = readJSON(VISITORS_FILE, []);
-    const now = Date.now();
-    res.json(visitors.map(v => {
-      const o = {};
-      ['id','source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang','battery','charging','curPath','pages','visits','firstSeen','lastSeen'].forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
-      o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
-      return o;
-    }));
-  });
-
-  // Краткая статистика
-  app.get('/api/admin/stats', requireAdmin, (req, res) => {
-    const visitors = readJSON(VISITORS_FILE, []);
-    const now = Date.now();
-    const online = visitors.filter(v => now - (v.lastSeen || 0) < ONLINE_WINDOW);
-    const cities = {}, sources = {};
-    let total = 0;
-    for (const v of visitors) {
-      total += v.visits || 1;
-      const c = v.city || 'Не определён';
-      const s = v.source || 'Прямой заход';
-      cities[c] = (cities[c] || 0) + 1;
-      sources[s] = (sources[s] || 0) + 1;
-    }
-    res.json({ total, online: online.length, sources: Object.keys(sources).length, cities });
-  });
-
-  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (классика: x-admin-pass) ---------- */
-
-  // Данные для админки: stats + cities + guests
-  app.get('/api/admin/data', (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
-    const visitors = readJSON(VISITORS_FILE, []);
-    const now = Date.now();
-    const cities = {}, sources = {};
-    visitors.forEach(v => {
-      const c = v.city || 'Не определён';
-      const s = v.source || 'Прямой заход';
-      cities[c] = (cities[c] || 0) + 1;
-      sources[s] = (sources[s] || 0) + 1;
-    });
-    const guests = visitors.map(v => ({
-      vid: v.id,
-      fp: String(v.id || '').slice(0, 6),
-      model: v.model || 'Устройство не определено',
-      online: now - (v.lastSeen || 0) < ONLINE_WINDOW,
-      city: v.city || 'Не определён',
-      country: v.region || '',
-      os: v.os || '—',
-      browser: v.browser || '—',
-      source: v.source || 'Прямой заход',
-      visits: v.visits || 1,
-      lastPath: v.curPath || '/',
-      ip: v.ip || '',
-      vpn: false,
-      isp: v.isp || '',
-      screen: v.screen || '',
-      lang: v.lang || '',
-      lat: num(v.lat),
-      lon: num(v.lon),
-      firstSeen: sec(v.firstSeen),
-      lastSeen: sec(v.lastSeen),
-      pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) }))
-    }));
-    res.json({
-      stats: {
-        total: guests.length,
-        online: guests.filter(g => g.online).length,
-        sources: Object.keys(sources).length
-      },
-      cities: Object.keys(cities).map(name => ({ name, count: cities[name] })),
-      guests
-    });
-  });
-
-  // Уведомление: чтение
-  app.get('/api/admin/notify_get', (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
-    const site = readJSON(SITE_FILE, {});
-    const n = site.notice || {};
-    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', full: !!site.closeSite, ts: sec(n.publishedAt) });
-  });
-
-  // Уведомление: публикация
-  app.post('/api/admin/notify_set', (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
-    const b = req.body || {};
-    const site = readJSON(SITE_FILE, {});
-    site.notice = { active: true, text: String(b.text || ''), color: b.color || 'info', closeSite: !!b.full, publishedAt: Date.now() };
-    site.closeSite = !!b.full;
-    writeJSON(SITE_FILE, site);
-    res.json({ ok: true });
-  });
-
-  // Уведомление: снятие
-  app.post('/api/admin/notify_clear', (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
-    const site = readJSON(SITE_FILE, {});
-    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
-    site.closeSite = false;
-    writeJSON(SITE_FILE, site);
-    res.json({ ok: true });
-  });
-
-  // Уведомление через токен (новая админка), на всякий случай оставлено
-  app.get('/api/admin/notice', requireAdmin, (req, res) => {
-    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
-    const n = site.notice || {};
-    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', closeSite: !!site.closeSite, publishedAt: n.publishedAt || 0 });
-  });
-
-  app.post('/api/admin/notice', requireAdmin, (req, res) => {
-    const { text = '', color = 'info', closeSite = false } = req.body || {};
-    const site = readJSON(SITE_FILE, {});
-    site.notice = { active: true, text: String(text), color, closeSite: !!closeSite, publishedAt: Date.now() };
-    site.closeSite = !!closeSite;
-    writeJSON(SITE_FILE, site);
-    res.json({ ok: true });
-  });
-
-  app.delete('/api/admin/notice', requireAdmin, (req, res) => {
-    const site = readJSON(SITE_FILE, {});
-    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
-    site.closeSite = false;
-    writeJSON(SITE_FILE, site);
-    res.json({ ok: true });
-  });
+document.getElementById('loginBtn').onclick = function () {
+var p = document.getElementById('pass').value.trim();
+var m = document.getElementById('lmsg');
+m.className = 'msg'; m.textContent = 'Проверяем…';
+fetch(API + 'data', { headers: { 'x-admin-pass': p } }).then(function (r) {
+if (r.status !== 200) { m.className = 'msg err'; m.textContent = 'Неверный пароль'; return null; }
+return r.json();
+}).then(function (j) {
+if (!j) return;
+pass = p;
+try { localStorage.setItem('fd_admin_pass', p); } catch (e) {}
+document.getElementById('login').style.display = 'none';
+document.getElementById('app').style.display = 'block';
+refresh();
+});
 };
+document.getElementById('pass').addEventListener('keydown', function (e) {
+if (e.key === 'Enter') document.getElementById('loginBtn').click();
+});
+document.getElementById('logoutBtn').onclick = function () {
+pass = '';
+try { localStorage.removeItem('fd_admin_pass'); } catch (e) {}
+showLogin();
+};
+
+/* ---------- Данные ---------- */
+function refresh() {
+if (!pass) return;
+api('data', {}, function (j) {
+data = j;
+document.getElementById('stTotal').textContent = j.stats.total;
+document.getElementById('stOnline').textContent = j.stats.online;
+document.getElementById('stSources').textContent = j.stats.sources;
+renderCities(j.cities);
+if (curTab === 'guests') renderGuests(j.guests);
+});
+}
+function renderCities(cities) {
+var html = '<div class="city-item' + (cityFilter === null ? ' sel' : '') + '" data-c="">Все города <b>' + data.stats.total + '</b></div>';
+cities.forEach(function (c) {
+html += '<div class="city-item' + (cityFilter === c.name ? ' sel' : '') + '" data-c="' + esc(c.name) + '">' +
+esc(c.name) + ' <b>' + c.count + '</b></div>';
+});
+document.getElementById('cities').innerHTML = html;
+Array.prototype.forEach.call(document.querySelectorAll('.city-item'), function (el) {
+el.onclick = function () {
+var v = el.getAttribute('data-c');
+cityFilter = v === '' ? null : v;
+renderCities(data.cities);
+renderGuests(data.guests);
+};
+});
+}
+function renderGuests(guests) {
+var list = guests.filter(function (g) { return cityFilter === null || g.city === cityFilter; });
+var html = '';
+if (!list.length) html = '<div style="color:#64748b;padding:20px 4px">Пока никого нет. Гость появится здесь, как только посетит сайт со счётчиком.</div>';
+list.forEach(function (g) {
+html += '<div class="guest" data-vid="' + esc(g.vid) + '">' +
+'<div class="g-top"><span class="g-model"><span class="dot ' + (g.online ? 'on' : 'off') + '"></span>' +
+esc(g.model) + ' <span class="tag">' + esc(g.fp) + '</span></span>' +
+'<span style="font-size:12.5px;color:#64748b">' + ago(g.lastSeen) + '</span></div>' +
+'<div class="g-sub">' + esc(g.city) + (g.country ? ', ' + esc(g.country) : '') +
+' · ' + esc(g.os) + ' · ' + esc(g.browser) + '</div>' +
+'<div class="g-sub">Источник: ' + esc(g.source) + ' · Визитов: ' + g.visits +
+' · Страница: ' + esc(g.lastPath) + '</div>' +
+'</div>';
+});
+document.getElementById('guestList').innerHTML = html;
+Array.prototype.forEach.call(document.querySelectorAll('.guest'), function (el) {
+el.onclick = function () {
+var g = data.guests.find(function (x) { return x.vid === el.getAttribute('data-vid'); });
+if (g) showDetail(g);
+};
+});
+}
+function showDetail(g) {
+document.getElementById('dTitle').textContent = g.model + ' ' + g.fp + (g.online ? ' — онлайн' : ' — не в сети');
+var rows = [
+['IP-адрес', g.ip + (g.vpn ? ' (возможно VPN)' : '')],
+['Город', g.city + (g.country ? ', ' + g.country : '')],
+['Провайдер', g.isp || '—'],
+['Устройство', g.model],
+['Система', g.os],
+['Браузер', g.browser],
+['Экран', g.screen || '—'],
+['Язык', g.lang || '—'],
+['Источник', g.source],
+['Визитов', g.visits],
+['Первый визит', tsStr(g.firstSeen)],
+['Последняя активность', tsStr(g.lastSeen) + ' (' + ago(g.lastSeen) + ')'],
+['Координаты', (g.lat == null ? '—' : g.lat.toFixed(4) + ', ' + g.lon.toFixed(4))]
+];
+var h = '';
+rows.forEach(function (r) { h += '<div class="d-row"><span>' + r[0] + '</span><span>' + esc(r[1]) + '</span></div>'; });
+if (g.pages && g.pages.length) {
+h += '<div class="sec-title">СТРАНИЦЫ ГОСТЯ</div><ul class="pages">';
+g.pages.forEach(function (p) { h += '<li>' + esc(p.p) + ' — ' + tsStr(p.t) + '</li>'; });
+h += '</ul>';
+}
+document.getElementById('dBody').innerHTML = h;
+document.getElementById('detail').style.display = 'flex';
+var lat = g.lat, lon = g.lon;
+setTimeout(function () {
+if (map) { map.remove(); map = null; }
+map = L.map('map').setView([lat == null ? 51.5 : lat, lon == null ? 10 : lon], lat == null ? 2 : 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+if (lat != null) {
+L.circleMarker([lat, lon], { radius: 9, color: '#2563eb', fillOpacity: .5 }).addTo(map)
+.bindPopup(g.model + ' — ' + g.city);
+}
+}, 50);
+}
+document.getElementById('dClose').onclick = function () {
+document.getElementById('detail').style.display = 'none';
+if (map) { map.remove(); map = null; }
+};
+document.getElementById('detail').onclick = function (e) {
+if (e.target === this) document.getElementById('dClose').click();
+};
+
+/* ---------- Вкладки ---------- */
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (el) {
+el.onclick = function () {
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.remove('active'); });
+el.classList.add('active');
+curTab = el.getAttribute('data-tab');
+document.getElementById('guestList').style.display = curTab === 'guests' ? 'block' : 'none';
+document.getElementById('notifyTab').style.display = curTab === 'notify' ? 'block' : 'none';
+if (curTab === 'notify') loadNotify();
+};
+});
+
+/* ---------- Уведомления ---------- */
+var curColor = 'info';
+Array.prototype.forEach.call(document.querySelectorAll('.cbtn'), function (el) {
+el.onclick = function () {
+Array.prototype.forEach.call(document.querySelectorAll('.cbtn'), function (c) { c.classList.remove('sel'); });
+el.classList.add('sel');
+curColor = el.getAttribute('data-c');
+};
+});
+function loadNotify() {
+api('notify_get', {}, function (n) {
+document.getElementById('ntext').value = n.text || '';
+document.getElementById('nfull').checked = !!n.full;
+if (n.color) {
+curColor = n.color;
+Array.prototype.forEach.call(document.querySelectorAll('.cbtn'), function (c) {
+c.classList.toggle('sel', c.getAttribute('data-c') === n.color);
+});
+}
+document.getElementById('nStatus').textContent = n.text ? ('Опубликовано: ' + tsStr(n.ts)) : 'Уведомление сейчас не активно.';
+});
+}
+document.getElementById('nSet').onclick = function () {
+var text = document.getElementById('ntext').value.trim();
+var st = document.getElementById('nStatus');
+if (!text) { st.textContent = 'Введите текст уведомления.'; return; }
+api('notify_set', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ text: text, color: curColor, full: document.getElementById('nfull').checked }) },
+function (j) { st.textContent = j.ok ? 'Опубликовано! Обновление на сайте — до 30 секунд.' : 'Ошибка: ' + (j.err || '?'); });
+};
+document.getElementById('nClear').onclick = function () {
+api('notify_clear', { method: 'POST' }, function (j) {
+document.getElementById('ntext').value = '';
+document.getElementById('nStatus').textContent = 'Уведомление снято.';
+});
+};
+
+/* ---------- Автообновление ---------- */
+setInterval(refresh, 10000);
+
+/* ---------- Автовход, если пароль сохранён ---------- */
+if (pass) {
+fetch(API + 'data', { headers: { 'x-admin-pass': pass } }).then(function (r) {
+if (r.status === 200) {
+document.getElementById('login').style.display = 'none';
+document.getElementById('app').style.display = 'block';
+refresh();
+}
+});
+}
+</script>
+</body>
+</html>
