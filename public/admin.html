@@ -347,7 +347,8 @@ function renderPanel(){
     h+=guestRow(17,'🌐 Языки гостя', g.langs?esc(g.langs):'—');
     h+=guestRow(18,'🛡 Блокировщик рекламы', g.adblock?esc(g.adblock):'—');
        h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
-    h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
+        h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
+    h+=guestRow(21,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
     h+='</div>';
   });
   rp.innerHTML=h;
