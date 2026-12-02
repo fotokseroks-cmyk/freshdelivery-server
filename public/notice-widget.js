@@ -18,13 +18,52 @@
     if (/Linux/i.test(ua)) return 'Linux';
     return '—';
   }
+  // Точное определение браузера: 1) браузер сам называет себя (brands),
+  // 2) метки в user agent (YaBrowser, Edg, OPR, Samsung и т. д.).
+  // Так Яндекс.Браузер показывается как Yandex, а не как Chrome.
   function detectBrowser() {
-    if (/Edg\//.test(ua)) return 'Edge';
-    if (/OPR\//.test(ua)) return 'Opera';
-    if (/Firefox\//.test(ua)) return 'Firefox';
-    if (/Chrome\//.test(ua)) return 'Chrome';
-    if (/Safari\//.test(ua)) return 'Safari';
-    return '—';
+    var out = '';
+    // Шаг 1: userAgentData — браузер честно называет себя
+    try {
+      if (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)) {
+        var skip = ['chromium', 'not a;brand', 'not_a_brand', 'not.brand', 'not?brand'];
+        for (var i = 0; i < navigator.userAgentData.brands.length; i++) {
+          var b = navigator.userAgentData.brands[i];
+          if (skip.indexOf(b.brand.toLowerCase()) === -1) out = b.brand + ' ' + b.version;
+        }
+      }
+    } catch (e) {}
+    // Шаг 2: метки в user agent — весят больше, там видна реальная сборка
+    var marks = [
+      ['YaBrowser', 'Yandex'],
+      ['EdgiOS/', 'Edge'],
+      ['EdgA/', 'Edge'],
+      ['Edg/', 'Edge'],
+      ['OPR/', 'Opera'],
+      ['Opera Mobi', 'Opera'],
+      ['SamsungBrowser', 'Samsung Internet'],
+      ['MiuiBrowser', 'Mi Browser'],
+      ['HeyTapBrowser', 'OPPO Browser'],
+      ['HuaweiBrowser', 'Huawei Browser'],
+      ['Brave', 'Brave'],
+      ['Vivaldi', 'Vivaldi'],
+      ['FxiOS', 'Firefox'],
+      ['Firefox/', 'Firefox'],
+      ['CriOS', 'Chrome'],
+      ['Chrome/', 'Chrome'],
+      ['Safari/', 'Safari']
+    ];
+    for (var j = 0; j < marks.length; j++) {
+      if (ua.indexOf(marks[j][0]) !== -1) {
+        out = marks[j][1];
+        var m = ua.match(new RegExp(marks[j][0].replace('/', '\\/') + '\\s*\\/\\s*([0-9.]+)'));
+        if (m) out = marks[j][1] + ' ' + m[1];
+        break;
+      }
+    }
+    // На iPhone все браузеры маскируются под Safari — но метки выше всё равно их выдают
+    if (!out && /iPhone|iPad|iPod/.test(ua)) out = 'Safari';
+    return out || '—';
   }
   // Подсеть /24 из IPv4: "56.95.24.11" -> "56.95.24.x"
   function ipRangeOf(ip) {
