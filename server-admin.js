@@ -142,8 +142,11 @@ module.exports = function attachAdmin(app) {
     }
 
     const prevPath = v.curPath;
+    // Приём полей от виджета. NEW: net (сеть), tabActive (вкладка),
+    // touch (сенсор), orient (ориентация), gpu (видеокарта — на будущее)
     const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
-      'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry'];
+      'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry',
+      'net','tabActive','touch','orient','gpu'];
     fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
     v.lastSeen = now;
     if (b.curPath && b.curPath !== prevPath) {
@@ -208,7 +211,8 @@ module.exports = function attachAdmin(app) {
     res.json(visitors.map(v => {
       const o = {};
       ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
-       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen']
+       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen',
+       'net','tabActive','touch','orient','gpu']
         .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
       return o;
@@ -273,7 +277,13 @@ module.exports = function attachAdmin(app) {
       lon: num(v.lon),
       firstSeen: sec(v.firstSeen),
       lastSeen: sec(v.lastSeen),
-      pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) }))
+      pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) })),
+      // NEW: сеть, вкладка, сенсор, ориентация и видеокарта (на будущее)
+      net: v.net || '',
+      tabActive: v.tabActive || '',
+      touch: v.touch || '',
+      orient: v.orient || '',
+      gpu: v.gpu || ''
     }));
     res.json({
       stats: {
