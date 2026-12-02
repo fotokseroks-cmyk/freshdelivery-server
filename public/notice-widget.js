@@ -5,6 +5,8 @@
    провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
    NEW: определяет раздел сайта, на котором гость находится прямо сейчас
    (Главная, Меню, Наши работы, Доставка, Контакты) — по открытым экранам.
+   NEW: фиксирует интерес к фото — правый клик и долгое нажатие
+   (типичные жесты перед «Сохранить картинку») с названием плитки.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -257,6 +259,104 @@
     var p = el.getAttribute('data-page') || el.getAttribute('data-section') || el.getAttribute('data-tab') || (el.getAttribute('href') || '');
     if (p) setPath(p.charAt(0) === '/' ? p : '/' + p.replace(/^\/+/, ''));
   }, true);
+
+  /* ---------- Интерес к фото: правый клик и долгое нажатие ---------- */
+  // Сам факт «Сохранить картинку» браузер сайту не сообщает — это невозможно
+  // узнать ни на одном сайте мира. Но жесты ПЕРЕД сохранением (правый клик
+  // на ПК, долгое нажатие на телефоне) сайт видит отлично — их и фиксируем.
+  var lastPhotoEvt = { key: '', t: 0 };
+
+  // Определяем название плитки по элементу, на котором был жест
+  function photoNameFrom(el) {
+    try {
+      // лайтбокс открыт — фото крупным планом, название берём оттуда
+      var lb = document.querySelector('.work-lightbox.show');
+      if (lb) {
+        var ln = lb.querySelector('.work-lb-name');
+        if (ln && ln.textContent) return ln.textContent.trim();
+      }
+      var card = el.closest ? el.closest('.work-card') : null;
+      if (card) {
+        var cn = card.querySelector('.work-name');
+        if (cn && cn.textContent) return cn.textContent.trim();
+      }
+      var tile = el.closest ? el.closest('.kdm-tile') : null;
+      if (tile) {
+        var tn = tile.querySelector('.kdm-name');
+        if (tn && tn.textContent) return tn.textContent.trim();
+      }
+      var prod = el.closest ? el.closest('.fd-prod') : null;
+      if (prod) {
+        var pn = prod.querySelector('.name');
+        if (pn && pn.textContent) return pn.textContent.trim();
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  // Отправка события как отдельной записи в историю страниц:
+  // curPath временно подменяем строкой «Фото: …», через 3 сек возвращаем раздел.
+  // Админка покажет и запись в истории, и актуальный раздел гостя.
+  function reportPhotoInterest(name, method) {
+    if (!name) return;
+    var now = Date.now();
+    if (name === lastPhotoEvt.key && now - lastPhotoEvt.t < 10000) return; // не спамим
+    lastPhotoEvt = { key: name, t: now };
+    var real = curPath;
+    curPath = '/Фото: «' + name + '» — ' + method + ' (возможно сохранение)';
+    lastSend = 0;
+    sendSoon();
+    setTimeout(function () {
+      if (curPath.indexOf('/Фото:') === 0) {
+        curPath = real;
+        lastSend = 0;
+        sendSoon(); // возвращаем в админке актуальный раздел гостя
+      }
+    }, 3000);
+  }
+
+  // ПК: правый клик по фото или карточке плитки
+  document.addEventListener('contextmenu', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('.work-card, .kdm-tile, .fd-prod, .work-lb-photo')) return;
+    reportPhotoInterest(photoNameFrom(t), 'правый клик');
+  }, true);
+
+  // Телефон: долгое нажатие (больше 550 мс без движения пальца) по фото
+  var lpTimer = null, lpName = '', lpFired = false, lpX = 0, lpY = 0;
+  document.addEventListener('touchstart', function (e) {
+    try {
+      var t = e.target;
+      if (!t || !t.closest || t.tagName !== 'IMG') return;
+      if (!t.closest('.work-card, .kdm-tile, .fd-prod, .work-lb-photo')) return;
+      lpFired = false;
+      lpName = photoNameFrom(t);
+      lpX = e.touches[0].clientX;
+      lpY = e.touches[0].clientY;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(function () {
+        lpFired = true;
+        reportPhotoInterest(lpName, 'долгое нажатие');
+      }, 550);
+    } catch (err) {}
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    try {
+      if (lpFired) return;
+      if (e.touches && e.touches[0]) {
+        var dx = Math.abs(e.touches[0].clientX - lpX);
+        var dy = Math.abs(e.touches[0].clientY - lpY);
+        if (dx > 10 || dy > 10) { clearTimeout(lpTimer); return; } // это скролл, не жест сохранения
+      }
+      clearTimeout(lpTimer);
+    } catch (err) {}
+  }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (!lpFired) clearTimeout(lpTimer);
+    }, { passive: true });
+  });
 
   /* ---------- Гео и IP (на русском языке) ---------- */
   var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
