@@ -343,7 +343,10 @@ function renderPanel(){
       '<br>Вкладка: '+tabHtml+
       '<br>'+(g.touch?esc(g.touch):'—')+
       (g.orient?' · '+esc(g.orient):''));
-    h+=guestRow(16,'🖥 Видеокарта', g.gpu?esc(g.gpu):'— <span class="note">браузер не отдаёт (Safari, iPhone)</span>');
+        h+=guestRow(16,'🖥 Видеокарта', g.gpu?esc(g.gpu):'— <span class="note">браузер не отдаёт (Safari, iPhone)</span>');
+    h+=guestRow(17,'🌐 Языки гостя', g.langs?esc(g.langs):'—');
+    h+=guestRow(18,'🛡 Блокировщик рекламы', g.adblock?esc(g.adblock):'—');
+    h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
     h+='</div>';
   });
   rp.innerHTML=h;
