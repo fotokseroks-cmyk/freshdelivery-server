@@ -142,12 +142,11 @@ module.exports = function attachAdmin(app) {
     }
 
     const prevPath = v.curPath;
-    // Приём полей от виджета. NEW: net (сеть), tabActive (вкладка),
-    // touch (сенсор), orient (ориентация), gpu (видеокарта),
-    // langs (языки гостя), adblock (блокировщик рекламы), notifPerm (разрешения сайта)
+    // Приём полей от виджета. NEW: langs, adblock, notifPerm, battery, charging,
+    // compass (компас телефона, Android), tilt (наклон/поведение телефона)
     const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry',
-      'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm'];
+      'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt'];
     fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
     v.lastSeen = now;
     if (b.curPath && b.curPath !== prevPath) {
@@ -213,7 +212,7 @@ module.exports = function attachAdmin(app) {
       const o = {};
       ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
        'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen',
-       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm']
+       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt']
         .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
       return o;
@@ -279,8 +278,8 @@ module.exports = function attachAdmin(app) {
       firstSeen: sec(v.firstSeen),
       lastSeen: sec(v.lastSeen),
       pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) })),
-      // NEW: сеть, вкладка, сенсор, ориентация, видеокарта,
-      // языки, блокировщик, разрешения и батарея
+      // NEW: сеть, вкладка, сенсор, ориентация, видеокарта, языки,
+      // блокировщик, разрешения, батарея, компас и наклон
       net: v.net || '',
       tabActive: v.tabActive || '',
       touch: v.touch || '',
@@ -290,7 +289,9 @@ module.exports = function attachAdmin(app) {
       adblock: v.adblock || '',
       notifPerm: v.notifPerm || '',
       battery: v.battery === undefined ? null : v.battery,
-      charging: !!v.charging
+      charging: !!v.charging,
+      compass: v.compass || '',
+      tilt: v.tilt || ''
     }));
     res.json({
       stats: {
