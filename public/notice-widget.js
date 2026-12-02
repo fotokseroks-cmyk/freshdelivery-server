@@ -2,7 +2,8 @@
      <script src="https://АДРЕС-ВАШЕГО-СЕРВЕРА/notice-widget.js"></script>
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
-   провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа. */
+   провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
+   Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
@@ -172,7 +173,7 @@
     if (p) setPath(p.charAt(0) === '/' ? p : '/' + p.replace(/^\/+/, ''));
   }, true);
 
-  /* ---------- Гео и IP (бесплатные сервисы, без ключей) ---------- */
+  /* ---------- Гео и IP (на русском языке) ---------- */
   var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
   var pingsStarted = false;
 
@@ -288,12 +289,13 @@
     send();
   }
 
-  fetch('https://ipapi.co/json/')
+  // Основной сервис: ipwho.is с русским языком (lang=ru) — города и страны по-русски
+  fetch('https://ipwho.is/?lang=ru')
     .then(function (r) { return r.json(); })
-    .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
+    .then(function (d) { applyGeo(d && d.success !== false ? d : null); checkWebRTC(); startPings(); })
     .catch(function () {
-      // запасной сервис, если ipapi недоступен
-      fetch('https://ipwho.is/')
+      // запасной сервис, если ipwho.is недоступен (отвечает по-английски)
+      fetch('https://ipapi.co/json/')
         .then(function (r) { return r.json(); })
         .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
         .catch(function () { checkWebRTC(); startPings(); });
