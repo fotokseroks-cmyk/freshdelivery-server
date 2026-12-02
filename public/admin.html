@@ -1,406 +1,345 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Админка — Посетители</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#eef3fa;color:#1e293b}
-/* ---------- ВХОД ---------- */
-#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:#eef3fa}
-.login-card{background:#fff;border-radius:22px;box-shadow:0 18px 50px rgba(30,64,175,.14);padding:38px 40px;width:360px;text-align:center}
-.shield{width:64px;height:64px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#60a5fa,#3b82f6);display:flex;align-items:center;justify-content:center;font-size:30px}
-.login-card h1{font-size:22px;margin-bottom:6px}
-.login-card .sub{color:#64748b;font-size:13px;margin-bottom:20px}
-#pass{width:100%;padding:14px;font-size:15px;border:1.5px solid #dbe4f0;border-radius:12px;outline:none;transition:border .2s}
-#pass:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
-#loginBtn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-.msg{margin-top:14px;font-size:13px;min-height:18px;color:#64748b}
-.msg.err{color:#ef4444}
-/* ---------- ОБОЛОЧКА ---------- */
-#app{display:none}
-header{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:10px 18px;box-shadow:0 2px 10px rgba(15,23,42,.06);position:sticky;top:0;z-index:50}
-.hl{display:flex;gap:14px;align-items:center}
-.hl h1{font-size:17px;color:#1d4ed8}
-.tab{padding:8px 20px;border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;color:#334155;font-size:14px;font-weight:600;cursor:pointer}
-.tab.active{background:#2563eb;border-color:#2563eb;color:#fff}
-.logoutBtn{padding:8px 18px;border:1.5px solid #e2e8f0;background:#fff;border-radius:10px;cursor:pointer;font-size:13px;color:#334155}
-main{display:grid;grid-template-columns:250px 1fr 460px;height:calc(100vh - 52px)}
-/* ---------- ЛЕВАЯ КОЛОНКА ---------- */
-aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px solid #e2e8f0}
-.stat-card{display:flex;justify-content:space-between;align-items:center;background:#e8edfb;border-radius:12px;padding:14px 16px;margin-bottom:10px;font-size:14px;color:#334155}
-.stat-card b{font-size:17px;color:#0f172a}
-.sec-title{margin:16px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.5px;color:#64748b}
-.city-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:13.5px}
-.city-item:hover{background:#e2e8f0}
-.city-item.sel{background:#e8edfb}
-.city-item .num{width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.city-item .nm{color:#2563eb;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.city-item .cnt{min-width:30px;height:22px;border-radius:11px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 8px}
-/* ---------- КАРТА ---------- */
-#map{height:100%}
-/* ---------- ПРАВАЯ ПАНЕЛЬ ---------- */
-.rpanel{background:#f8fafc;border-left:1px solid #e2e8f0;overflow-y:auto;padding:14px}
-.rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.rp-head h2{font-size:18px;color:#2563eb}
-.rp-close{border:0;background:#fff;border-radius:10px;width:34px;height:34px;font-size:17px;cursor:pointer;color:#334155;box-shadow:0 1px 4px rgba(15,23,42,.08)}
-.block{background:#e8edfb;border-radius:14px;padding:14px 16px;margin-bottom:14px}
-.block>.b-title{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#1d4ed8;margin-bottom:10px}
-.vrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:13.5px;border-bottom:1px solid #dbe4f0}
-.vrow:last-child{border-bottom:0}
-.vrow .dev{color:#1e293b}
-.vrow .dev small{color:#64748b;font-size:11.5px;margin-left:6px}
-.vrow .vc{color:#2563eb;font-weight:700;white-space:nowrap}
-.gcard{background:#e8edfb;border-radius:14px;padding:14px 16px;margin-bottom:14px}
-.gcard h3{font-size:15.5px;margin-bottom:10px;color:#0f172a}
-.grow{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid #dbe4f0;font-size:13.5px}
-.grow:last-child{border-bottom:0}
-.grow .gi{width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.grow .gl{width:160px;color:#334155;flex-shrink:0;font-weight:600}
-.grow .gv{flex:1;color:#0f172a;word-break:break-word}
-.grow .note{color:#64748b;font-size:12.5px;margin-top:4px}
-.badge{display:inline-block;border-radius:9px;padding:3px 10px;font-size:12px;font-weight:700}
-.badge.ok{background:#dcfce7;color:#15803d}
-.badge.off{background:#e2e8f0;color:#64748b}
-.badge.vpn{background:#dcfce7;color:#15803d}
-.doton{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px}
-.bbar{height:8px;border-radius:5px;background:#cbd5e1;margin-top:6px;max-width:220px;overflow:hidden}
-.bbar i{display:block;height:100%;border-radius:5px;background:#2563eb}
-.pages li{font-size:12.5px;padding:3px 0;border-bottom:1px dashed #dbe4f0;list-style:none;word-break:break-all;display:flex;justify-content:space-between;gap:8px}
-.pages li span:last-child{color:#64748b;white-space:nowrap}
-.empty{color:#64748b;padding:20px 6px;font-size:13.5px}
-/* ---------- УВЕДОМЛЕНИЯ ---------- */
-.notify-wrap{padding:24px;max-width:640px;overflow-y:auto;height:calc(100vh - 52px)}
-.notify-wrap h2{font-size:18px;margin-bottom:14px}
-#ntext{width:100%;height:110px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;resize:vertical;outline:none;font-family:inherit}
-#ntext:focus{border-color:#3b82f6}
-.n-opt{margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
-.n-colors{display:flex;gap:8px}
-.cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
-.cbtn.sel{border-color:#1e293b}
-.n-actions{margin-top:16px;display:flex;gap:10px}
-.btn{padding:11px 22px;border:0;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
-.btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
-.btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
-.n-status{margin-top:12px;font-size:13px;color:#64748b}
-</style>
-</head>
-<body>
-
-<div id="login">
-  <div class="login-card">
-    <div class="shield">🛡️</div>
-    <h1>Админка</h1>
-    <div class="sub">Введите пароль, чтобы продолжить</div>
-    <input id="pass" type="password" placeholder="Пароль">
-    <button id="loginBtn">Войти</button>
-    <div class="msg" id="lmsg"></div>
-  </div>
-</div>
-
-<div id="app">
-<header>
-  <div class="hl">
-    <h1>Посетители — в сети</h1>
-    <button class="tab active" data-tab="guests">Посетители</button>
-    <button class="tab" data-tab="notify">Уведомления</button>
-  </div>
-  <button class="logoutBtn" id="logoutBtn">Выйти</button>
-</header>
-<main id="mainGuests">
-  <aside>
-    <div class="stat-card">Всего гостей <b id="stTotal">0</b></div>
-    <div class="stat-card">В сети сейчас <b id="stOnline">0</b></div>
-    <div class="stat-card">С источников <b id="stSources">0</b></div>
-    <div class="sec-title">ГОРОДА ПОСЕТИТЕЛЕЙ</div>
-    <div id="cities"></div>
-  </aside>
-  <div id="map"></div>
-  <div class="rpanel" id="rpanel"></div>
-</main>
-<div class="notify-wrap" id="notifyTab" style="display:none">
-  <h2>Уведомление на сайте</h2>
-  <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
-  <div class="n-opt">
-    <b>Цвет:</b>
-    <div class="n-colors">
-      <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
-      <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
-      <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
-    </div>
-    <label><input type="checkbox" id="nfull"> Полностью закрыть сайт (тёмный экран без закрытия)</label>
-  </div>
-  <div class="n-actions">
-    <button class="btn btn-go" id="nSet">Опубликовать</button>
-    <button class="btn btn-stop" id="nClear">Снять уведомление</button>
-  </div>
-  <div class="n-status" id="nStatus"></div>
-</div>
-</div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
+/* server-admin.js — подключение: в файле server.js добавьте строку
+     require('./server-admin')(app);
+   (после создания app и до app.listen). */
 'use strict';
-var API = location.origin + '/api/admin/';
-var pass = '';
-try { pass = localStorage.getItem('fd_admin_pass') || ''; } catch (e) {}
-var data = null, cityFilter = null, selVid = null, curTab = 'guests', map = null, markers = [];
-var CITY_ICON = ['1','2','3','4','5','6','7','8','9','10'];
+const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function api(path,opts,cb){
-  opts=opts||{};
-  opts.headers=Object.assign({'x-admin-pass':pass},opts.headers||{});
-  fetch(API+path,opts).then(function(r){
-    if(r.status===401){showLogin();throw new Error('unauthorized');}
-    return r.json();
-  }).then(function(j){cb(j);}).catch(function(e){});
-}
-function tsStr(t){
-  if(!t) return '—';
-  var d=new Date(t*1000);
-  return d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-}
-function timeOnly(t){
-  if(!t) return '—';
-  var d=new Date(t*1000), now=new Date();
-  var hm=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-  return d.toDateString()===now.toDateString()?('сегодня, '+hm):(d.toLocaleDateString('ru-RU')+', '+hm);
-}
-function ago(t){
-  var s=Math.floor(Date.now()/1000)-(t||0);
-  if(s<60)return 'только что';
-  if(s<3600)return Math.floor(s/60)+' мин назад';
-  if(s<86400)return Math.floor(s/3600)+' ч назад';
-  return Math.floor(s/86400)+' дн назад';
-}
-function visitsWord(n){
-  n=Math.max(1,n|0);
-  var a=n%10,b=n%100;
-  if(a===1&&b!==11)return 'визит';
-  if(a>=2&&a<=4&&(b<10||b>=20))return 'визита';
-  return 'визитов';
-}
-function fmtCoord(v){return (v==null?'—':Number(v).toFixed(2));}
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '892640'; // пароль из админки
+const DATA_DIR = path.join(__dirname, 'data');
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
+const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
+const SITE_FILE = path.join(DATA_DIR, 'site.json');
 
-/* ---------- ВХОД ---------- */
-function showLogin(){
-  document.getElementById('app').style.display='none';
-  document.getElementById('login').style.display='flex';
+function readJSON(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; }
 }
-document.getElementById('loginBtn').onclick=function(){
-  var p=document.getElementById('pass').value.trim();
-  var m=document.getElementById('lmsg');
-  m.className='msg';m.textContent='Проверяем…';
-  fetch(API+'data',{headers:{'x-admin-pass':p}}).then(function(r){
-    if(r.status!==200){m.className='msg err';m.textContent='Неверный пароль';return null;}
-    return r.json();
-  }).then(function(j){
-    if(!j)return;
-    pass=p;
-    try{localStorage.setItem('fd_admin_pass',p);}catch(e){}
-    document.getElementById('login').style.display='none';
-    document.getElementById('app').style.display='block';
-    refresh();
-  });
-};
-document.getElementById('pass').addEventListener('keydown',function(e){
-  if(e.key==='Enter')document.getElementById('loginBtn').click();
-});
-document.getElementById('logoutBtn').onclick=function(){
-  pass='';
-  try{localStorage.removeItem('fd_admin_pass');}catch(e){}
-  showLogin();
-};
-
-/* ---------- ДАННЫЕ ---------- */
-function refresh(){
-  if(!pass)return;
-  api('data',{},function(j){
-    data=j;
-    document.getElementById('stTotal').textContent=j.stats.total;
-    document.getElementById('stOnline').textContent=j.stats.online;
-    document.getElementById('stSources').textContent=j.stats.sources;
-    renderCities();
-    drawMap();
-    renderPanel();
-  });
-}
-function guestsOfCity(){
-  return data.guests.filter(function(g){return cityFilter===null||g.city===cityFilter;});
+function writeJSON(file, data) {
+  fs.writeFileSync(file, JSON.stringify(data, null, 2));
 }
 
-/* ---------- ГОРОДА ---------- */
-function renderCities(){
-  var list=data.cities.slice().sort(function(a,b){return b.count-a.count;});
-  var html='<div class="city-item'+(cityFilter===null?' sel':'')+'" data-c=""><span class="num">•</span><span class="nm">Все города</span><span class="cnt">'+data.stats.total+'</span></div>';
-  list.forEach(function(c,i){
-    html+='<div class="city-item'+(cityFilter===c.name?' sel':'')+'" data-c="'+esc(c.name)+'"><span class="num">'+(CITY_ICON[i]||(i+1))+'</span><span class="nm">'+esc(c.name)+'</span><span class="cnt">'+c.count+'</span></div>';
-  });
-  document.getElementById('cities').innerHTML=html;
-  Array.prototype.forEach.call(document.querySelectorAll('.city-item'),function(el){
-    el.onclick=function(){
-      var v=el.getAttribute('data-c');
-      cityFilter=v===''?null:v;
-      selVid=null;
-      renderCities();drawMap();renderPanel();
-    };
-  });
+// Сколько минут считать посетителя «в сети» с последнего пинга
+const ONLINE_WINDOW = 2 * 60 * 1000;
+// Если гость отсутствовал дольше 30 минут — новый заход считается новым визитом
+const SESSION_GAP = 30 * 60 * 1000;
+// Смена IP считается новым визитом, если между заходами прошло хотя бы 10 минут
+// (защита от накрутки при быстрых переключениях VPN туда-сюда)
+const IP_CHANGE_GAP = 10 * 60 * 1000;
+// Сколько хранить связку «тот же человек» по диапазону IP (для VPN-пулов)
+const RANGE_LINK_WINDOW = 24 * 60 * 60 * 1000;
+// Токены живут в памяти: после перезапуска сервера нужно войти заново
+const sessions = new Set();
+
+function requireAdmin(req, res, next) {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token || !sessions.has(token)) return res.status(401).json({ error: 'unauthorized' });
+  next();
 }
 
-/* ---------- КАРТА ---------- */
-function drawMap(){
-  if(!map){
-    map=L.map('map').setView([55.7,37.6],9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
-    markers=L.featureGroup().addTo(map);
+function adminOk(req) {
+  return (req.headers['x-admin-pass'] || '') === ADMIN_PASSWORD;
+}
+function num(v) { const n = Number(v); return (v === undefined || v === null || v === '' || isNaN(n)) ? null : n; }
+function sec(t) { return Math.round((t || 0) / 1000); }
+
+/* ---------- Усиленная проверка VPN по IP (база дата-центров и прокси) ---------- */
+const vpnCache = new Map(); // ip -> { vpn, note, ts }
+
+function checkIpVpn(ip, callback) {
+  if (!ip || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|f[cd])/.test(ip)) {
+    return callback(false, '', '');
   }
-  setTimeout(function(){if(map)map.invalidateSize();},60);
-  markers.clearLayers();
-  var list=guestsOfCity();
-  var shown=0;
-  list.forEach(function(g){
-    if(g.lat==null||g.lon==null)return;
-    shown++;
-    L.circleMarker([g.lat,g.lon],{radius:8,color:'#e11d48',fillColor:'#e11d48',fillOpacity:.85,weight:2})
-      .bindPopup('<b>'+esc(g.model)+'</b><br>'+esc(g.city)+(g.country?', '+esc(g.country):'')+'<br>'+(g.online?'<span style="color:#15803d">● В сети</span>':'Не в сети')+' · визитов: '+g.visits)
-      .on('click',function(){selVid=g.vid;renderPanel();})
-      .addTo(markers);
-  });
-  if(shown){try{map.fitBounds(markers.getBounds().pad(0.25));}catch(e){}}
-}
-
-/* ---------- ПРАВАЯ ПАНЕЛЬ ---------- */
-function guestRow(n,label,valueHtml){
-  return '<div class="grow"><span class="gi">'+n+'</span><span class="gl">'+label+'</span><span class="gv">'+valueHtml+'</span></div>';
-}
-function renderPanel(){
-  var rp=document.getElementById('rpanel');
-  if(cityFilter===null){
-    rp.innerHTML='<div class="empty">Выберите город слева или точку на карте — здесь появятся гости выбранного города.</div>';
-    return;
+  const cached = vpnCache.get(ip);
+  if (cached && Date.now() - cached.ts < 6 * 3600 * 1000) {
+    return callback(cached.vpn, cached.note, cached.tz || '');
   }
-  var list=guestsOfCity();
-  var title='<div class="rp-head"><h2>'+esc(cityFilter)+'</h2><button class="rp-close" id="rpClose">✕</button></div>';
-  if(!list.length){
-    rp.innerHTML=title+'<div class="empty">В этом городе пока нет гостей.</div>';
-    var bx=document.getElementById('rpClose');
-    if(bx)bx.onclick=closePanel;
-    return;
+  const url = 'http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,message,proxy,hosting,isp,timezone';
+  fetch(url).then(r => r.json()).then(d => {
+    const ok = d && d.status === 'success';
+    const vpn = !!(ok && (d.proxy === true || d.hosting === true));
+    const note = ok ? (d.hosting ? 'IP из дата-центра (характерно для VPN)' : (d.proxy ? 'IP отмечен как прокси/VPN' : '')) : 'нет данных';
+    vpnCache.set(ip, { vpn, note, tz: ok ? (d.timezone || '') : '', ts: Date.now() });
+    callback(vpn, note, ok ? (d.timezone || '') : '');
+  }).catch(() => callback(false, '', ''));
+}
+
+/* ---------- Опознавание «тот же человек» ---------- */
+// Порядок: 1) точный id  2) отпечаток железа  3) диапазон IP (VPN-пул) за сутки
+function findGuest(visitors, b) {
+  let v = visitors.find(x => x.id === b.id);
+  if (v) return { v, matchedBy: 'id' };
+  if (b.fp) {
+    v = visitors.find(x => x.fp && x.fp === b.fp);
+    if (v) return { v, matchedBy: 'fp' };
   }
-  /* — Сколько раз заходил на сайт — */
-  var h=title;
-  h+='<div class="block"><div class="b-title">⏱ Сколько раз заходил на сайт</div>';
-  list.forEach(function(g){
-    h+='<div class="vrow"><span class="dev">'+esc(g.model)+' · '+esc(g.browser)+'<small>'+esc(g.fp)+'</small></span><span class="vc">'+g.visits+' '+visitsWord(g.visits)+'</span></div>';
-  });
-  h+='</div>';
+  if (b.ipRange) {
+    const limit = Date.now() - RANGE_LINK_WINDOW;
+    v = visitors.find(x => x.ipRange && x.ipRange === b.ipRange && (x.lastSeen || 0) > limit);
+    if (v) return { v, matchedBy: 'ipRange' };
+  }
+  return null;
+}
 
-  /* — Гости этого города — */
-  h+='<div class="sec-title" style="margin-top:4px">ГОСТИ ЭТОГО ГОРОДА</div>';
-  list.forEach(function(g){
-    var selCls=(selVid===g.vid)?'box-shadow:0 0 0 2px #2563eb;':'';
-    h+='<div class="gcard" data-vid="'+esc(g.vid)+'" style="cursor:pointer;'+selCls+'">';
-    h+='<h3>'+esc(g.model)+' · '+esc(g.os)+' · '+esc(g.browser)+'</h3>';
-    h+=guestRow(1,'Статус в сети', g.online?'<span class="doton"></span>В сети':'<span class="badge off">Не в сети · '+ago(g.lastSeen)+'</span>');
-    var bat=(g.battery!=null&&g.battery!=='')?Number(g.battery):null;
-    h+=guestRow(2,'🔋 Заряд батареи', bat!=null?('<span class="badge ok">'+bat+'%'+(g.charging?' ⚡ заряжается':'')+'</span><div class="bbar"><i style="width:'+Math.min(100,Math.max(0,bat))+'%"></i></div>'):'—');
-    h+=guestRow(3,'📶 Wi-Fi сети', esc(g.city+(g.country?', '+g.country:''))+(g.isp?'<br>Провайдер: '+esc(g.isp):'')+(g.ip?'<br>IP: '+esc(g.ip):''));
-    h+=guestRow(4,'📍 Геоданные по IP', (g.lat!=null?(fmtCoord(g.lat)+', '+fmtCoord(g.lon)):'—')+' · точность: до города');
-    h+=guestRow(5,'💻 Устройство', esc(g.model)+(g.screen?'<br>экран '+esc(g.screen):'')+(g.lang?' · язык '+esc(g.lang):''));
-    h+=guestRow(6,'🛡 VPN', g.vpn?'<span class="badge vpn">Использует VPN</span>':'Не обнаружен');
-    h+=guestRow(7,'🗺 Геоданные устройства','<span class="note">Гость не разрешил доступ</span>');
-    h+=guestRow(8,'🏠 Адрес местонахождения','<b>'+esc(g.city)+(g.country?', '+g.country:'')+(g.region?', '+g.region:'')+'</b><span class="note">устанавливается по геоданным</span>');
-    h+=guestRow(9,'🔑 Отпечатки', esc(g.fp)+' · Источник: <b>'+esc(g.source)+'</b>');
-    h+=guestRow(10,'⏰ Когда зашёл', esc(timeOnly(g.firstSeen)));
-    h+=guestRow(11,'🚪 Когда вышел', g.online?'<span class="badge ok">Ещё на сайте</span>':esc(timeOnly(g.lastSeen)));
-    if(g.pages&&g.pages.length){
-      var ph='<ul class="pages">';
-      g.pages.slice(-8).reverse().forEach(function(p){ph+='<li><span>'+esc(p.p)+'</span><span>'+esc(timeOnly(p.t))+'</span></li>';});
-      ph+='</ul>';
-      h+=guestRow(12,'🌐 Какие страницы посещал',ph);
-    }else{
-      h+=guestRow(12,'🌐 Какие страницы посещал','—');
+module.exports = function attachAdmin(app) {
+  app.use(express.json());
+
+  // Разрешаем запросы с любого домена (сайт на Netlify, сервер отдельно).
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-pass');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
+
+  /* ---------- ПУБЛИЧНЫЕ ЭНДПОИНТЫ (вызывает скрипт на сайте) ---------- */
+
+  // Пинг посетителя: скрипт notice-widget.js шлёт его каждые 30 секунд
+  app.post('/api/track', (req, res) => {
+    const b = req.body || {};
+    if (!b.id) return res.status(400).json({ error: 'no id' });
+    const visitors = readJSON(VISITORS_FILE, []);
+    const now = Date.now();
+
+    // Реальный IP соединения (за прокси Render ставит его в x-forwarded-for)
+    const clientIp = req.headers['x-forwarded-for']
+      ? String(req.headers['x-forwarded-for']).split(',')[0].trim()
+      : (req.socket && req.socket.remoteAddress) || '';
+
+    let v = null;
+    let matchedBy = 'new';
+    const found = findGuest(visitors, b);
+    if (found) {
+      v = found.v;
+      matchedBy = found.matchedBy;
+      // Запоминаем все ID этого человека (localStorage мог смениться — инкогнито, чистка)
+      v.ids = v.ids || [];
+      if (v.ids.indexOf(String(b.id)) === -1) v.ids.push(String(b.id));
+      // Сменился ли IP с прошлого пинга (сравниваем ДО перезаписи полей)
+      const ipChanged = !!(b.ip && v.ip && b.ip !== v.ip);
+      if (matchedBy !== 'id') {
+        // Опознали по отпечатку/подсети: это новая сессия в другом браузере или
+        // под другим IP — считаем её отдельным визитом того же человека
+        v.prevIds = v.prevIds || [];
+        if (v.prevIds.indexOf(v.id) === -1) v.prevIds.push(v.id);
+        v.id = String(b.id);
+        v.identVia = matchedBy;
+        v.visits = (v.visits || 1) + 1;
+      } else if (ipChanged && now - (v.lastSeen || 0) > IP_CHANGE_GAP) {
+        // Тот же браузер, но другой IP (сменил VPN/сеть) — новый визит
+        v.visits = (v.visits || 1) + 1;
+      } else if (now - (v.lastSeen || 0) > SESSION_GAP) {
+        // Тот же браузер и IP вернулись после долгого отсутствия — новый визит
+        v.visits = (v.visits || 1) + 1;
+      }
+    } else {
+      v = { id: String(b.id), ids: [String(b.id)], visits: 1, firstSeen: now, pages: [] };
+      visitors.push(v);
     }
-    h+=guestRow(13,'📄 Сейчас на странице', g.online?'<span class="doton"></span>Сейчас находится в разделе <b>'+esc(g.lastPath||'/')+'</b>':esc(g.lastPath||'/'));
-    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+'</b><span class="note">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость</span>');
-    h+='</div>';
-  });
-  rp.innerHTML=h;
-  Array.prototype.forEach.call(rp.querySelectorAll('.gcard'),function(el){
-    el.onclick=function(){selVid=el.getAttribute('data-vid');renderPanel();};
-  });
-  var b=document.getElementById('rpClose');
-  if(b)b.onclick=closePanel;
-}
-function closePanel(){
-  cityFilter=null;selVid=null;
-  renderCities();drawMap();renderPanel();
-}
 
-/* ---------- ВКЛАДКИ ---------- */
-Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
-  el.onclick=function(){
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.classList.remove('active');});
-    el.classList.add('active');
-    curTab=el.getAttribute('data-tab');
-    document.getElementById('mainGuests').style.display=curTab==='guests'?'grid':'none';
-    document.getElementById('notifyTab').style.display=curTab==='notify'?'block':'none';
-    if(curTab==='notify')loadNotify();
-    else if(map)setTimeout(function(){map.invalidateSize();},60);
-  };
-});
-
-/* ---------- УВЕДОМЛЕНИЯ ---------- */
-var curColor='info';
-Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
-  el.onclick=function(){
-    Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
-    el.classList.add('sel');
-    curColor=el.getAttribute('data-c');
-  };
-});
-function loadNotify(){
-  api('notify_get',{},function(n){
-    document.getElementById('ntext').value=n.text||'';
-    document.getElementById('nfull').checked=!!n.full;
-    if(n.color){
-      curColor=n.color;
-      Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){
-        c.classList.toggle('sel',c.getAttribute('data-c')===n.color);
-      });
+    // История IP гостя: под какими адресами он заходил
+    v.ipHistory = v.ipHistory || [];
+    if (b.ip) {
+      const rec = v.ipHistory.find(x => x.ip === b.ip);
+      if (rec) rec.t = now; else v.ipHistory.push({ ip: b.ip, t: now });
+      if (v.ipHistory.length > 20) v.ipHistory = v.ipHistory.slice(-20);
     }
-    document.getElementById('nStatus').textContent=n.text?('Опубликовано: '+tsStr(n.ts)):'Уведомление сейчас не активно.';
+
+    const prevPath = v.curPath;
+    const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
+      'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry'];
+    fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
+    v.lastSeen = now;
+    if (b.curPath && b.curPath !== prevPath) {
+      v.pages = v.pages || [];
+      v.pages.push({ t: now, path: String(b.curPath) });
+      if (v.pages.length > 50) v.pages = v.pages.slice(-50);
+    }
+
+    // Финальное VPN-решение: серверная проверка + сигналы виджета
+    checkIpVpn(clientIp, (vpnByIp, note, ipTz) => {
+      let reason = b.vpnReason || '';
+      let isVpn = vpnByIp || !!b.vpn;
+      if (vpnByIp && !reason) reason = note;
+      if (!isVpn && b.tzName && ipTz && b.tzName !== ipTz) {
+        isVpn = true;
+        reason = 'Часовой пояс устройства (' + b.tzName + ') не совпадает с поясом IP (' + ipTz + ')';
+      }
+      v.vpn = isVpn;
+      v.vpnReason = isVpn ? reason : '';
+      v.connectionIp = clientIp || v.connectionIp || '';
+      if (b.ip && clientIp && b.ip !== clientIp) {
+        v.ipMismatch = true;
+        if (!isVpn) { v.vpn = true; v.vpnReason = 'IP виджета и IP соединения не совпадают'; }
+      }
+
+      if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000);
+      writeJSON(VISITORS_FILE, visitors);
+      res.json({ ok: true, ident: matchedBy, vpn: isVpn });
+    });
   });
-}
-document.getElementById('nSet').onclick=function(){
-  var text=document.getElementById('ntext').value.trim();
-  var st=document.getElementById('nStatus');
-  if(!text){st.textContent='Введите текст уведомления.';return;}
-  api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked})},
-    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.err||'?');});
+
+  // Текущее уведомление и статус закрытия сайта
+  app.get('/api/notice', (req, res) => {
+    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
+    const n = site.notice || {};
+    res.json({
+      active: !!n.active,
+      text: n.text || '',
+      color: n.color || 'info',
+      closeSite: !!site.closeSite,
+      publishedAt: n.publishedAt || 0
+    });
+  });
+
+  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (токен) ---------- */
+
+  app.post('/api/admin/login', (req, res) => {
+    if (req.body && req.body.password === ADMIN_PASSWORD) {
+      const token = crypto.randomBytes(24).toString('hex');
+      sessions.add(token);
+      return res.json({ ok: true, token });
+    }
+    res.status(401).json({ error: 'Неверный пароль' });
+  });
+
+  // Полный список гостей
+  app.get('/api/admin/visitors', requireAdmin, (req, res) => {
+    const visitors = readJSON(VISITORS_FILE, []);
+    const now = Date.now();
+    res.json(visitors.map(v => {
+      const o = {};
+      ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
+       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','ipHistory','pages','visits','firstSeen','lastSeen']
+        .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
+      o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
+      return o;
+    }));
+  });
+
+  // Краткая статистика
+  app.get('/api/admin/stats', requireAdmin, (req, res) => {
+    const visitors = readJSON(VISITORS_FILE, []);
+    const now = Date.now();
+    const online = visitors.filter(v => now - (v.lastSeen || 0) < ONLINE_WINDOW);
+    const cities = {}, sources = {};
+    let total = 0;
+    for (const v of visitors) {
+      total += v.visits || 1;
+      const c = v.city || 'Не определён';
+      const s = v.source || 'Прямой заход';
+      cities[c] = (cities[c] || 0) + 1;
+      sources[s] = (sources[s] || 0) + 1;
+    }
+    res.json({ total, online: online.length, sources: Object.keys(sources).length, cities });
+  });
+
+  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (классика: x-admin-pass) ---------- */
+
+  // Данные для админки: stats + cities + guests
+  app.get('/api/admin/data', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const visitors = readJSON(VISITORS_FILE, []);
+    const now = Date.now();
+    const cities = {}, sources = {};
+    visitors.forEach(v => {
+      const c = v.city || 'Не определён';
+      const s = v.source || 'Прямой заход';
+      cities[c] = (cities[c] || 0) + 1;
+      sources[s] = (sources[s] || 0) + 1;
+    });
+    const guests = visitors.map(v => ({
+      vid: v.id,
+      fp: String(v.fp || v.id || '').slice(0, 6),
+      model: v.model || 'Устройство не определено',
+      online: now - (v.lastSeen || 0) < ONLINE_WINDOW,
+      city: v.city || 'Не определён',
+      country: v.region || '',
+      os: v.os || '—',
+      browser: v.browser || '—',
+      source: v.source || 'Прямой заход',
+      visits: v.visits || 1,
+      ipCount: (v.ipHistory || []).length || 1,
+      lastPath: v.curPath || '/',
+      ip: v.ip || '',
+      connectionIp: v.connectionIp || '',
+      vpn: !!v.vpn,
+      vpnReason: v.vpnReason || '',
+      webrtcLeak: v.webrtcLeak || '',
+      ipRange: v.ipRange || '',
+      isp: v.isp || '',
+      screen: v.screen || '',
+      lang: v.lang || '',
+      tzName: v.tzName || '',
+      lat: num(v.lat),
+      lon: num(v.lon),
+      firstSeen: sec(v.firstSeen),
+      lastSeen: sec(v.lastSeen),
+      pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) }))
+    }));
+    res.json({
+      stats: {
+        total: guests.length,
+        online: guests.filter(g => g.online).length,
+        sources: Object.keys(sources).length
+      },
+      cities: Object.keys(cities).map(name => ({ name, count: cities[name] })),
+      guests
+    });
+  });
+
+  // Уведомление: чтение
+  app.get('/api/admin/notify_get', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', full: !!site.closeSite, ts: sec(n.publishedAt) });
+  });
+
+  // Уведомление: публикация
+  app.post('/api/admin/notify_set', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const b = req.body || {};
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: true, text: String(b.text || ''), color: b.color || 'info', closeSite: !!b.full, publishedAt: Date.now() };
+    site.closeSite = !!b.full;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  // Уведомление: снятие
+  app.post('/api/admin/notify_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
+    site.closeSite = false;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  // Уведомление через токен (новая админка), на всякий случай оставлено
+  app.get('/api/admin/notice', requireAdmin, (req, res) => {
+    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
+    const n = site.notice || {};
+    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', closeSite: !!site.closeSite, publishedAt: n.publishedAt || 0 });
+  });
+
+  app.post('/api/admin/notice', requireAdmin, (req, res) => {
+    const { text = '', color = 'info', closeSite = false } = req.body || {};
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: true, text: String(text), color, closeSite: !!closeSite, publishedAt: Date.now() };
+    site.closeSite = !!closeSite;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/admin/notice', requireAdmin, (req, res) => {
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
+    site.closeSite = false;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
 };
-document.getElementById('nClear').onclick=function(){
-  api('notify_clear',{method:'POST'},function(){
-    document.getElementById('ntext').value='';
-    document.getElementById('nStatus').textContent='Уведомление снято.';
-  });
-};
-
-/* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
-setInterval(refresh,10000);
-if(pass){
-  fetch(API+'data',{headers:{'x-admin-pass':pass}}).then(function(r){
-    if(r.status===200){
-      document.getElementById('login').style.display='none';
-      document.getElementById('app').style.display='block';
-      refresh();
-    }
-  });
-}
-</script>
-</body>
-</html>
