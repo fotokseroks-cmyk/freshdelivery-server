@@ -7,6 +7,7 @@
    (Главная, Меню, Наши работы, Доставка, Контакты) — по открытым экранам.
    NEW: фиксирует интерес к фото — правый клик и долгое нажатие
    (типичные жесты перед «Сохранить картинку») с названием плитки.
+   NEW: в «Устройство» добавлены ядра процессора и объём ОЗУ.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -21,6 +22,18 @@
     if (/Mac OS X/i.test(ua)) return 'macOS';
     if (/Linux/i.test(ua)) return 'Linux';
     return '—';
+  }
+  // Строка «Устройство» для админки: тип, реальная модель (если отдаётся),
+  // ядра процессора и объём оперативной памяти.
+  var devBase = (navigator.userAgentData && navigator.userAgentData.mobile) ? 'Мобильный' : 'Компьютер';
+  var devRealModel = '';
+  function modelLabel() {
+    var p = [devRealModel || devBase];
+    try {
+      if (navigator.hardwareConcurrency) p.push(navigator.hardwareConcurrency + ' ядер');
+      if (navigator.deviceMemory) p.push('≈' + navigator.deviceMemory + ' ГБ ОЗУ');
+    } catch (e) {}
+    return p.join(' · ');
   }
   // Точное определение браузера: 1) браузер сам называет себя (brands),
   // 2) метки в user agent (YaBrowser, Edg, OPR, Samsung и т. д.).
@@ -75,7 +88,7 @@
     return m ? m[1] + '.x' : '';
   }
   var dev = {
-    model: (navigator.userAgentData && navigator.userAgentData.mobile) ? 'Мобильный' : 'Компьютер',
+    model: modelLabel(),
     os: detectOS(),
     browser: detectBrowser(),
     screen: screen.width + '×' + screen.height,
@@ -95,7 +108,7 @@
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
       navigator.userAgentData.getHighEntropyValues(['model']).then(function (d) {
-        if (d && d.model) dev.model = d.model;
+        if (d && d.model) { devRealModel = d.model; dev.model = modelLabel(); }
       }).catch(function () {});
     }
   } catch (e) {}
@@ -450,6 +463,7 @@
   function send() {
     dev.vpn = detectVpn();
     if (!dev.vpn) dev.vpnReason = '';
+    dev.model = modelLabel(); // обновляем строку «Устройство» перед каждой отправкой
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
