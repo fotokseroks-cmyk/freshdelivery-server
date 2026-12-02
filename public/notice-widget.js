@@ -3,6 +3,8 @@
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
    провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
+   NEW: определяет раздел сайта, на котором гость находится прямо сейчас
+   (Главная, Меню, Наши работы, Доставка, Контакты) — по открытым экранам.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -203,6 +205,50 @@
       };
     } catch (e) {}
   });
+
+  // Раздел определяется по тому, что реально открыто на экране гостя:
+  // какая вкладка активна, открыта ли шторка «Меню», лупа фото и т. д.
+  function currentSection() {
+    try {
+      // просмотр фото крупным планом в «Наших работах»
+      if (document.querySelector('.work-lightbox.show')) return 'Наши работы — просмотр фото';
+      // шторка «Меню» с плитками товаров
+      var mega = document.getElementById('fdMega');
+      if (mega && mega.classList.contains('open')) return 'Меню — шторка товаров';
+      // открытый экран с вкладками
+      var scr = document.getElementById('fdScreen');
+      if (scr && scr.classList.contains('open')) {
+        var tabs = [
+          ['tabMenu', 'Меню'],
+          ['tabWorks', 'Наши работы'],
+          ['tabDelivery', 'Доставка'],
+          ['tabContacts', 'Контакты']
+        ];
+        for (var i = 0; i < tabs.length; i++) {
+          var t = document.getElementById(tabs[i][0]);
+          if (t && t.classList.contains('active')) return tabs[i][1];
+        }
+        return 'Разделы сайта';
+      }
+    } catch (e) {}
+    // ничего не открыто — гость на карте (главный экран)
+    return 'Главная';
+  }
+  function watchSection() {
+    var last = '';
+    function check() {
+      var s = currentSection();
+      if (s !== last) {
+        last = s;
+        setPath('/' + s); // в админке появится «Сейчас на странице: /Контакты» и т. д.
+      }
+    }
+    if (document.readyState !== 'loading') check();
+    else document.addEventListener('DOMContentLoaded', check);
+    setInterval(check, 1500); // проверяем, куда перешёл гость, каждые 1.5 секунды
+  }
+  watchSection();
+
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest
       ? e.target.closest('[data-page],[data-section],[data-tab],a[href^="#"]')
