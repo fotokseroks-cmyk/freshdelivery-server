@@ -2,7 +2,7 @@
  * freshdelivery-server — сервер трекинга посетителей и админки.
  * Запуск:  node server.js
  * Админка: http://адрес-сервера:3000/admin.html
- * Счётчик для сайта: <script src="http://адрес-сервера:3000/api/track"></script>
+ * Счётчик для сайта: <script src="http://адрес-сервера:3000/track.js"></script>
  * Зависимостей нет — npm install не нужен, только Node.js 18+.
  */
 'use strict';
@@ -385,6 +385,15 @@ const server = http.createServer((req, res) => {
   setCORS(res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
 
+  /* --- счётчик для сайта по /track.js --- */
+  if (pathname === '/track.js' && req.method === 'GET') {
+    const host = req.headers.host || ('localhost:' + PORT);
+    const proto = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
+    const base = proto + '://' + host + '/api/track';
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(TRACK_JS.replace('__BASE__', JSON.stringify(base)));
+  }
+
   /* --- трекинг --- */
   if (pathname === '/api/track') {
     if (u.searchParams.get('notify')) {
@@ -393,7 +402,8 @@ const server = http.createServer((req, res) => {
     }
     if (req.method === 'GET') {
       const host = req.headers.host || ('localhost:' + PORT);
-      const base = (req.socket.encrypted ? 'https' : 'http') + '://' + host + '/api/track';
+      const proto = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
+      const base = proto + '://' + host + '/api/track';
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(TRACK_JS.replace('__BASE__', JSON.stringify(base)));
     }
@@ -440,5 +450,5 @@ const server = http.createServer((req, res) => {
 server.listen(PORT, () => {
   console.log('Сервер запущен: http://localhost:' + PORT);
   console.log('Админка:         http://localhost:' + PORT + '/admin.html');
-  console.log('Счётчик:         <script src="http://адрес-сервера:' + PORT + '/api/track"></script>');
+  console.log('Счётчик:         <script src="http://адрес-сервера:' + PORT + '/track.js"></script>');
 });
