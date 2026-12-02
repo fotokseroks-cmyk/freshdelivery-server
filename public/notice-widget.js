@@ -10,6 +10,8 @@
    NEW: скорость интернета (4G/3G), активность вкладки,
    сенсорный экран и ориентация устройства.
    NEW: видеокарта (WebGL) — пункт 16 в карточке гостя.
+   NEW: пункты 17–19 — языки гостя, блокировщик рекламы
+   и статус разрешений сайта.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -99,7 +101,7 @@
     return m ? m[1] + '.x' : '';
   }
 
-  /* ---------- NEW: сеть, вкладка, сенсор, ориентация ---------- */
+  /* ---------- Сеть, вкладка, сенсор, ориентация ---------- */
   // Скорость интернета: тип соединения и примерная скорость.
   // Отдаёт сам браузер (Network Information API в Chrome/Android);
   // в iOS Safari данных нет — останется прочерк.
@@ -133,6 +135,16 @@
       return g[0] ? g[1] + ' · ' + g[0] : g[1];
     } catch (e) { return ''; }
   }
+  // Статус разрешений сайта: уведомления. Проверяется без вызова
+  // всплывающего окна — только чтение того, что гость уже решил.
+  function notifLabel() {
+    try {
+      if (!('Notification' in window)) return 'Уведомления: не поддерживаются';
+      if (Notification.permission === 'granted') return 'Уведомления: разрешены';
+      if (Notification.permission === 'denied') return 'Уведомления: запрещены';
+      return 'Уведомления: не спрашивали';
+    } catch (e) { return '—'; }
+  }
 
   var dev = {
     model: modelLabel(),
@@ -141,6 +153,9 @@
     screen: screen.width + '×' + screen.height,
     lang: (navigator.language || '—') + tzLabel(),
     browserCountry: (navigator.language || '').split('-')[1] || '',
+    langs: (navigator.languages || []).join(', ') || navigator.language || '—',
+    adblock: 'Проверяем…',
+    notifPerm: notifLabel(),
     battery: null,
     charging: false,
     net: netLabel(),
@@ -155,6 +170,29 @@
     tzName: tzName,
     tzo: -new Date().getTimezoneOffset()
   };
+  // Блокировщик рекламы: подкладываем невидимую приманку с типичными
+  // классами рекламных блоков. Если блокировщик её спрятал — работает.
+  function checkAdblock() {
+    try {
+      if (!document.body) { document.addEventListener('DOMContentLoaded', checkAdblock); return; }
+      var bait = document.createElement('div');
+      bait.className = 'adsbox ad-banner ad-unit banner-ads textads pub_300x250';
+      bait.setAttribute('id', 'ad-banner-test');
+      bait.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:120px;height:30px;font-size:1px;';
+      bait.innerHTML = '&nbsp;';
+      document.body.appendChild(bait);
+      setTimeout(function () {
+        try {
+          var hidden = bait.offsetHeight === 0 || bait.offsetParent === null;
+          var cs = getComputedStyle(bait);
+          if (cs.display === 'none' || cs.visibility === 'hidden') hidden = true;
+          dev.adblock = hidden ? 'Обнаружен' : 'Не обнаружен';
+          bait.remove();
+          if (geo.ip) sendSoon();
+        } catch (e) { dev.adblock = '—'; }
+      }, 200);
+    } catch (e) { dev.adblock = '—'; }
+  }
   // Смена ориентации телефона — докладываем сразу
   window.addEventListener('orientationchange', function () {
     dev.orient = orientLabel();
@@ -520,6 +558,7 @@
     if (!dev.vpn) dev.vpnReason = '';
     dev.model = modelLabel();
     dev.net = netLabel();       // актуальная скорость сети перед каждой отправкой
+    dev.notifPerm = notifLabel(); // гость мог дать/отозвать разрешение
     dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
     dev.orient = orientLabel();
     fetch(base + '/api/track', {
@@ -551,6 +590,8 @@
         .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
         .catch(function () { checkWebRTC(); startPings(); });
     });
+
+  checkAdblock();
 
   /* ---------- Показ уведомлений ---------- */
   var NCOLORS = {
