@@ -8,6 +8,7 @@
    NEW: в «Устройство» добавлены ядра, ОЗУ и часовой пояс.
    NEW: скорость интернета (4G/3G), активность вкладки,
    сенсорный экран и ориентация устройства.
+   NEW: разрядность и версия ОС (где браузер их отдаёт).
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -97,7 +98,7 @@
     return m ? m[1] + '.x' : '';
   }
 
-  /* ---------- NEW: сеть, вкладка, сенсор, ориентация ---------- */
+  /* ---------- Сеть, вкладка, сенсор, ориентация ---------- */
   // Скорость интернета: тип соединения и примерная скорость.
   // Отдаёт сам браузер (Network Information API в Chrome/Android);
   // в iOS Safari данных нет — останется прочерк.
@@ -158,11 +159,23 @@
     var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn) conn.addEventListener('change', function () { dev.net = netLabel(); sendSoon(); });
   } catch (e) {}
-  // Реальная модель телефона (Android Chrome отдаёт её сам)
+  // Реальная модель телефона (Android Chrome отдаёт её сам),
+  // а также архитектура и разрядность системы (Windows, Android, macOS в Chrome).
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['model']).then(function (d) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'architecture', 'bitness', 'platformVersion']).then(function (d) {
         if (d && d.model) { devRealModel = d.model; dev.model = modelLabel(); }
+        if (d && (d.bitness || d.architecture || d.platformVersion)) {
+          var parts = [detectOS()];
+          if (d.bitness) parts.push(d.bitness + '-бит');
+          if (d.architecture) {
+            // Chrome отдаёт 'x86' для обычных ПК: при 64 битах это и есть привычный x86-64
+            var arch = (d.architecture === 'x86' && d.bitness === '64') ? 'x86-64' : d.architecture;
+            parts.push(arch);
+          }
+          if (d.platformVersion) parts.push('версия ' + d.platformVersion.split('.').slice(0, 2).join('.'));
+          dev.os = parts.join(' · ');
+        }
       }).catch(function () {});
     }
   } catch (e) {}
