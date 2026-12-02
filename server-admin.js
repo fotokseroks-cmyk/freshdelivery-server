@@ -24,6 +24,8 @@ function writeJSON(file, data) {
 const ONLINE_WINDOW = 2 * 60 * 1000;
 // Если гость отсутствовал дольше 30 минут — новый заход считается новым визитом
 const SESSION_GAP = 30 * 60 * 1000;
+// Сколько хранить связку «тот же человек» по диапазону IP (для VPN-пулов)
+const RANGE_LINK_WINDOW = 24 * 60 * 60 * 1000;
 // Токены живут в памяти: после перезапуска сервера нужно войти заново
 const sessions = new Set();
 
@@ -39,6 +41,45 @@ function adminOk(req) {
 }
 function num(v) { const n = Number(v); return (v === undefined || v === null || v === '' || isNaN(n)) ? null : n; }
 function sec(t) { return Math.round((t || 0) / 1000); }
+
+/* ---------- Усиленная проверка VPN по IP (база дата-центров и прокси) ---------- */
+// Гость не может отключить или обмануть эту проверку — она работает на сервере
+const vpnCache = new Map(); // ip -> { vpn, note, ts }
+
+function checkIpVpn(ip, callback) {
+  if (!ip || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|f[cd])/.test(ip)) {
+    return callback(false, '', '');
+  }
+  const cached = vpnCache.get(ip);
+  if (cached && Date.now() - cached.ts < 6 * 3600 * 1000) {
+    return callback(cached.vpn, cached.note, cached.tz || '');
+  }
+  const url = 'http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,message,proxy,hosting,isp,timezone';
+  fetch(url).then(r => r.json()).then(d => {
+    const ok = d && d.status === 'success';
+    const vpn = !!(ok && (d.proxy === true || d.hosting === true));
+    const note = ok ? (d.hosting ? 'IP из дата-центра (характерно для VPN)' : (d.proxy ? 'IP отмечен как прокси/VPN' : '')) : 'нет данных';
+    vpnCache.set(ip, { vpn, note, tz: ok ? (d.timezone || '') : '', ts: Date.now() });
+    callback(vpn, note, ok ? (d.timezone || '') : '');
+  }).catch(() => callback(false, '', ''));
+}
+
+/* ---------- Опознавание «тот же человек» ---------- */
+// Порядок: 1) точный id  2) отпечаток железа  3) диапазон IP (VPN-пул) за сутки
+function findGuest(visitors, b) {
+  let v = visitors.find(x => x.id === b.id);
+  if (v) return { v, matchedBy: 'id' };
+  if (b.fp) {
+    v = visitors.find(x => x.fp && x.fp === b.fp);
+    if (v) return { v, matchedBy: 'fp' };
+  }
+  if (b.ipRange) {
+    const limit = Date.now() - RANGE_LINK_WINDOW;
+    v = visitors.find(x => x.ipRange && x.ipRange === b.ipRange && (x.lastSeen || 0) > limit);
+    if (v) return { v, matchedBy: 'ipRange' };
+  }
+  return null;
+}
 
 module.exports = function attachAdmin(app) {
   app.use(express.json());
@@ -61,15 +102,39 @@ module.exports = function attachAdmin(app) {
     if (!b.id) return res.status(400).json({ error: 'no id' });
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
-    let v = visitors.find(x => x.id === b.id);
-    if (!v) {
-      v = { id: String(b.id), visits: 1, firstSeen: now, pages: [] };
+
+    // Реальный IP соединения (за прокси Render ставит его в x-forwarded-for)
+    const clientIp = req.headers['x-forwarded-for']
+      ? String(req.headers['x-forwarded-for']).split(',')[0].trim()
+      : (req.socket && req.socket.remoteAddress) || '';
+
+    let v = null;
+    let matchedBy = 'new';
+    const found = findGuest(visitors, b);
+    if (found) {
+      v = found.v;
+      matchedBy = found.matchedBy;
+      // Запоминаем все ID этого человека (localStorage мог смениться — инкогнито, чистка)
+      v.ids = v.ids || [];
+      if (v.ids.indexOf(String(b.id)) === -1) v.ids.push(String(b.id));
+      if (matchedBy !== 'id') {
+        // Опознали не по id: подстраиваем основной id под текущий браузер гостя
+        v.prevIds = v.prevIds || [];
+        if (v.prevIds.indexOf(v.id) === -1) v.prevIds.push(v.id);
+        v.id = String(b.id);
+        v.identVia = matchedBy; // как опознали: по отпечатку или по диапазону IP
+      }
+      if (now - (v.lastSeen || 0) > SESSION_GAP) {
+        v.visits = (v.visits || 1) + 1; // вернулся после долгого отсутствия — новый визит
+      }
+    } else {
+      v = { id: String(b.id), ids: [String(b.id)], visits: 1, firstSeen: now, pages: [] };
       visitors.push(v);
-    } else if (now - (v.lastSeen || 0) > SESSION_GAP) {
-      v.visits = (v.visits || 1) + 1; // вернулся после долгого отсутствия — новый визит
     }
+
     const prevPath = v.curPath;
-    const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang','battery','charging','curPath'];
+    const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
+      'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry'];
     fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
     v.lastSeen = now;
     if (b.curPath && b.curPath !== prevPath) {
@@ -77,9 +142,30 @@ module.exports = function attachAdmin(app) {
       v.pages.push({ t: now, path: String(b.curPath) });
       if (v.pages.length > 50) v.pages = v.pages.slice(-50);
     }
-    if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000); // не растём бесконечно
-    writeJSON(VISITORS_FILE, visitors);
-    res.json({ ok: true });
+
+    // Финальное VPN-решение: серверная проверка + сигналы виджета
+    checkIpVpn(clientIp, (vpnByIp, note, ipTz) => {
+      let reason = b.vpnReason || '';
+      let isVpn = vpnByIp || !!b.vpn;
+      if (vpnByIp && !reason) reason = note;
+      // Серверная сверка часовых поясов: пояс устройства (от виджета) против пояса IP
+      if (!isVpn && b.tzName && ipTz && b.tzName !== ipTz) {
+        isVpn = true;
+        reason = 'Часовой пояс устройства (' + b.tzName + ') не совпадает с поясом IP (' + ipTz + ')';
+      }
+      v.vpn = isVpn;
+      v.vpnReason = isVpn ? reason : '';
+      v.connectionIp = clientIp || v.connectionIp || '';
+      // Расхождение: IP гео-сервиса и IP соединения разные (раздельный VPN-туннель)
+      if (b.ip && clientIp && b.ip !== clientIp) {
+        v.ipMismatch = true;
+        if (!isVpn) { v.vpn = true; v.vpnReason = 'IP виджета и IP соединения не совпадают'; }
+      }
+
+      if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000); // не растём бесконечно
+      writeJSON(VISITORS_FILE, visitors);
+      res.json({ ok: true, ident: matchedBy, vpn: isVpn });
+    });
   });
 
   // Текущее уведомление и статус закрытия сайта
@@ -112,7 +198,9 @@ module.exports = function attachAdmin(app) {
     const now = Date.now();
     res.json(visitors.map(v => {
       const o = {};
-      ['id','source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang','battery','charging','curPath','pages','visits','firstSeen','lastSeen'].forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
+      ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
+       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','firstSeen','lastSeen']
+        .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
       return o;
     }));
@@ -151,7 +239,7 @@ module.exports = function attachAdmin(app) {
     });
     const guests = visitors.map(v => ({
       vid: v.id,
-      fp: String(v.id || '').slice(0, 6),
+      fp: String(v.fp || v.id || '').slice(0, 6),
       model: v.model || 'Устройство не определено',
       online: now - (v.lastSeen || 0) < ONLINE_WINDOW,
       city: v.city || 'Не определён',
@@ -162,10 +250,15 @@ module.exports = function attachAdmin(app) {
       visits: v.visits || 1,
       lastPath: v.curPath || '/',
       ip: v.ip || '',
-      vpn: false,
+      connectionIp: v.connectionIp || '',
+      vpn: !!v.vpn,
+      vpnReason: v.vpnReason || '',
+      webrtcLeak: v.webrtcLeak || '',
+      ipRange: v.ipRange || '',
       isp: v.isp || '',
       screen: v.screen || '',
       lang: v.lang || '',
+      tzName: v.tzName || '',
       lat: num(v.lat),
       lon: num(v.lon),
       firstSeen: sec(v.firstSeen),
