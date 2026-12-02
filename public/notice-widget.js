@@ -2,7 +2,7 @@
      <script src="https://АДРЕС-ВАШЕГО-СЕРВЕРА/notice-widget.js"></script>
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
-   провайдер, батарея, страницы и т.д. */
+   провайдер, батарея, страницы, VPN и т.д. */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
@@ -31,7 +31,7 @@
     browser: detectBrowser(),
     screen: screen.width + '×' + screen.height,
     lang: navigator.language || '—',
-    battery: 0,
+    battery: null,
     charging: false,
     vpn: false
   };
@@ -43,7 +43,7 @@
       }).catch(function () {});
     }
   } catch (e) {}
-  // Заряд батареи (Chrome/Android; в iOS браузер не отдаёт — останется 0)
+  // Заряд батареи (Chrome/Android; в iOS браузер не отдаёт — останется null)
   try {
     if (navigator.getBattery) {
       navigator.getBattery().then(function (b) {
@@ -69,16 +69,54 @@
     if (utm) source = utm;
   } catch (e) {}
 
-  /* ---------- Гео и IP (бесплатный сервис, без ключей) ---------- */
-  var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0 };
+  /* ---------- Текущий раздел сайта ---------- */
+  // curPath обновляется при смене адреса И при кликах по разделам
+  var curPath = location.pathname + location.search + location.hash;
+  var lastSend = 0;
+
+  function setPath(p) {
+    p = String(p || '').trim();
+    if (p && p !== curPath) {
+      curPath = p;
+      sendSoon();
+    }
+  }
+  // Смена адреса в браузере (переходы между страницами, #разделы)
+  window.addEventListener('hashchange', function () { setPath(location.pathname + location.search + location.hash); });
+  window.addEventListener('popstate', function () { setPath(location.pathname + location.search + location.hash); });
+  ['pushState', 'replaceState'].forEach(function (fn) {
+    try {
+      var orig = history[fn];
+      history[fn] = function () {
+        var r = orig.apply(this, arguments);
+        setPath(location.pathname + location.search + location.hash);
+        return r;
+      };
+    } catch (e) {}
+  });
+  // Клики по разделам: ссылки на #якоря и элементы с data-page / data-section / data-tab
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest
+      ? e.target.closest('[data-page],[data-section],[data-tab],a[href^="#"]')
+      : null;
+    if (!el) return;
+    var p = el.getAttribute('data-page') || el.getAttribute('data-section') || el.getAttribute('data-tab') || (el.getAttribute('href') || '');
+    if (p) setPath(p.charAt(0) === '/' ? p : '/' + p.replace(/^\/+/, ''));
+  }, true);
+
+  /* ---------- Гео и IP (бесплатные сервисы, без ключей) ---------- */
+  var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
   var pingTimer = null, pingsStarted = false;
 
-  function send() {
-    fetch(base + '/api/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ id: vid, source: source, curPath: location.pathname + location.search }, dev, geo))
-    }).catch(function () {});
+  function applyGeo(d) {
+    if (!d) return;
+    geo.city = d.city || '';
+    geo.region = (d.region ? d.region + ', ' : '') + (d.country || d.country_name || '');
+    geo.ip = d.ip || '';
+    geo.isp = (d.connection && (d.connection.isp || d.connection.org)) || d.org || '';
+    geo.lat = d.latitude || 0;
+    geo.lon = d.longitude || 0;
+    geo.utc = d.utc_offset || (d.timezone && d.timezone.id) || '';
   }
   function startPings() {
     if (pingsStarted) return;
@@ -87,20 +125,52 @@
     pingTimer = setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
   }
 
+  /* ---------- Определение VPN (косвенное, по часовым поясам) ---------- */
+  function tzMinutes() { return -new Date().getTimezoneOffset(); }
+  function parseOffset(s) {
+    if (!s) return null;
+    var m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(s).trim());
+    if (m) { var v = (+m[2]) * 60 + (+m[3]); return m[1] === '-' ? -v : v; }
+    return null;
+  }
+  function detectVpn() {
+    try {
+      var browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      var ipTz = geo.utc || '';
+      // 1) Названия поясов различаются (Europe/Moscow против Europe/Riga и т.п.)
+      if (browserTz && ipTz && ipTz.indexOf('/') > -1 && browserTz !== ipTz) return true;
+      // 2) Смещение пояса от IP отличается от реального смещения устройства на полчаса и больше
+      var ipOff = parseOffset(geo.utc);
+      if (ipOff != null && Math.abs(ipOff - tzMinutes()) >= 30) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function send() {
+    dev.vpn = detectVpn();
+    fetch(base + '/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ id: vid, source: source, curPath: curPath }, dev, geo))
+    }).catch(function () {});
+  }
+  function sendSoon() {
+    var n = Date.now();
+    if (n - lastSend < 2000) return; // не чаще раза в 2 секунды
+    lastSend = n;
+    send();
+  }
+
   fetch('https://ipapi.co/json/')
     .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d) {
-        geo.city = d.city || '';
-        geo.region = (d.region ? d.region + ', ' : '') + (d.country_name || '');
-        geo.ip = d.ip || '';
-        geo.isp = d.org || '';
-        geo.lat = d.latitude || 0;
-        geo.lon = d.longitude || 0;
-      }
-      startPings();
-    })
-    .catch(startPings);
+    .then(function (d) { applyGeo(d); startPings(); })
+    .catch(function () {
+      // запасной сервис, если ipapi недоступен
+      fetch('https://ipwho.is/')
+        .then(function (r) { return r.json(); })
+        .then(function (d) { applyGeo(d); startPings(); })
+        .catch(startPings);
+    });
 
   /* ---------- Показ уведомлений ---------- */
   var NCOLORS = {
