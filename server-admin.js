@@ -33,6 +33,13 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// Проверка пароля из заголовка x-admin-pass (для классической админки)
+function adminOk(req) {
+  return (req.headers['x-admin-pass'] || '') === ADMIN_PASSWORD;
+}
+function num(v) { const n = Number(v); return (v === undefined || v === null || v === '' || isNaN(n)) ? null : n; }
+function sec(t) { return Math.round((t || 0) / 1000); }
+
 module.exports = function attachAdmin(app) {
   app.use(express.json());
 
@@ -40,7 +47,7 @@ module.exports = function attachAdmin(app) {
   // Для безопасности можно заменить '*' на 'https://freshdeli-very.netlify.app'
   app.use('/api', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-pass');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
@@ -88,7 +95,7 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (вызывает admin.html) ---------- */
+  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (токен) ---------- */
 
   app.post('/api/admin/login', (req, res) => {
     if (req.body && req.body.password === ADMIN_PASSWORD) {
@@ -99,7 +106,7 @@ module.exports = function attachAdmin(app) {
     res.status(401).json({ error: 'Неверный пароль' });
   });
 
-  // Полный список гостей — им живёт вкладка «Посетители»
+  // Полный список гостей
   app.get('/api/admin/visitors', requireAdmin, (req, res) => {
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
@@ -111,7 +118,7 @@ module.exports = function attachAdmin(app) {
     }));
   });
 
-  // Краткая статистика (на будущее)
+  // Краткая статистика
   app.get('/api/admin/stats', requireAdmin, (req, res) => {
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
@@ -128,6 +135,84 @@ module.exports = function attachAdmin(app) {
     res.json({ total, online: online.length, sources: Object.keys(sources).length, cities });
   });
 
+  /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (классика: x-admin-pass) ---------- */
+
+  // Данные для админки: stats + cities + guests
+  app.get('/api/admin/data', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const visitors = readJSON(VISITORS_FILE, []);
+    const now = Date.now();
+    const cities = {}, sources = {};
+    visitors.forEach(v => {
+      const c = v.city || 'Не определён';
+      const s = v.source || 'Прямой заход';
+      cities[c] = (cities[c] || 0) + 1;
+      sources[s] = (sources[s] || 0) + 1;
+    });
+    const guests = visitors.map(v => ({
+      vid: v.id,
+      fp: String(v.id || '').slice(0, 6),
+      model: v.model || 'Устройство не определено',
+      online: now - (v.lastSeen || 0) < ONLINE_WINDOW,
+      city: v.city || 'Не определён',
+      country: v.region || '',
+      os: v.os || '—',
+      browser: v.browser || '—',
+      source: v.source || 'Прямой заход',
+      visits: v.visits || 1,
+      lastPath: v.curPath || '/',
+      ip: v.ip || '',
+      vpn: false,
+      isp: v.isp || '',
+      screen: v.screen || '',
+      lang: v.lang || '',
+      lat: num(v.lat),
+      lon: num(v.lon),
+      firstSeen: sec(v.firstSeen),
+      lastSeen: sec(v.lastSeen),
+      pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) }))
+    }));
+    res.json({
+      stats: {
+        total: guests.length,
+        online: guests.filter(g => g.online).length,
+        sources: Object.keys(sources).length
+      },
+      cities: Object.keys(cities).map(name => ({ name, count: cities[name] })),
+      guests
+    });
+  });
+
+  // Уведомление: чтение
+  app.get('/api/admin/notify_get', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', full: !!site.closeSite, ts: sec(n.publishedAt) });
+  });
+
+  // Уведомление: публикация
+  app.post('/api/admin/notify_set', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const b = req.body || {};
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: true, text: String(b.text || ''), color: b.color || 'info', closeSite: !!b.full, publishedAt: Date.now() };
+    site.closeSite = !!b.full;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  // Уведомление: снятие
+  app.post('/api/admin/notify_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
+    site.closeSite = false;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  // Уведомление через токен (новая админка), на всякий случай оставлено
   app.get('/api/admin/notice', requireAdmin, (req, res) => {
     const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
     const n = site.notice || {};
