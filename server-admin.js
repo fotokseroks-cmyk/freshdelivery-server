@@ -279,7 +279,8 @@ module.exports = function attachAdmin(app) {
       firstSeen: sec(v.firstSeen),
       lastSeen: sec(v.lastSeen),
       pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) })),
-      // NEW: сеть, вкладка, сенсор, ориентация и видеокарта
+      // NEW: сеть, вкладка, сенсор, ориентация, видеокарта,
+      // языки, блокировщик, разрешения и батарея
       net: v.net || '',
       tabActive: v.tabActive || '',
       touch: v.touch || '',
@@ -287,7 +288,9 @@ module.exports = function attachAdmin(app) {
       gpu: v.gpu || '',
       langs: v.langs || '',
       adblock: v.adblock || '',
-      notifPerm: v.notifPerm || ''
+      notifPerm: v.notifPerm || '',
+      battery: v.battery === undefined ? null : v.battery,
+      charging: !!v.charging
     }));
     res.json({
       stats: {
