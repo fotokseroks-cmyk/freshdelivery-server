@@ -266,7 +266,10 @@
   // на ПК, долгое нажатие на телефоне) сайт видит отлично — их и фиксируем.
   var lastPhotoEvt = { key: '', t: 0 };
 
-  // Определяем название плитки по элементу, на котором был жест
+  // Определяем название плитки по элементу, на котором был жест.
+  // Селекторы сверены с реальным кодом сайта: work-card/work-name,
+  // kdm-tile/kdm-name, fd-prod/name, лайтбокс work-lightbox/work-lb-name.
+  // Если имя найти не удалось — вернём запасное, запись всё равно уйдёт.
   function photoNameFrom(el) {
     try {
       // лайтбокс открыт — фото крупным планом, название берём оттуда
@@ -275,21 +278,14 @@
         var ln = lb.querySelector('.work-lb-name');
         if (ln && ln.textContent) return ln.textContent.trim();
       }
-      var card = el.closest ? el.closest('.work-card') : null;
+      var card = el.closest ? el.closest('.work-card, .kdm-tile, .fd-prod') : null;
       if (card) {
-        var cn = card.querySelector('.work-name');
+        var cn = card.querySelector('.work-name, .kdm-name, .name');
         if (cn && cn.textContent) return cn.textContent.trim();
       }
-      var tile = el.closest ? el.closest('.kdm-tile') : null;
-      if (tile) {
-        var tn = tile.querySelector('.kdm-name');
-        if (tn && tn.textContent) return tn.textContent.trim();
-      }
-      var prod = el.closest ? el.closest('.fd-prod') : null;
-      if (prod) {
-        var pn = prod.querySelector('.name');
-        if (pn && pn.textContent) return pn.textContent.trim();
-      }
+      // запасной путь: подпись из alt картинки
+      var img = (el && el.tagName === 'IMG') ? el : (el && el.querySelector ? el.querySelector('img') : null);
+      if (img && img.alt) return img.alt.trim();
     } catch (e) {}
     return '';
   }
@@ -298,7 +294,7 @@
   // curPath временно подменяем строкой «Фото: …», через 3 сек возвращаем раздел.
   // Админка покажет и запись в истории, и актуальный раздел гостя.
   function reportPhotoInterest(name, method) {
-    if (!name) return;
+    name = name || 'фото с сайта';
     var now = Date.now();
     if (name === lastPhotoEvt.key && now - lastPhotoEvt.t < 10000) return; // не спамим
     lastPhotoEvt = { key: name, t: now };
