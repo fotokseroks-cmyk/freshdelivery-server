@@ -31,10 +31,14 @@
     browser: detectBrowser(),
     screen: screen.width + '×' + screen.height,
     lang: navigator.language || '—',
+    browserCountry: (navigator.language || '').split('-')[1] || '',
     battery: null,
     charging: false,
-    vpn: false
+    vpn: false,
+    tzName: '',
+    tzo: -new Date().getTimezoneOffset()
   };
+  try { dev.tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   // Реальная модель телефона (Android Chrome отдаёт её сам)
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
@@ -55,6 +59,36 @@
     }
   } catch (e) {}
 
+  /* ---------- Отпечаток устройства ---------- */
+  function makeFp() {
+    var parts = [
+      ua,
+      screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
+      navigator.language || '',
+      dev.tzName,
+      navigator.hardwareConcurrency || '',
+      navigator.deviceMemory || '',
+      (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+      navigator.maxTouchPoints || 0
+    ];
+    try {
+      var c = document.createElement('canvas'); c.width = 220; c.height = 50;
+      var ctx = c.getContext('2d');
+      ctx.textBaseline = 'top';
+      ctx.font = '16px "Segoe UI", Arial';
+      ctx.fillStyle = '#f60'; ctx.fillRect(0, 0, 100, 20);
+      ctx.fillStyle = '#069'; ctx.fillText('fd-fp-✔✨', 2, 15);
+      parts.push(c.toDataURL().slice(-80));
+    } catch (e) {}
+    var s = parts.join('|'), h1 = 0, h2 = 0;
+    for (var i = 0; i < s.length; i++) {
+      h1 = (h1 * 31 + s.charCodeAt(i)) >>> 0;
+      h2 = (h2 * 33 + s.charCodeAt(i) * (i + 1)) >>> 0;
+    }
+    return 'FP-' + h1.toString(36).toUpperCase() + h2.toString(36).toUpperCase();
+  }
+  var fp = makeFp();
+
   /* ---------- ID гостя и источник ---------- */
   var vid = localStorage.getItem('fd_visitor_id');
   if (!vid) {
@@ -70,7 +104,6 @@
   } catch (e) {}
 
   /* ---------- Текущий раздел сайта ---------- */
-  // curPath обновляется при смене адреса И при кликах по разделам
   var curPath = location.pathname + location.search + location.hash;
   var lastSend = 0;
 
@@ -106,7 +139,7 @@
 
   /* ---------- Гео и IP (бесплатные сервисы, без ключей) ---------- */
   var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
-  var pingTimer = null, pingsStarted = false;
+  var pingsStarted = false;
 
   function applyGeo(d) {
     if (!d) return;
@@ -122,11 +155,10 @@
     if (pingsStarted) return;
     pingsStarted = true;
     send();
-    pingTimer = setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
+    setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
   }
 
-  /* ---------- Определение VPN (косвенное, по часовым поясам) ---------- */
-  function tzMinutes() { return -new Date().getTimezoneOffset(); }
+  /* ---------- Определение VPN (косвенное, многослойное) ---------- */
   function parseOffset(s) {
     if (!s) return null;
     var m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(s).trim());
@@ -135,13 +167,18 @@
   }
   function detectVpn() {
     try {
-      var browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      var ipTz = geo.utc || '';
-      // 1) Названия поясов различаются (Europe/Moscow против Europe/Riga и т.п.)
-      if (browserTz && ipTz && ipTz.indexOf('/') > -1 && browserTz !== ipTz) return true;
-      // 2) Смещение пояса от IP отличается от реального смещения устройства на полчаса и больше
+      // Слой 1: часовой пояс устройства отличается от пояса IP
+      if (dev.tzName && geo.utc && geo.utc.indexOf('/') > -1 && dev.tzName !== geo.utc) return true;
       var ipOff = parseOffset(geo.utc);
-      if (ipOff != null && Math.abs(ipOff - tzMinutes()) >= 30) return true;
+      if (ipOff != null && Math.abs(ipOff - dev.tzo) >= 30) return true;
+      // Слой 2: язык браузера не совпадает со страной IP
+      // (русский браузер + IP не из России и не из ближнего зарубежья → подозрение)
+      var ruCountries = ['RU', 'BY', 'KZ', 'UA', 'LV', 'LT', 'EE', 'MD', 'KG', 'UZ', 'AM', 'GE', 'AZ'];
+      if (dev.browserCountry && geo.region) {
+        var cm = geo.region.toUpperCase().match(/,\s*([A-ZА-ЯЁ]{2,})\s*$/);
+        var cname = cm ? cm[1] : '';
+        if (dev.browserCountry.toUpperCase() === 'RU' && cname && ruCountries.indexOf(cname) === -1) return true;
+      }
     } catch (e) {}
     return false;
   }
@@ -151,7 +188,7 @@
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ id: vid, source: source, curPath: curPath }, dev, geo))
+      body: JSON.stringify(Object.assign({ id: vid, source: source, curPath: curPath, fp: fp }, dev, geo))
     }).catch(function () {});
   }
   function sendSoon() {
