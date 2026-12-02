@@ -35,6 +35,8 @@
     battery: null,
     charging: false,
     vpn: false,
+    vpnReason: '',
+    webrtcLeak: '',
     tzName: '',
     tzo: -new Date().getTimezoneOffset()
   };
@@ -60,16 +62,32 @@
   } catch (e) {}
 
   /* ---------- Отпечаток устройства ---------- */
+  function getWebGLInfo() {
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return ['', ''];
+      var ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (!ext) return ['', ''];
+      return [
+        String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || ''),
+        String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
+      ];
+    } catch (e) { return ['', '']; }
+  }
   function makeFp() {
+    var webgl = getWebGLInfo();
+    var langs = (navigator.languages || []).join(',') || navigator.language || '';
     var parts = [
       ua,
       screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
-      navigator.language || '',
+      langs,
       dev.tzName,
       navigator.hardwareConcurrency || '',
       navigator.deviceMemory || '',
       (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
-      navigator.maxTouchPoints || 0
+      navigator.maxTouchPoints || 0,
+      webgl[0], webgl[1]
     ];
     try {
       var c = document.createElement('canvas'); c.width = 220; c.height = 50;
@@ -90,11 +108,24 @@
   var fp = makeFp();
 
   /* ---------- ID гостя и источник ---------- */
-  var vid = localStorage.getItem('fd_visitor_id');
+  function setCookie(name, val) {
+    try {
+      var d = new Date(); d.setFullYear(d.getFullYear() + 1);
+      document.cookie = name + '=' + val + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
+    } catch (e) {}
+  }
+  function getCookie(name) {
+    try {
+      var m = new RegExp('(?:^|; )' + name + '=([^;]*)').exec(document.cookie || '');
+      return m ? m[1] : '';
+    } catch (e) { return ''; }
+  }
+  var vid = localStorage.getItem('fd_visitor_id') || getCookie('fd_vid');
   if (!vid) {
     vid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    try { localStorage.setItem('fd_visitor_id', vid); } catch (e) {}
   }
+  try { localStorage.setItem('fd_visitor_id', vid); } catch (e) {}
+  setCookie('fd_vid', vid); // копия ID на случай чистки localStorage
   var source = 'Прямой заход';
   try {
     var ref = document.referrer ? new URL(document.referrer).hostname : '';
@@ -114,7 +145,6 @@
       sendSoon();
     }
   }
-  // Смена адреса в браузере (переходы между страницами, #разделы)
   window.addEventListener('hashchange', function () { setPath(location.pathname + location.search + location.hash); });
   window.addEventListener('popstate', function () { setPath(location.pathname + location.search + location.hash); });
   ['pushState', 'replaceState'].forEach(function (fn) {
@@ -127,7 +157,6 @@
       };
     } catch (e) {}
   });
-  // Клики по разделам: ссылки на #якоря и элементы с data-page / data-section / data-tab
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest
       ? e.target.closest('[data-page],[data-section],[data-tab],a[href^="#"]')
@@ -158,33 +187,79 @@
     setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
   }
 
-  /* ---------- Определение VPN (косвенное, многослойное) ---------- */
+  /* ---------- Определение VPN (многослойное) ---------- */
   function parseOffset(s) {
     if (!s) return null;
     var m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(s).trim());
     if (m) { var v = (+m[2]) * 60 + (+m[3]); return m[1] === '-' ? -v : v; }
     return null;
   }
+  // Известные дата-центры и VPN-сервисы (нижний регистр)
+  var DC_KEYWORDS = ['vpn', 'proxy', 'hosting', 'data center', 'datacenter', 'colocation', 'dedicated',
+    'nordvpn', 'expressvpn', 'surfshark', 'cyberghost', 'mullvad', 'proton', 'windscribe', 'torguard',
+    'purevpn', 'ivacy', 'hidemy', 'private internet access', 'privado', 'zenmate', 'vyprvpn', 'ipvanish',
+    'hola', 'outline', 'wireguard', 'openvpn', 'shadowsocks',
+    'm247', 'datacamp', 'edis', 'ovh', 'hetzner', 'digitalocean', 'linode', 'vultr', 'contabo', 'leaseweb',
+    'choopa', 'scaleway', 'gcore', 'selectel', 'ipxo', 'packethub', 'transip',
+    'amazon', 'aws', 'google cloud', 'azure', 'microsoft corporation', 'oracle cloud', 'alibaba cloud',
+    'hostinger', 'ionos', '1&1', 'veesp', 'flokinet', 'warp'];
+  function ispDatacenter() {
+    if (!geo.isp) return false;
+    var s = String(geo.isp).toLowerCase();
+    for (var i = 0; i < DC_KEYWORDS.length; i++) {
+      if (s.indexOf(DC_KEYWORDS[i]) > -1) return true;
+    }
+    return false;
+  }
   function detectVpn() {
     try {
-      // Слой 1: часовой пояс устройства отличается от пояса IP
-      if (dev.tzName && geo.utc && geo.utc.indexOf('/') > -1 && dev.tzName !== geo.utc) return true;
+      // Слой 1: провайдер — дата-центр или VPN-сервис
+      if (ispDatacenter()) { dev.vpnReason = 'IP принадлежит дата-центру/VPN-сервису (' + geo.isp + ')'; return true; }
+      // Слой 2: часовой пояс устройства отличается от пояса IP
+      if (dev.tzName && geo.utc && geo.utc.indexOf('/') > -1 && dev.tzName !== geo.utc) { dev.vpnReason = 'Часовой пояс устройства не совпадает с поясом IP'; return true; }
       var ipOff = parseOffset(geo.utc);
-      if (ipOff != null && Math.abs(ipOff - dev.tzo) >= 30) return true;
-      // Слой 2: язык браузера не совпадает со страной IP
-      // (русский браузер + IP не из России и не из ближнего зарубежья → подозрение)
+      if (ipOff != null && Math.abs(ipOff - dev.tzo) >= 30) { dev.vpnReason = 'Смещение пояса устройства не совпадает с IP'; return true; }
+      // Слой 3: язык браузера не совпадает со страной IP
       var ruCountries = ['RU', 'BY', 'KZ', 'UA', 'LV', 'LT', 'EE', 'MD', 'KG', 'UZ', 'AM', 'GE', 'AZ'];
       if (dev.browserCountry && geo.region) {
         var cm = geo.region.toUpperCase().match(/,\s*([A-ZА-ЯЁ]{2,})\s*$/);
         var cname = cm ? cm[1] : '';
-        if (dev.browserCountry.toUpperCase() === 'RU' && cname && ruCountries.indexOf(cname) === -1) return true;
+        if (dev.browserCountry.toUpperCase() === 'RU' && cname && ruCountries.indexOf(cname) === -1) { dev.vpnReason = 'Язык браузера не совпадает со страной IP'; return true; }
       }
+      // Слой 4: WebRTC показал настоящий IP, отличный от публичного
+      if (dev.webrtcLeak && geo.ip && dev.webrtcLeak !== geo.ip) { dev.vpnReason = 'WebRTC показал реальный IP: ' + dev.webrtcLeak; return true; }
     } catch (e) {}
     return false;
   }
 
+  /* ---------- Проверка WebRTC (утечка реального IP поверх VPN) ---------- */
+  function checkWebRTC() {
+    try {
+      if (typeof RTCPeerConnection === 'undefined') return;
+      var pc = new RTCPeerConnection({ iceServers: [] });
+      pc.createDataChannel('x');
+      pc.onicecandidate = function (e) {
+        if (!e.candidate) { try { pc.close(); } catch (err) {} return; }
+        var cand = e.candidate.candidate || '';
+        var m = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/.exec(cand || e.candidate.address || '');
+        if (!m) return;
+        var ip = m[1];
+        if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|0\.)/.test(ip)) return;
+        if (!geo.ip || ip !== geo.ip) {
+          if (dev.webrtcLeak !== ip) {
+            dev.webrtcLeak = ip;
+            sendSoon(); // сообщаем на сервер немедленно
+          }
+        }
+      };
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
+      setTimeout(function () { try { pc.close(); } catch (e) {} }, 5000);
+    } catch (e) {}
+  }
+
   function send() {
     dev.vpn = detectVpn();
+    if (!dev.vpn) dev.vpnReason = '';
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -200,13 +275,13 @@
 
   fetch('https://ipapi.co/json/')
     .then(function (r) { return r.json(); })
-    .then(function (d) { applyGeo(d); startPings(); })
+    .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
     .catch(function () {
       // запасной сервис, если ipapi недоступен
       fetch('https://ipwho.is/')
         .then(function (r) { return r.json(); })
-        .then(function (d) { applyGeo(d); startPings(); })
-        .catch(startPings);
+        .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
+        .catch(function () { checkWebRTC(); startPings(); });
     });
 
   /* ---------- Показ уведомлений ---------- */
@@ -221,7 +296,6 @@
     .then(function (n) {
       if (!n || !n.active || !n.text) return;
       if (n.closeSite) {
-        // Полное закрытие: тёмный экран на весь экран без кнопки закрыть
         var o = document.createElement('div');
         o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.93);color:#fff;z-index:2147483000;' +
           'display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;';
@@ -231,7 +305,6 @@
         o.appendChild(inner);
         (document.body || document.documentElement).appendChild(o);
       } else {
-        // Обычная полоса сверху с выбранной в админке цветовой схемой
         var c = NCOLORS[n.color] || NCOLORS.info;
         var dismissed = 0;
         try { dismissed = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10); } catch (e) {}
