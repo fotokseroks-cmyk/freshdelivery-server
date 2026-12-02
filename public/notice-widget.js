@@ -7,7 +7,7 @@
    (Главная, Меню, Наши работы, Доставка, Контакты) — по открытым экранам.
    NEW: фиксирует интерес к фото — правый клик и долгое нажатие
    (типичные жесты перед «Сохранить картинку») с названием плитки.
-   NEW: в «Устройство» добавлены ядра процессора и объём ОЗУ.
+   NEW: в «Устройство» добавлены ядра процессора, объём ОЗУ и часовой пояс.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -22,6 +22,19 @@
     if (/Mac OS X/i.test(ua)) return 'macOS';
     if (/Linux/i.test(ua)) return 'Linux';
     return '—';
+  }
+  // Часовой пояс устройства: название зоны + смещение от Гринвича.
+  // Берётся из настроек часов устройства, VPN на него не влияет.
+  var tzName = '';
+  try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  function tzLabel() {
+    try {
+      var off = -new Date().getTimezoneOffset(); // минуты от UTC
+      var sign = off >= 0 ? '+' : '-';
+      var a = Math.abs(off);
+      var h = Math.floor(a / 60), m = a % 60;
+      return ' · пояс ' + (tzName || '?') + ' (UTC' + sign + h + (m ? ':' + (m < 10 ? '0' + m : m) : '') + ')';
+    } catch (e) { return ''; }
   }
   // Строка «Устройство» для админки: тип, реальная модель (если отдаётся),
   // ядра процессора и объём оперативной памяти.
@@ -92,7 +105,7 @@
     os: detectOS(),
     browser: detectBrowser(),
     screen: screen.width + '×' + screen.height,
-    lang: navigator.language || '—',
+    lang: (navigator.language || '—') + tzLabel(),
     browserCountry: (navigator.language || '').split('-')[1] || '',
     battery: null,
     charging: false,
@@ -100,10 +113,9 @@
     vpnReason: '',
     webrtcLeak: '',
     ipRange: '',
-    tzName: '',
+    tzName: tzName,
     tzo: -new Date().getTimezoneOffset()
   };
-  try { dev.tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   // Реальная модель телефона (Android Chrome отдаёт её сам)
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
@@ -145,7 +157,7 @@
       ua,
       screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
       langs,
-      dev.tzName,
+      tzName,
       navigator.hardwareConcurrency || '',
       navigator.deviceMemory || '',
       (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
