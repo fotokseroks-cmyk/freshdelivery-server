@@ -183,6 +183,11 @@ function visitsWord(n){
   if(a>=2&&a<=4&&(b<10||b>=20))return 'визита';
   return 'визитов';
 }
+function ipPhrase(n){
+  n=Math.max(0,n|0);
+  if(n<=1)return '';
+  return 'с '+n+' разных IP';
+}
 function fmtCoord(v){return (v==null?'—':Number(v).toFixed(2));}
 
 /* ---------- ВХОД ---------- */
@@ -294,7 +299,8 @@ function renderPanel(){
   var h=title;
   h+='<div class="block"><div class="b-title">⏱ Сколько раз заходил на сайт</div>';
   list.forEach(function(g){
-    h+='<div class="vrow"><span class="dev">'+esc(g.model)+' · '+esc(g.browser)+'<small>'+esc(g.fp)+'</small></span><span class="vc">'+g.visits+' '+visitsWord(g.visits)+'</span></div>';
+    var ipP=ipPhrase(g.ipsCount||0);
+    h+='<div class="vrow"><span class="dev">'+esc(g.model)+' · '+esc(g.browser)+'<small>'+esc(g.fp)+'</small></span><span class="vc">'+g.visits+' '+visitsWord(g.visits)+(ipP?' <small style="color:#64748b">'+ipP+'</small>':'')+'</span></div>';
   });
   h+='</div>';
 
@@ -325,7 +331,8 @@ function renderPanel(){
       h+=guestRow(12,'🌐 Какие страницы посещал','—');
     }
     h+=guestRow(13,'📄 Сейчас на странице', g.online?'<span class="doton"></span>Сейчас находится в разделе <b>'+esc(g.lastPath||'/')+'</b>':esc(g.lastPath||'/'));
-    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+'</b><span class="note">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость</span>');
+    var ipP=ipPhrase(g.ipsCount||0);
+    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+(ipP?' ('+ipP+')':'')+'</b><span class="note">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость. Новый визит засчитывается, если гость отсутствовал больше 30 минут.</span>');
     h+='</div>';
   });
   rp.innerHTML=h;
