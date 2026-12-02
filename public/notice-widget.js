@@ -12,6 +12,8 @@
    NEW: видеокарта (WebGL) — пункт 16 в карточке гостя.
    NEW: пункты 17–19 — языки гостя, блокировщик рекламы
    и статус разрешений сайта.
+   NEW: пункт 21 — компас телефона (сторона света) и наклон
+   (лежит плашмя / стоит вертикально / движется).
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -146,6 +148,85 @@
     } catch (e) { return '—'; }
   }
 
+  /* ---------- Компас и наклон телефона (пункт 21) ---------- */
+  // Компас: Android (Chrome/Яндекс) отдаёт абсолютный угол от севера без
+  // всяких запросов. iOS требует явного разрешения — его запрашиваем при
+  // первом касании экрана гостем; если не дал — пункт останется прочерком.
+  var compassDeg = null;      // последний угол от севера (0..360)
+  var tiltBeta = null, tiltGamma = null; // наклоны телефона, градусы
+  var motionSamples = [], motionRms = 0; // сила покачиваний (идёт/трясёт)
+
+  function dirName(d) {
+    var names = ['север', 'северо-восток', 'восток', 'юго-восток', 'юг', 'юго-запад', 'запад', 'северо-запад'];
+    return names[Math.round((((d % 360) + 360) % 360) / 45) % 8];
+  }
+  function compassLabel() {
+    if (compassDeg == null) return '';
+    var d = Math.round(((compassDeg % 360) + 360) % 360);
+    return 'смотрит на ' + dirName(d) + ' (' + d + '°)';
+  }
+  function tiltLabel() {
+    if (tiltBeta == null) return '';
+    var b = Math.abs(tiltBeta), g = Math.abs(tiltGamma);
+    var base;
+    if (b < 20 && g < 20) base = 'лежит плашмя';
+    else if (b > 55 || g > 55) base = 'стоит вертикально';
+    else base = 'наклонён';
+    if (motionRms > 1.2) base += ' · движется (идёт/трясёт)';
+    return base;
+  }
+  function onOrient(e) {
+    var h = null;
+    // iOS: собственное поле с готовым углом от севера
+    if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;
+    } else if (e.absolute === true && e.alpha != null) {
+      // Android: абсолютная ориентация, alpha считается против часовой
+      h = 360 - e.alpha;
+    }
+    if (h != null) compassDeg = h;
+    if (e.beta != null) tiltBeta = e.beta;
+    if (e.gamma != null) tiltGamma = e.gamma;
+  }
+  function startSensors() {
+    try { window.addEventListener('deviceorientationabsolute', onOrient, true); } catch (e) {}
+    try { window.addEventListener('deviceorientation', onOrient, true); } catch (e) {}
+    try {
+      window.addEventListener('devicemotion', function (e) {
+        var a = e.acceleration; // ускорение без гравитации; бывает null
+        if (a && (a.x != null || a.y != null || a.z != null)) {
+          var mag = Math.sqrt((a.x || 0) * (a.x || 0) + (a.y || 0) * (a.y || 0) + (a.z || 0) * (a.z || 0));
+          motionSamples.push(mag);
+          if (motionSamples.length > 20) motionSamples.shift();
+          var sum = 0;
+          for (var i = 0; i < motionSamples.length; i++) sum += motionSamples[i] * motionSamples[i];
+          motionRms = Math.sqrt(sum / motionSamples.length);
+        }
+      }, true);
+    } catch (e) {}
+  }
+  // iOS: разрешение на датчики даётся только по касанию гостя.
+  // Вешаем одноразовый слушатель: первый тап откроет системный вопрос.
+  function requestIosSensors() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+        DeviceOrientationEvent.requestPermission().then(function (s) {
+          if (s === 'granted') { startSensors(); sendSoon(); }
+        }).catch(function () {});
+        try {
+          if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+            DeviceMotionEvent.requestPermission().catch(function () {});
+          }
+        } catch (err) {}
+      }
+    } catch (e) {}
+  }
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+    document.addEventListener('touchend', requestIosSensors, { once: true });
+  } else {
+    startSensors(); // Android и ПК: слушаем сразу, без запросов
+  }
+
   var dev = {
     model: modelLabel(),
     os: detectOS(),
@@ -163,6 +244,8 @@
     touch: touchLabel(),
     orient: orientLabel(),
     gpu: gpuLabel(),
+    compass: '',
+    tilt: '',
     vpn: false,
     vpnReason: '',
     webrtcLeak: '',
@@ -561,6 +644,8 @@
     dev.notifPerm = notifLabel(); // гость мог дать/отозвать разрешение
     dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
     dev.orient = orientLabel();
+    dev.compass = compassLabel(); // куда смотрит телефон (Android, iOS с разрешения)
+    dev.tilt = tiltLabel();       // лежит / стоит / наклонён + движение
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
