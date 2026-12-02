@@ -3,6 +3,7 @@
 'use strict';
 const express = require('express');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -19,9 +20,21 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 /* Статика: admin.html, notice-widget.js и сайт из public/ */
 app.use(express.static(path.join(__dirname, 'public')));
 
-/* Главная страница лежит в корне репозитория */
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
-app.get('/index.html', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+/* Главная страница из корня, со вставкой виджета, если его нет в файле */
+let INDEX = null;
+function getIndex() {
+  if (!INDEX) {
+    let html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    if (!html.includes('notice-widget.js')) {
+      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js"></script></body>');
+    }
+    INDEX = html;
+  }
+  return INDEX;
+}
+
+app.get('/', (req, res) => res.type('html').send(getIndex()));
+app.get('/index.html', (req, res) => res.type('html').send(getIndex()));
 
 app.listen(PORT, () => {
   console.log('Сервер запущен');
