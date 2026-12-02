@@ -3,11 +3,11 @@
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
    провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
-   NEW: определяет раздел сайта, на котором гость находится прямо сейчас
-   (Главная, Меню, Наши работы, Доставка, Контакты) — по открытым экранам.
-   NEW: фиксирует интерес к фото — правый клик и долгое нажатие
-   (типичные жесты перед «Сохранить картинку») с названием плитки.
-   NEW: в «Устройство» добавлены ядра процессора, объём ОЗУ и часовой пояс.
+   NEW: определяет раздел сайта, на котором гость находится прямо сейчас.
+   NEW: фиксирует интерес к фото — правый клик и долгое нажатие.
+   NEW: в «Устройство» добавлены ядра, ОЗУ и часовой пояс.
+   NEW: скорость интернета (4G/3G), активность вкладки,
+   сенсорный экран и ориентация устройства.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -36,7 +36,7 @@
       return ' · пояс ' + (tzName || '?') + ' (UTC' + sign + h + (m ? ':' + (m < 10 ? '0' + m : m) : '') + ')';
     } catch (e) { return ''; }
   }
-  // Строка «Устройство» для админки: тип, реальная модель (если отдаётся),
+  // Строка «Устройство»: тип, реальная модель (если отдаётся),
   // ядра процессора и объём оперативной памяти.
   var devBase = (navigator.userAgentData && navigator.userAgentData.mobile) ? 'Мобильный' : 'Компьютер';
   var devRealModel = '';
@@ -50,10 +50,8 @@
   }
   // Точное определение браузера: 1) браузер сам называет себя (brands),
   // 2) метки в user agent (YaBrowser, Edg, OPR, Samsung и т. д.).
-  // Так Яндекс.Браузер показывается как Yandex, а не как Chrome.
   function detectBrowser() {
     var out = '';
-    // Шаг 1: userAgentData — браузер честно называет себя
     try {
       if (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)) {
         var skip = ['chromium', 'not a;brand', 'not_a_brand', 'not.brand', 'not?brand'];
@@ -63,7 +61,6 @@
         }
       }
     } catch (e) {}
-    // Шаг 2: метки в user agent — весят больше, там видна реальная сборка
     var marks = [
       ['YaBrowser', 'Yandex'],
       ['EdgiOS/', 'Edge'],
@@ -91,7 +88,6 @@
         break;
       }
     }
-    // На iPhone все браузеры маскируются под Safari — но метки выше всё равно их выдают
     if (!out && /iPhone|iPad|iPod/.test(ua)) out = 'Safari';
     return out || '—';
   }
@@ -100,6 +96,33 @@
     var m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(String(ip || ''));
     return m ? m[1] + '.x' : '';
   }
+
+  /* ---------- NEW: сеть, вкладка, сенсор, ориентация ---------- */
+  // Скорость интернета: тип соединения и примерная скорость.
+  // Отдаёт сам браузер (Network Information API в Chrome/Android);
+  // в iOS Safari данных нет — останется прочерк.
+  function netLabel() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c || !c.effectiveType) return '—';
+      var names = { 'slow-2g': 'очень медленный (2G)', '2g': '2G', '3g': '3G', '4g': '4G / быстрый' };
+      var s = names[c.effectiveType] || c.effectiveType;
+      if (c.downlink) s += ' · ≈' + c.downlink + ' Мбит/с';
+      return s;
+    } catch (e) { return '—'; }
+  }
+  function touchLabel() {
+    return (navigator.maxTouchPoints > 0) ? 'Сенсорный экран' : 'Без сенсора (мышь)';
+  }
+  function orientLabel() {
+    try {
+      if (window.matchMedia('(orientation: landscape)').matches) {
+        return (navigator.maxTouchPoints > 0) ? 'лежит боком (горизонтально)' : 'горизонтально';
+      }
+      return (navigator.maxTouchPoints > 0) ? 'стоит вертикально' : 'вертикально';
+    } catch (e) { return '—'; }
+  }
+
   var dev = {
     model: modelLabel(),
     os: detectOS(),
@@ -109,6 +132,10 @@
     browserCountry: (navigator.language || '').split('-')[1] || '',
     battery: null,
     charging: false,
+    net: netLabel(),
+    tabActive: 'Вкладка активна',
+    touch: touchLabel(),
+    orient: orientLabel(),
     vpn: false,
     vpnReason: '',
     webrtcLeak: '',
@@ -116,6 +143,21 @@
     tzName: tzName,
     tzo: -new Date().getTimezoneOffset()
   };
+  // Смена ориентации телефона — докладываем сразу
+  window.addEventListener('orientationchange', function () {
+    dev.orient = orientLabel();
+    setTimeout(function () { dev.orient = orientLabel(); sendSoon(); }, 300);
+  });
+  // Переключение вкладки: гость свернул сайт или вернулся
+  document.addEventListener('visibilitychange', function () {
+    dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
+    sendSoon();
+  });
+  // Смена типа сети (Wi-Fi ↔ мобильный интернет, ухудшение связи)
+  try {
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) conn.addEventListener('change', function () { dev.net = netLabel(); sendSoon(); });
+  } catch (e) {}
   // Реальная модель телефона (Android Chrome отдаёт её сам)
   try {
     if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
@@ -237,12 +279,9 @@
   // какая вкладка активна, открыта ли шторка «Меню», лупа фото и т. д.
   function currentSection() {
     try {
-      // просмотр фото крупным планом в «Наших работах»
       if (document.querySelector('.work-lightbox.show')) return 'Наши работы — просмотр фото';
-      // шторка «Меню» с плитками товаров
       var mega = document.getElementById('fdMega');
       if (mega && mega.classList.contains('open')) return 'Меню — шторка товаров';
-      // открытый экран с вкладками
       var scr = document.getElementById('fdScreen');
       if (scr && scr.classList.contains('open')) {
         var tabs = [
@@ -258,7 +297,6 @@
         return 'Разделы сайта';
       }
     } catch (e) {}
-    // ничего не открыто — гость на карте (главный экран)
     return 'Главная';
   }
   function watchSection() {
@@ -267,12 +305,12 @@
       var s = currentSection();
       if (s !== last) {
         last = s;
-        setPath('/' + s); // в админке появится «Сейчас на странице: /Контакты» и т. д.
+        setPath('/' + s);
       }
     }
     if (document.readyState !== 'loading') check();
     else document.addEventListener('DOMContentLoaded', check);
-    setInterval(check, 1500); // проверяем, куда перешёл гость, каждые 1.5 секунды
+    setInterval(check, 1500);
   }
   watchSection();
 
@@ -286,18 +324,10 @@
   }, true);
 
   /* ---------- Интерес к фото: правый клик и долгое нажатие ---------- */
-  // Сам факт «Сохранить картинку» браузер сайту не сообщает — это невозможно
-  // узнать ни на одном сайте мира. Но жесты ПЕРЕД сохранением (правый клик
-  // на ПК, долгое нажатие на телефоне) сайт видит отлично — их и фиксируем.
   var lastPhotoEvt = { key: '', t: 0 };
 
-  // Определяем название плитки по элементу, на котором был жест.
-  // Селекторы сверены с реальным кодом сайта: work-card/work-name,
-  // kdm-tile/kdm-name, fd-prod/name, лайтбокс work-lightbox/work-lb-name.
-  // Если имя найти не удалось — вернём запасное, запись всё равно уйдёт.
   function photoNameFrom(el) {
     try {
-      // лайтбокс открыт — фото крупным планом, название берём оттуда
       var lb = document.querySelector('.work-lightbox.show');
       if (lb) {
         var ln = lb.querySelector('.work-lb-name');
@@ -308,20 +338,16 @@
         var cn = card.querySelector('.work-name, .kdm-name, .name');
         if (cn && cn.textContent) return cn.textContent.trim();
       }
-      // запасной путь: подпись из alt картинки
       var img = (el && el.tagName === 'IMG') ? el : (el && el.querySelector ? el.querySelector('img') : null);
       if (img && img.alt) return img.alt.trim();
     } catch (e) {}
     return '';
   }
 
-  // Отправка события как отдельной записи в историю страниц:
-  // curPath временно подменяем строкой «Фото: …», через 3 сек возвращаем раздел.
-  // Админка покажет и запись в истории, и актуальный раздел гостя.
   function reportPhotoInterest(name, method) {
     name = name || 'фото с сайта';
     var now = Date.now();
-    if (name === lastPhotoEvt.key && now - lastPhotoEvt.t < 10000) return; // не спамим
+    if (name === lastPhotoEvt.key && now - lastPhotoEvt.t < 10000) return;
     lastPhotoEvt = { key: name, t: now };
     var real = curPath;
     curPath = '/Фото: «' + name + '» — ' + method + ' (возможно сохранение)';
@@ -331,12 +357,11 @@
       if (curPath.indexOf('/Фото:') === 0) {
         curPath = real;
         lastSend = 0;
-        sendSoon(); // возвращаем в админке актуальный раздел гостя
+        sendSoon();
       }
     }, 3000);
   }
 
-  // ПК: правый клик по фото или карточке плитки
   document.addEventListener('contextmenu', function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
@@ -344,7 +369,6 @@
     reportPhotoInterest(photoNameFrom(t), 'правый клик');
   }, true);
 
-  // Телефон: долгое нажатие (больше 550 мс без движения пальца) по фото
   var lpTimer = null, lpName = '', lpFired = false, lpX = 0, lpY = 0;
   document.addEventListener('touchstart', function (e) {
     try {
@@ -368,7 +392,7 @@
       if (e.touches && e.touches[0]) {
         var dx = Math.abs(e.touches[0].clientX - lpX);
         var dy = Math.abs(e.touches[0].clientY - lpY);
-        if (dx > 10 || dy > 10) { clearTimeout(lpTimer); return; } // это скролл, не жест сохранения
+        if (dx > 10 || dy > 10) { clearTimeout(lpTimer); return; }
       }
       clearTimeout(lpTimer);
     } catch (err) {}
@@ -398,7 +422,7 @@
     if (pingsStarted) return;
     pingsStarted = true;
     send();
-    setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
+    setInterval(send, 30000);
   }
 
   /* ---------- Определение VPN (4 слоя) ---------- */
@@ -408,7 +432,6 @@
     if (m) { var v = (+m[2]) * 60 + (+m[3]); return m[1] === '-' ? -v : v; }
     return null;
   }
-  // Известные дата-центры и VPN-сервисы (нижний регистр)
   var DC_KEYWORDS = ['vpn', 'proxy', 'hosting', 'data center', 'datacenter', 'colocation', 'dedicated',
     'nordvpn', 'expressvpn', 'surfshark', 'cyberghost', 'mullvad', 'proton', 'windscribe', 'torguard',
     'purevpn', 'ivacy', 'hidemy', 'private internet access', 'privado', 'zenmate', 'vyprvpn', 'ipvanish',
@@ -427,20 +450,16 @@
   }
   function detectVpn() {
     try {
-      // Слой 1: провайдер — дата-центр или VPN-сервис
       if (ispDatacenter()) { dev.vpnReason = 'IP принадлежит дата-центру/VPN-сервису (' + geo.isp + ')'; return true; }
-      // Слой 2: часовой пояс устройства отличается от пояса IP
       if (dev.tzName && geo.utc && geo.utc.indexOf('/') > -1 && dev.tzName !== geo.utc) { dev.vpnReason = 'Часовой пояс устройства не совпадает с поясом IP'; return true; }
       var ipOff = parseOffset(geo.utc);
       if (ipOff != null && Math.abs(ipOff - dev.tzo) >= 30) { dev.vpnReason = 'Смещение пояса устройства не совпадает с IP'; return true; }
-      // Слой 3: язык браузера не совпадает со страной IP
       var ruCountries = ['RU', 'BY', 'KZ', 'UA', 'LV', 'LT', 'EE', 'MD', 'KG', 'UZ', 'AM', 'GE', 'AZ'];
       if (dev.browserCountry && geo.region) {
         var cm = geo.region.toUpperCase().match(/,\s*([A-ZА-ЯЁ]{2,})\s*$/);
         var cname = cm ? cm[1] : '';
         if (dev.browserCountry.toUpperCase() === 'RU' && cname && ruCountries.indexOf(cname) === -1) { dev.vpnReason = 'Язык браузера не совпадает со страной IP'; return true; }
       }
-      // Слой 4: WebRTC показал настоящий IP, отличный от публичного
       if (dev.webrtcLeak && geo.ip && dev.webrtcLeak !== geo.ip) { dev.vpnReason = 'WebRTC показал реальный IP: ' + dev.webrtcLeak; return true; }
     } catch (e) {}
     return false;
@@ -463,7 +482,7 @@
           if (dev.webrtcLeak !== ip) {
             dev.webrtcLeak = ip;
             dev.vpnReason = 'WebRTC показал реальный IP: ' + ip;
-            sendSoon(); // сообщаем на сервер немедленно
+            sendSoon();
           }
         }
       };
@@ -475,7 +494,10 @@
   function send() {
     dev.vpn = detectVpn();
     if (!dev.vpn) dev.vpnReason = '';
-    dev.model = modelLabel(); // обновляем строку «Устройство» перед каждой отправкой
+    dev.model = modelLabel();
+    dev.net = netLabel();       // актуальная скорость сети перед каждой отправкой
+    dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
+    dev.orient = orientLabel();
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -491,17 +513,15 @@
   }
   function sendSoon() {
     var n = Date.now();
-    if (n - lastSend < 2000) return; // не чаще раза в 2 секунды
+    if (n - lastSend < 2000) return;
     lastSend = n;
     send();
   }
 
-  // Основной сервис: ipwho.is с русским языком (lang=ru) — города и страны по-русски
   fetch('https://ipwho.is/?lang=ru')
     .then(function (r) { return r.json(); })
     .then(function (d) { applyGeo(d && d.success !== false ? d : null); checkWebRTC(); startPings(); })
     .catch(function () {
-      // запасной сервис, если ipwho.is недоступен (отвечает по-английски)
       fetch('https://ipapi.co/json/')
         .then(function (r) { return r.json(); })
         .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
@@ -520,7 +540,6 @@
     .then(function (n) {
       if (!n || !n.active || !n.text) return;
       if (n.closeSite) {
-        // Полное закрытие: тёмный экран на весь экран без кнопки закрыть
         var o = document.createElement('div');
         o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.93);color:#fff;z-index:2147483000;' +
           'display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;';
@@ -530,7 +549,6 @@
         o.appendChild(inner);
         (document.body || document.documentElement).appendChild(o);
       } else {
-        // Обычная полоса сверху с выбранной в админке цветовой схемой
         var c = NCOLORS[n.color] || NCOLORS.info;
         var dismissed = 0;
         try { dismissed = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10); } catch (e) {}
