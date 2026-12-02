@@ -1,8 +1,8 @@
-/* notice-widget.js — вставьте на страницы сайта:
+/* notice-widget.js — финальная версия. Вставьте на страницы сайта:
      <script src="https://АДРЕС-ВАШЕГО-СЕРВЕРА/notice-widget.js"></script>
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
-   провайдер, батарея, страницы, VPN и т.д. */
+   провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа. */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
@@ -25,6 +25,11 @@
     if (/Safari\//.test(ua)) return 'Safari';
     return '—';
   }
+  // Подсеть /24 из IPv4: "56.95.24.11" -> "56.95.24.x"
+  function ipRangeOf(ip) {
+    var m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(String(ip || ''));
+    return m ? m[1] + '.x' : '';
+  }
   var dev = {
     model: (navigator.userAgentData && navigator.userAgentData.mobile) ? 'Мобильный' : 'Компьютер',
     os: detectOS(),
@@ -37,6 +42,7 @@
     vpn: false,
     vpnReason: '',
     webrtcLeak: '',
+    ipRange: '',
     tzName: '',
     tzo: -new Date().getTimezoneOffset()
   };
@@ -61,7 +67,7 @@
     }
   } catch (e) {}
 
-  /* ---------- Отпечаток устройства ---------- */
+  /* ---------- Отпечаток железа (видеокарта, экран, ядра, canvas) ---------- */
   function getWebGLInfo() {
     try {
       var c = document.createElement('canvas');
@@ -107,7 +113,7 @@
   }
   var fp = makeFp();
 
-  /* ---------- ID гостя и источник ---------- */
+  /* ---------- ID гостя: localStorage + копия в cookie на год ---------- */
   function setCookie(name, val) {
     try {
       var d = new Date(); d.setFullYear(d.getFullYear() + 1);
@@ -125,7 +131,7 @@
     vid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   }
   try { localStorage.setItem('fd_visitor_id', vid); } catch (e) {}
-  setCookie('fd_vid', vid); // копия ID на случай чистки localStorage
+  setCookie('fd_vid', vid); // если localStorage чистили — ID восстановится из cookie
   var source = 'Прямой заход';
   try {
     var ref = document.referrer ? new URL(document.referrer).hostname : '';
@@ -179,6 +185,7 @@
     geo.lat = d.latitude || 0;
     geo.lon = d.longitude || 0;
     geo.utc = d.utc_offset || (d.timezone && d.timezone.id) || '';
+    dev.ipRange = ipRangeOf(geo.ip);
   }
   function startPings() {
     if (pingsStarted) return;
@@ -187,7 +194,7 @@
     setInterval(send, 30000); // пинг каждые 30 секунд — гость числится «в сети»
   }
 
-  /* ---------- Определение VPN (многослойное) ---------- */
+  /* ---------- Определение VPN (4 слоя) ---------- */
   function parseOffset(s) {
     if (!s) return null;
     var m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(s).trim());
@@ -232,7 +239,7 @@
     return false;
   }
 
-  /* ---------- Проверка WebRTC (утечка реального IP поверх VPN) ---------- */
+  /* ---------- WebRTC: утечка реального IP поверх VPN ---------- */
   function checkWebRTC() {
     try {
       if (typeof RTCPeerConnection === 'undefined') return;
@@ -248,6 +255,7 @@
         if (!geo.ip || ip !== geo.ip) {
           if (dev.webrtcLeak !== ip) {
             dev.webrtcLeak = ip;
+            dev.vpnReason = 'WebRTC показал реальный IP: ' + ip;
             sendSoon(); // сообщаем на сервер немедленно
           }
         }
@@ -263,7 +271,14 @@
     fetch(base + '/api/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ id: vid, source: source, curPath: curPath, fp: fp }, dev, geo))
+      body: JSON.stringify(Object.assign({
+        id: vid,
+        source: source,
+        curPath: curPath,
+        fp: fp,
+        ipRange: dev.ipRange || ipRangeOf(geo.ip),
+        webrtcRange: dev.webrtcLeak ? ipRangeOf(dev.webrtcLeak) : ''
+      }, dev, geo))
     }).catch(function () {});
   }
   function sendSoon() {
@@ -296,6 +311,7 @@
     .then(function (n) {
       if (!n || !n.active || !n.text) return;
       if (n.closeSite) {
+        // Полное закрытие: тёмный экран на весь экран без кнопки закрыть
         var o = document.createElement('div');
         o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.93);color:#fff;z-index:2147483000;' +
           'display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;';
@@ -305,6 +321,7 @@
         o.appendChild(inner);
         (document.body || document.documentElement).appendChild(o);
       } else {
+        // Обычная полоса сверху с выбранной в админке цветовой схемой
         var c = NCOLORS[n.color] || NCOLORS.info;
         var dismissed = 0;
         try { dismissed = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10); } catch (e) {}
