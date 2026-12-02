@@ -132,6 +132,15 @@ module.exports = function attachAdmin(app) {
       visitors.push(v);
     }
 
+    // История IP-адресов гостя (последние 10)
+    if (clientIp) {
+      v.ips = v.ips || [];
+      if (v.ips.indexOf(clientIp) === -1) {
+        v.ips.push(clientIp);
+        if (v.ips.length > 10) v.ips = v.ips.slice(-10);
+      }
+    }
+
     const prevPath = v.curPath;
     const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry'];
@@ -199,7 +208,7 @@ module.exports = function attachAdmin(app) {
     res.json(visitors.map(v => {
       const o = {};
       ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
-       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','firstSeen','lastSeen']
+       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen']
         .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
       return o;
@@ -248,6 +257,7 @@ module.exports = function attachAdmin(app) {
       browser: v.browser || '—',
       source: v.source || 'Прямой заход',
       visits: v.visits || 1,
+      ipsCount: (v.ips || []).length,
       lastPath: v.curPath || '/',
       ip: v.ip || '',
       connectionIp: v.connectionIp || '',
