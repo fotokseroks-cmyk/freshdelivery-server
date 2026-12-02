@@ -1,6 +1,12 @@
 {
-  "name": "visitors",
+  "name": "freshdelivery-server",
   "version": "1.0.0",
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "express": "^4.19.0" }
+  "description": "Сервер трекинга посетителей и админки",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }
