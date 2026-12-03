@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 // — Определение оператора и типа сети для гостей админки (пункт 22) —
-const { enrichGuests } = require('./operator-enrich');
+const { enrichGuests, enrichIpMap } = require('./operator-enrich');
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '892640'; // пароль из админки
 const DATA_DIR = path.join(__dirname, 'data');
@@ -142,6 +142,12 @@ module.exports = function attachAdmin(app) {
         v.ips.push(clientIp);
         if (v.ips.length > 10) v.ips = v.ips.slice(-10);
       }
+      // Журнал подключений с временем: новая запись — когда IP сменился
+      v.ipLog = v.ipLog || [];
+      if (!v.ipLog.length || v.ipLog[v.ipLog.length - 1].ip !== clientIp) {
+        v.ipLog.push({ t: now, ip: clientIp });
+        if (v.ipLog.length > 50) v.ipLog = v.ipLog.slice(-50);
+      }
     }
 
     const prevPath = v.curPath;
@@ -215,7 +221,7 @@ module.exports = function attachAdmin(app) {
       const o = {};
       ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
        'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen',
-       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt']
+       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt','ipLog']
         .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
       return o;
@@ -298,12 +304,23 @@ module.exports = function attachAdmin(app) {
       // Оператор и тип сети (заполняется operator-enrich.js по IP)
       operator: '',
       netType: '',
-      confidence: ''
+      confidence: '',
+      // История подключений: время + IP (свежие в конце, админка развернёт)
+      ipLog: (v.ipLog || []).slice(-30).map(r => ({ t: sec(r.t), ip: r.ip }))
     }));
-    // Обогащаем гостей данными об операторе, затем отдаём ответ
+    // Собираем все IP из истории всех гостей и обогащаем их разом
+    const histIps = [];
+    guests.forEach(g => (g.ipLog || []).forEach(r => {
+      if (r.ip && histIps.indexOf(r.ip) === -1) histIps.push(r.ip);
+    }));
     enrichGuests(guests)
       .catch(() => {})
-      .then(() => {
+      .then(() => enrichIpMap(histIps).catch(() => new Map()))
+      .then(map => {
+        guests.forEach(g => (g.ipLog || []).forEach(r => {
+          const e = map && map.get(r.ip);
+          if (e) { r.operator = e.operator || ''; r.netType = e.netType || ''; r.confidence = e.confidence || ''; }
+        }));
         res.json({
           stats: {
             total: guests.length,
