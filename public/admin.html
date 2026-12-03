@@ -72,10 +72,8 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .pages li{font-size:12.5px;padding:3px 0;border-bottom:1px dashed #dbe4f0;list-style:none;word-break:break-all;display:flex;justify-content:space-between;gap:8px}
 .pages li span:last-child{color:#64748b;white-space:nowrap}
 .empty{color:#64748b;padding:20px 6px;font-size:13.5px}
-.ipwrap22{overflow-x:auto;margin-top:8px;border-radius:8px;border:1px solid #e2e8f0;background:#fff}
-.iptab22{width:100%;min-width:520px;border-collapse:collapse;font-size:11px}
-.iptab22 th{background:#dbe7fb;color:#1d4ed8;font-weight:700;padding:4px 6px;text-align:left;white-space:nowrap}
-.iptab22 td{padding:4px 6px;border-top:1px solid #e2e8f0;color:#1e293b;white-space:nowrap}
+.ipcard22{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:11.5px;color:#1e293b;line-height:1.5}
+.ipk22{display:inline-block;min-width:88px;color:#64748b}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 .notify-wrap{padding:24px;max-width:640px;overflow-y:auto;height:calc(100vh - 52px)}
 .notify-wrap h2{font-size:18px;margin-bottom:14px}
@@ -373,14 +371,21 @@ function renderPanel(){
     /* История подключений: Время / IP / Оператор / Тип сети / Уверенность / Итог */
     var logHtml22='';
     if(g.ipLog&&g.ipLog.length){
-      logHtml22='<div class="ipwrap22"><table class="iptab22"><tr><th>Время</th><th>IP</th><th>Оператор</th><th>Тип сети</th><th>Уверенность</th><th>Итог</th></tr>';
-      g.ipLog.slice().reverse().forEach(function(r){
-        var t22b=lbl22[r.netType]||'';
-        var itog22=(r.netType==='vpn')?'VPN/прокси':(t22b||'—');
-        var conf22=(r.confidence==='high')?'высокая':(r.confidence?'средняя':'—');
-        logHtml22+='<tr><td>'+esc(timeOnly(r.t))+'</td><td>'+esc(r.ip||'—')+'</td><td>'+esc(r.operator||'—')+'</td><td>'+(t22b?esc(t22b):'—')+'</td><td>'+conf22+'</td><td>'+esc(itog22)+'</td></tr>';
-      });
-      logHtml22+='</table></div>';
+      logHtml22='<div>';
+    g.ipLog.slice().reverse().forEach(function(r){
+      var t22b=lbl22[r.netType]||'';
+      var itog22=(r.netType==='vpn')?'VPN/прокси':(t22b||'—');
+      var conf22=(r.confidence==='high')?'высокая':(r.confidence?'средняя':'—');
+      logHtml22+='<div class="ipcard22">'
+        +'<div><span class="ipk22">Время:</span> '+esc(timeOnly(r.t))+'</div>'
+        +'<div><span class="ipk22">IP:</span> '+esc(r.ip||'—')+'</div>'
+        +'<div><span class="ipk22">Оператор:</span> '+esc(r.operator||'—')+'</div>'
+        +'<div><span class="ipk22">Тип сети:</span> '+(t22b?esc(t22b):'—')+'</div>'
+        +'<div><span class="ipk22">Уверенность:</span> '+conf22+'</div>'
+        +'<div><span class="ipk22">Итог:</span> '+esc(itog22)+'</div>'
+        +'</div>';
+    });
+    logHtml22+='</div>';
     }else{
       logHtml22='<div class="note">история подключений появится после первого пинга гостя</div>';
     }
