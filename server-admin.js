@@ -15,6 +15,11 @@ const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
 const SITE_FILE = path.join(DATA_DIR, 'site.json');
+const BG_FILE = path.join(DATA_DIR, 'bg-upload.bin');   // загруженная картинка фона
+const AUDIO_FILE = path.join(DATA_DIR, 'bg-audio.bin'); // загруженная музыка
+
+// Сколько дней хранить логи посетителей — потом удаляются автоматически
+const RETENTION_DAYS = 30;
 
 function readJSON(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; }
@@ -23,31 +28,40 @@ function writeJSON(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2));
 }
 
-// Сколько минут считать посетителя «в сети» с последнего пинга
 const ONLINE_WINDOW = 2 * 60 * 1000;
-// Если гость отсутствовал дольше 30 минут — новый заход считается новым визитом
 const SESSION_GAP = 30 * 60 * 1000;
-// Сколько хранить связку «тот же человек» по диапазону IP (для VPN-пулов)
 const RANGE_LINK_WINDOW = 24 * 60 * 60 * 1000;
-// Токены живут в памяти: после перезапуска сервера нужно войти заново
 const sessions = new Set();
+
+// Автоочистка логов старше RETENTION_DAYS дней: при старте и раз в час
+function cleanupOldGuests() {
+  try {
+    const limit = Date.now() - RETENTION_DAYS * 24 * 3600 * 1000;
+    const visitors = readJSON(VISITORS_FILE, []);
+    const kept = visitors.filter(v => (v.lastSeen || v.firstSeen || 0) > limit);
+    if (kept.length !== visitors.length) {
+      writeJSON(VISITORS_FILE, kept);
+      console.log('[cleanup] удалено гостей: ' + (visitors.length - kept.length) +
+        ', осталось: ' + kept.length + ' (срок хранения: ' + RETENTION_DAYS + ' дн.)');
+    }
+  } catch (e) {
+    console.error('[cleanup] ошибка:', e.message);
+  }
+}
 
 function requireAdmin(req, res, next) {
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token || !sessions.has(token)) return res.status(401).json({ error: 'unauthorized' });
   next();
 }
-
-// Проверка пароля из заголовка x-admin-pass (для классической админки)
 function adminOk(req) {
   return (req.headers['x-admin-pass'] || '') === ADMIN_PASSWORD;
 }
 function num(v) { const n = Number(v); return (v === undefined || v === null || v === '' || isNaN(n)) ? null : n; }
 function sec(t) { return Math.round((t || 0) / 1000); }
 
-/* ---------- Усиленная проверка VPN по IP (база дата-центров и прокси) ---------- */
-// Гость не может отключить или обмануть эту проверку — она работает на сервере
-const vpnCache = new Map(); // ip -> { vpn, note, ts }
+/* ---------- Проверка VPN по IP ---------- */
+const vpnCache = new Map();
 
 function checkIpVpn(ip, callback) {
   if (!ip || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1|f[cd])/.test(ip)) {
@@ -68,11 +82,6 @@ function checkIpVpn(ip, callback) {
 }
 
 /* ---------- Опознавание «тот же человек» ---------- */
-// Порядок: 1) точный id (или любой из ранее виденных id этого человека)
-//          2) точный отпечаток железа (fp)
-//          3) мягкий отпечаток (soft) — устойчивые признаки железа,
-//             когда точный fp «поплыл» (анти-трекер, VPN-расширение)
-//          4) диапазон IP (VPN-пул) за сутки
 function findGuest(visitors, b) {
   let v = visitors.find(x => x.id === b.id || (x.ids && x.ids.indexOf(String(b.id)) !== -1));
   if (v) return { v, matchedBy: 'id' };
@@ -80,10 +89,6 @@ function findGuest(visitors, b) {
     v = visitors.find(x => x.fp && x.fp === b.fp);
     if (v) return { v, matchedBy: 'fp' };
   }
-  // Мягкий отпечаток: тот же экран, ядра, ОЗУ, GPU, ОС, браузер, пояс,
-  // языки и аудио-сигнатура. Меняется только при реальной смене железа
-  // или смене браузера/языка системы. Совпал при другом fp — вероятно,
-  // это тот же гость, а не два разных человека.
   if (b.soft) {
     v = visitors.find(x => x.soft && x.soft === b.soft);
     if (v) return { v, matchedBy: 'soft' };
@@ -97,10 +102,12 @@ function findGuest(visitors, b) {
 }
 
 module.exports = function attachAdmin(app) {
-  app.use(express.json());
+  cleanupOldGuests();
+  setInterval(cleanupOldGuests, 60 * 60 * 1000);
 
-  // Разрешаем запросы с любого домена (сайт на Netlify, сервер отдельно).
-  // Для безопасности можно заменить '*' на 'https://freshdeli-very.netlify.app'
+  // Лимит 20 МБ — чтобы прошла картинка фона и музыка в base64
+  app.use(express.json({ limit: '20mb' }));
+
   app.use('/api', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-pass');
@@ -109,16 +116,14 @@ module.exports = function attachAdmin(app) {
     next();
   });
 
-  /* ---------- ПУБЛИЧНЫЕ ЭНДПОИНТЫ (вызывает скрипт на сайте) ---------- */
+  /* ---------- ПУБЛИЧНЫЕ ЭНДПОИНТЫ ---------- */
 
-  // Пинг посетителя: скрипт notice-widget.js шлёт его каждые 30 секунд
   app.post('/api/track', (req, res) => {
     const b = req.body || {};
     if (!b.id) return res.status(400).json({ error: 'no id' });
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
 
-    // Реальный IP соединения (за прокси Render ставит его в x-forwarded-for)
     const clientIp = req.headers['x-forwarded-for']
       ? String(req.headers['x-forwarded-for']).split(',')[0].trim()
       : (req.socket && req.socket.remoteAddress) || '';
@@ -129,32 +134,28 @@ module.exports = function attachAdmin(app) {
     if (found) {
       v = found.v;
       matchedBy = found.matchedBy;
-      // Запоминаем все ID этого человека (localStorage мог смениться — инкогнито, чистка)
       v.ids = v.ids || [];
       if (v.ids.indexOf(String(b.id)) === -1) v.ids.push(String(b.id));
       if (matchedBy !== 'id') {
-        // Опознали не по id: подстраиваем основной id под текущий браузер гостя
         v.prevIds = v.prevIds || [];
         if (v.prevIds.indexOf(v.id) === -1) v.prevIds.push(v.id);
         v.id = String(b.id);
-        v.identVia = matchedBy; // как опознали: fp, soft (вероятно тот же) или ipRange
+        v.identVia = matchedBy;
       }
       if (now - (v.lastSeen || 0) > SESSION_GAP) {
-        v.visits = (v.visits || 1) + 1; // вернулся после долгого отсутствия — новый визит
+        v.visits = (v.visits || 1) + 1;
       }
     } else {
       v = { id: String(b.id), ids: [String(b.id)], visits: 1, firstSeen: now, pages: [] };
       visitors.push(v);
     }
 
-    // История IP-адресов гостя (последние 10)
     if (clientIp) {
       v.ips = v.ips || [];
       if (v.ips.indexOf(clientIp) === -1) {
         v.ips.push(clientIp);
         if (v.ips.length > 10) v.ips = v.ips.slice(-10);
       }
-      // Журнал подключений с временем: новая запись — когда IP сменился
       v.ipLog = v.ipLog || [];
       if (!v.ipLog.length || v.ipLog[v.ipLog.length - 1].ip !== clientIp) {
         v.ipLog.push({ t: now, ip: clientIp });
@@ -163,9 +164,6 @@ module.exports = function attachAdmin(app) {
     }
 
     const prevPath = v.curPath;
-    // Приём полей от виджета. NEW: langs, adblock, notifPerm, battery, charging,
-    // compass (компас телефона, Android), tilt (наклон/поведение телефона).
-    // NEW: soft — мягкий отпечаток для опознания при «плавающем» точном fp
     const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
       'battery','charging','curPath','fp','soft','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry',
       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt'];
@@ -177,12 +175,10 @@ module.exports = function attachAdmin(app) {
       if (v.pages.length > 50) v.pages = v.pages.slice(-50);
     }
 
-    // Финальное VPN-решение: серверная проверка + сигналы виджета
     checkIpVpn(clientIp, (vpnByIp, note, ipTz) => {
       let reason = b.vpnReason || '';
       let isVpn = vpnByIp || !!b.vpn;
       if (vpnByIp && !reason) reason = note;
-      // Серверная сверка часовых поясов: пояс устройства (от виджета) против пояса IP
       if (!isVpn && b.tzName && ipTz && b.tzName !== ipTz) {
         isVpn = true;
         reason = 'Часовой пояс устройства (' + b.tzName + ') не совпадает с поясом IP (' + ipTz + ')';
@@ -190,19 +186,18 @@ module.exports = function attachAdmin(app) {
       v.vpn = isVpn;
       v.vpnReason = isVpn ? reason : '';
       v.connectionIp = clientIp || v.connectionIp || '';
-      // Расхождение: IP гео-сервиса и IP соединения разные (раздельный VPN-туннель)
       if (b.ip && clientIp && b.ip !== clientIp) {
         v.ipMismatch = true;
         if (!isVpn) { v.vpn = true; v.vpnReason = 'IP виджета и IP соединения не совпадают'; }
       }
 
-      if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000); // не растём бесконечно
+      if (visitors.length > 5000) visitors.splice(0, visitors.length - 5000);
       writeJSON(VISITORS_FILE, visitors);
       res.json({ ok: true, ident: matchedBy, vpn: isVpn });
     });
   });
 
-  // Текущее уведомление и статус закрытия сайта
+  // Текущее уведомление + фон (цвет/картинка) + музыка — для сайта
   app.get('/api/notice', (req, res) => {
     const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
     const n = site.notice || {};
@@ -211,8 +206,44 @@ module.exports = function attachAdmin(app) {
       text: n.text || '',
       color: n.color || 'info',
       closeSite: !!site.closeSite,
-      publishedAt: n.publishedAt || 0
+      publishedAt: n.publishedAt || 0,
+      bgColor: n.bgColor || '',
+      bgImage: n.bgImage || '',
+      music: !!n.musicUrl,
+      musicUrl: n.musicUrl || '',
+      musicTitle: n.musicTitle || '',
+      volume: (n.musicVolume == null ? 35 : n.musicVolume)
     });
+  });
+
+  // Картинка фона (публичная): отдаём загруженный файл
+  app.get('/bg-image', (req, res) => {
+    const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    if (!n.bgImage) return res.status(404).end();
+    try {
+      const buf = fs.readFileSync(BG_FILE);
+      res.set('Content-Type', site.bgMime || 'image/jpeg');
+      res.set('Cache-Control', 'no-store');
+      res.send(buf);
+    } catch (e) {
+      res.status(404).end();
+    }
+  });
+
+  // Музыка (публичная): отдаём загруженный трек
+  app.get('/site-music', (req, res) => {
+    const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    if (!n.musicUrl) return res.status(404).end();
+    try {
+      const buf = fs.readFileSync(AUDIO_FILE);
+      res.set('Content-Type', site.audioMime || 'audio/mpeg');
+      res.set('Cache-Control', 'no-store');
+      res.send(buf);
+    } catch (e) {
+      res.status(404).end();
+    }
   });
 
   /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (токен) ---------- */
@@ -226,7 +257,6 @@ module.exports = function attachAdmin(app) {
     res.status(401).json({ error: 'Неверный пароль' });
   });
 
-  // Полный список гостей
   app.get('/api/admin/visitors', requireAdmin, (req, res) => {
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
@@ -241,7 +271,6 @@ module.exports = function attachAdmin(app) {
     }));
   });
 
-  // Краткая статистика
   app.get('/api/admin/stats', requireAdmin, (req, res) => {
     const visitors = readJSON(VISITORS_FILE, []);
     const now = Date.now();
@@ -260,7 +289,6 @@ module.exports = function attachAdmin(app) {
 
   /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (классика: x-admin-pass) ---------- */
 
-  // Данные для админки: stats + cities + guests
   app.get('/api/admin/data', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const visitors = readJSON(VISITORS_FILE, []);
@@ -275,8 +303,6 @@ module.exports = function attachAdmin(app) {
     const guests = visitors.map(v => ({
       vid: v.id,
       fp: String(v.fp || v.id || '').slice(0, 6),
-      // Полный точный и мягкий отпечатки + способ опознания:
-      // identVia = 'fp' (точно) / 'soft' (вероятно тот же гость) / 'ipRange' (VPN-пул)
       fpFull: v.fp || '',
       soft: v.soft || '',
       identVia: v.identVia || '',
@@ -306,8 +332,6 @@ module.exports = function attachAdmin(app) {
       firstSeen: sec(v.firstSeen),
       lastSeen: sec(v.lastSeen),
       pages: (v.pages || []).map(p => ({ p: p.path, t: sec(p.t) })),
-      // NEW: сеть, вкладка, сенсор, ориентация, видеокарта, языки,
-      // блокировщик, разрешения, батарея, компас и наклон
       net: v.net || '',
       tabActive: v.tabActive || '',
       touch: v.touch || '',
@@ -320,14 +344,11 @@ module.exports = function attachAdmin(app) {
       charging: !!v.charging,
       compass: v.compass || '',
       tilt: v.tilt || '',
-      // Оператор и тип сети (заполняется operator-enrich.js по IP)
       operator: '',
       netType: '',
       confidence: '',
-      // История подключений: время + IP (свежие в конце, админка развернёт)
       ipLog: (v.ipLog || []).slice(-30).map(r => ({ t: sec(r.t), ip: r.ip }))
     }));
-    // Собираем все IP из истории всех гостей и обогащаем их разом
     const histIps = [];
     guests.forEach(g => (g.ipLog || []).forEach(r => {
       if (r.ip && histIps.indexOf(r.ip) === -1) histIps.push(r.ip);
@@ -341,6 +362,7 @@ module.exports = function attachAdmin(app) {
           if (e) { r.operator = e.operator || ''; r.netType = e.netType || ''; r.confidence = e.confidence || ''; }
         }));
         res.json({
+          retentionDays: RETENTION_DAYS,
           stats: {
             total: guests.length,
             online: guests.filter(g => g.online).length,
@@ -352,54 +374,206 @@ module.exports = function attachAdmin(app) {
       });
   });
 
+  // Принудительная очистка всех гостей (кнопка в админке)
+  app.post('/api/admin/clear_all', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    try {
+      writeJSON(VISITORS_FILE, []);
+      console.log('[cleanup] ручная очистка: все гости удалены');
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ ok: false, err: e.message });
+    }
+  });
+
+  // Загрузка картинки фона (base64 из админки, макс 8 МБ)
+  app.post('/api/admin/upload_bg', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const d = String((req.body || {}).data || '');
+    const m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(d);
+    if (!m) return res.status(400).json({ error: 'Это не картинка' });
+    const mime = m[1];
+    if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) return res.status(400).json({ error: 'Только JPEG, PNG, WEBP или GIF' });
+    let buf;
+    try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return res.status(400).json({ error: 'Повреждённые данные' }); }
+    if (buf.length > 8 * 1024 * 1024) return res.status(400).json({ error: 'Слишком большая картинка (макс 8 МБ)' });
+    try {
+      fs.writeFileSync(BG_FILE, buf);
+      const site = readJSON(SITE_FILE, {});
+      site.notice = site.notice || {};
+      site.notice.bgImage = '/bg-image?t=' + Date.now();
+      site.bgMime = mime;
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true, bgImage: site.notice.bgImage });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Убрать картинку фона
+  app.post('/api/admin/upload_bg_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    try {
+      const site = readJSON(SITE_FILE, {});
+      site.notice = site.notice || {};
+      site.notice.bgImage = '';
+      if (fs.existsSync(BG_FILE)) { try { fs.unlinkSync(BG_FILE); } catch (e) {} }
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Загрузка музыки (base64 из админки, макс 12 МБ)
+  app.post('/api/admin/upload_music', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const body = req.body || {};
+    const d = String(body.data || '');
+    const m = /^data:(audio\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(d);
+    if (!m) return res.status(400).json({ error: 'Это не аудиофайл' });
+    const mime = m[1];
+    if (!/^audio\/(mpeg|mp3|ogg|wav|x-m4a|m4a|aac)$/.test(mime)) return res.status(400).json({ error: 'Только MP3, OGG, WAV или M4A' });
+    let buf;
+    try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return res.status(400).json({ error: 'Повреждённые данные' }); }
+    if (buf.length > 12 * 1024 * 1024) return res.status(400).json({ error: 'Файл слишком большой (макс 12 МБ)' });
+    try {
+      fs.writeFileSync(AUDIO_FILE, buf);
+      const site = readJSON(SITE_FILE, {});
+      site.notice = site.notice || {};
+      site.notice.musicUrl = '/site-music?t=' + Date.now();
+      site.notice.musicTitle = String(body.name || 'Музыка').slice(0, 60);
+      site.audioMime = mime;
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true, musicUrl: site.notice.musicUrl });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Убрать музыку
+  app.post('/api/admin/music_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    try {
+      const site = readJSON(SITE_FILE, {});
+      site.notice = site.notice || {};
+      site.notice.musicUrl = '';
+      site.notice.musicTitle = '';
+      if (fs.existsSync(AUDIO_FILE)) { try { fs.unlinkSync(AUDIO_FILE); } catch (e) {} }
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Громкость музыки (0–100)
+  app.post('/api/admin/music_set', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const v = Math.max(0, Math.min(100, Number((req.body || {}).volume) || 0));
+    const site = readJSON(SITE_FILE, {});
+    site.notice = site.notice || {};
+    site.notice.musicVolume = v;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true, volume: v });
+  });
+
   // Уведомление: чтение
   app.get('/api/admin/notify_get', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
-    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', full: !!site.closeSite, ts: sec(n.publishedAt) });
+    res.json({
+      active: !!n.active, text: n.text || '', color: n.color || 'info',
+      full: !!site.closeSite, ts: sec(n.publishedAt),
+      bgColor: n.bgColor || '', bgImage: n.bgImage || '',
+      musicUrl: n.musicUrl || '', musicTitle: n.musicTitle || '',
+      volume: (n.musicVolume == null ? 35 : n.musicVolume)
+    });
   });
 
-  // Уведомление: публикация
+  // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки)
   app.post('/api/admin/notify_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
     const site = readJSON(SITE_FILE, {});
-    site.notice = { active: true, text: String(b.text || ''), color: b.color || 'info', closeSite: !!b.full, publishedAt: Date.now() };
+    const prev = site.notice || {};
+    site.notice = {
+      active: true,
+      text: String(b.text || ''),
+      color: b.color || 'info',
+      closeSite: !!b.full,
+      publishedAt: Date.now(),
+      bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
+      bgImage: (b.bgImage !== undefined) ? String(b.bgImage || '') : (prev.bgImage || ''),
+      musicVolume: (b.volume !== undefined)
+        ? Math.max(0, Math.min(100, Number(b.volume) || 0))
+        : (prev.musicVolume == null ? 35 : prev.musicVolume),
+      musicUrl: prev.musicUrl || '',
+      musicTitle: prev.musicTitle || ''
+    };
     site.closeSite = !!b.full;
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
   });
 
-  // Уведомление: снятие
+  // Уведомление: снятие (настройки фона и музыки сохраняем на будущее)
   app.post('/api/admin/notify_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const site = readJSON(SITE_FILE, {});
-    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
+    const prev = site.notice || {};
+    site.notice = {
+      active: false, text: '', color: 'info', closeSite: false, publishedAt: 0,
+      bgColor: prev.bgColor || '', bgImage: prev.bgImage || '',
+      musicVolume: (prev.musicVolume == null ? 35 : prev.musicVolume),
+      musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
+    };
     site.closeSite = false;
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
   });
 
-  // Уведомление через токен (новая админка), на всякий случай оставлено
+  // Уведомление через токен (совместимость)
   app.get('/api/admin/notice', requireAdmin, (req, res) => {
-    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
+    const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
-    res.json({ active: !!n.active, text: n.text || '', color: n.color || 'info', closeSite: !!site.closeSite, publishedAt: n.publishedAt || 0 });
+    res.json({
+      active: !!n.active, text: n.text || '', color: n.color || 'info',
+      closeSite: !!site.closeSite, publishedAt: n.publishedAt || 0,
+      bgColor: n.bgColor || '', bgImage: n.bgImage || '',
+      musicUrl: n.musicUrl || '', musicTitle: n.musicTitle || '',
+      volume: (n.musicVolume == null ? 35 : n.musicVolume)
+    });
   });
 
   app.post('/api/admin/notice', requireAdmin, (req, res) => {
-    const { text = '', color = 'info', closeSite = false } = req.body || {};
+    const b = req.body || {};
     const site = readJSON(SITE_FILE, {});
-    site.notice = { active: true, text: String(text), color, closeSite: !!closeSite, publishedAt: Date.now() };
-    site.closeSite = !!closeSite;
+    const prev = site.notice || {};
+    site.notice = {
+      active: true, text: String(b.text || ''), color: b.color || 'info',
+      closeSite: !!b.closeSite, publishedAt: Date.now(),
+      bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
+      bgImage: (b.bgImage !== undefined) ? String(b.bgImage || '') : (prev.bgImage || ''),
+      musicVolume: (b.volume !== undefined)
+        ? Math.max(0, Math.min(100, Number(b.volume) || 0))
+        : (prev.musicVolume == null ? 35 : prev.musicVolume),
+      musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
+    };
+    site.closeSite = !!b.closeSite;
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
   });
 
   app.delete('/api/admin/notice', requireAdmin, (req, res) => {
-    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
-    site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
+    const site = readJSON(SITE_FILE, {});
+    const prev = site.notice || {};
+    site.notice = {
+      active: false, text: '', color: 'info', closeSite: false, publishedAt: 0,
+      bgColor: prev.bgColor || '', bgImage: prev.bgImage || '',
+      musicVolume: (prev.musicVolume == null ? 35 : prev.musicVolume),
+      musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
+    };
     site.closeSite = false;
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
