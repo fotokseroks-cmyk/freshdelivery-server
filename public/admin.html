@@ -349,6 +349,24 @@ function renderPanel(){
        h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
         h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
     h+=guestRow(21,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
+    /* — 22. Оператор связи — */
+    var OP22=[[/mts|мтс/i,'МТС'],[/megafon|мегафон/i,'МегаФон'],[/beeline|билайн|vimpelcom/i,'Билайн'],[/tele2|теле2/i,'Теле2'],[/yota|skartel|скартел/i,'Yota'],[/rostelecom|ростелеком/i,'Ростелеком'],[/motiv|мотив/i,'Мотив'],[/tinkoff|тинькофф/i,'Тинькофф Мобайл'],[/sbermob|сбер/i,'СберМобайл']];
+    var opStr22=(g.operator||'')+' '+(g.isp||'')+' '+(g.net||'');
+    var op22=null;
+    for(var i22=0;i22<OP22.length;i22++){if(OP22[i22][0].test(opStr22)){op22=OP22[i22][1];break;}}
+    var lbl22={mobile:'мобильный интернет',fixed:'домашний интернет','mobile-tethering':'раздача с телефона'};
+    var opHtml22;
+    if(g.vpn){
+      opHtml22='<span class="badge warn">VPN — оператор скрыт</span>'+(op22?'<br><b>'+esc(op22)+'</b>':'');
+    }else if(op22){
+      var t22=lbl22[g.netType||'']||'';
+      opHtml22='<b>'+esc(op22)+'</b>'+(t22?' <span class="badge '+(g.netType==='mobile'?'ok':'off')+'">'+t22+'</span>':'')+(g.isp&&g.isp!==op22?'<br><span class="note">провайдер: '+esc(g.isp)+'</span>':'');
+    }else if(g.isp){
+      opHtml22=esc(g.isp)+' <span class="note">провайдер по IP</span>';
+    }else{
+      opHtml22='— <span class="note">оператор не определён</span>';
+    }
+    h+=guestRow(22,'📶 Оператор связи',opHtml22);
     h+='</div>';
   });
   rp.innerHTML=h;
