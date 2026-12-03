@@ -41,6 +41,10 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .city-item .cnt{min-width:30px;height:22px;border-radius:11px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 8px}
 /* ---------- КАРТА ---------- */
 #map{height:100%}
+.pulse-wrap{position:relative;width:36px;height:36px}
+.pulse-ring{position:absolute;left:3px;top:3px;width:30px;height:30px;border-radius:50%;background:rgba(225,29,72,.45);animation:pulse22 1.8s ease-out infinite}
+.pulse-dot{position:absolute;left:11px;top:11px;width:14px;height:14px;border-radius:50%;background:#e11d48;border:2px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.35)}
+@keyframes pulse22{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.6);opacity:0}}
 /* ---------- ПРАВАЯ ПАНЕЛЬ ---------- */
 .rpanel{background:#f8fafc;border-left:1px solid #e2e8f0;overflow-y:auto;padding:14px}
 .rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -282,6 +286,17 @@ function renderCities(){
 }
 
 /* ---------- КАРТА ---------- */
+function pulseIcon(g){
+  return L.divIcon({
+    className:'',
+    iconSize:[36,36],
+    iconAnchor:[18,18],
+    html:'<div class="pulse-wrap">'
+      +'<div class="pulse-ring" style="'+(g.online?'':'animation-duration:3.2s;opacity:.4')+'"></div>'
+      +'<div class="pulse-dot"></div>'
+      +'</div>'
+  });
+}
 function drawMap(){
   if(!map){
     map=L.map('map').setView([55.7,37.6],9);
@@ -295,7 +310,7 @@ function drawMap(){
   list.forEach(function(g){
     if(g.lat==null||g.lon==null)return;
     shown++;
-    L.circleMarker([g.lat,g.lon],{radius:8,color:'#e11d48',fillColor:'#e11d48',fillOpacity:.85,weight:2})
+    L.marker([g.lat,g.lon],{icon:pulseIcon(g)})
       .bindPopup('<b>'+esc(g.model)+'</b><br>'+esc(g.city)+(g.country?', '+esc(g.country):'')+'<br>'+(g.online?'<span style="color:#15803d">● В сети</span>':'Не в сети')+' · визитов: '+g.visits)
       .on('click',function(){selVid=g.vid;renderPanel();})
       .addTo(markers);
