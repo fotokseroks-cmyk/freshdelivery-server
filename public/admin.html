@@ -336,7 +336,7 @@ function renderPanel(){
     var selCls=(selVid===g.vid)?'box-shadow:0 0 0 2px #2563eb;':'';
     h+='<div class="gcard" data-vid="'+esc(g.vid)+'" style="cursor:pointer;'+selCls+'">';
     h+='<h3>'+esc(g.model)+' · '+esc(g.os)+' · '+esc(g.browser)+'</h3>';
-    var dv=parseDevice(g.model);
+    var dv=parseDevice((g.os?g.os+' ':'')+(g.model||''));
     h+=guestRow(1,'Статус в сети', g.online?'<span class="doton"></span>В сети':'<span class="badge off">Не в сети · '+ago(g.lastSeen)+'</span>');
     /* 2. Операционная система: Windows 10 · версия 2004 · 64-бит · x86-64 */
     h+=guestRow(2,'🪟 Операционная система',
