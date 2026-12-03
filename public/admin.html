@@ -81,37 +81,37 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .ipcard22 .iprow22 .ipv22{overflow:hidden;text-overflow:ellipsis}
 .ipk22{color:#64748b;flex-shrink:0}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
-.notify-wrap{padding:24px;max-width:640px;overflow-y:auto;height:calc(100vh - 52px)}
+.notify-wrap{padding:24px;max-width:680px;overflow-y:auto;height:calc(100vh - 52px)}
 .notify-wrap h2{font-size:18px;margin-bottom:14px}
 #ntext{width:100%;height:110px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;resize:vertical;outline:none;font-family:inherit}
 #ntext:focus{border-color:#3b82f6}
+.tpl-block{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px}
+.tpl-title{font-size:13px;color:#64748b;margin-bottom:8px}
+.tpl-row{display:flex;flex-wrap:wrap;gap:8px}
+.tpl-btn{padding:8px 12px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#334155}
+.tpl-btn:hover{border-color:#3b82f6;color:#2563eb}
 .n-opt{margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
 .n-colors{display:flex;gap:8px}
 .cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
 .cbtn.sel{border-color:#1e293b}
+.custom-color{display:flex;align-items:center;gap:6px}
+.custom-color input[type=color]{width:34px;height:34px;border:1.5px solid #dbe4f0;border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+.n-media{margin-top:16px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media(max-width:700px){.n-media{grid-template-columns:1fr}}
+.n-media-block{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
+.n-media-title{font-weight:700;font-size:14px;margin-bottom:10px;color:#0f172a}
+.n-media-block .btn{padding:9px 14px;font-size:13px;margin-right:8px;margin-top:4px}
+.n-musinfo{font-size:13px;color:#334155;margin-top:10px}
+.n-vol{margin-top:10px;font-size:13px;display:flex;align-items:center;gap:8px}
+.n-vol input[type=range]{flex:1;max-width:220px}
+.note-sm{font-size:12px;color:#64748b;margin-top:8px;line-height:1.5}
+.bg-prev{margin-top:10px}
+.bg-prev img{max-width:100%;max-height:120px;border-radius:10px;border:1px solid #e2e8f0}
 .n-actions{margin-top:16px;display:flex;gap:10px}
 .btn{padding:11px 22px;border:0;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer}
 .btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
 .btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
 .n-status{margin-top:12px;font-size:13px;color:#64748b}
-/* ---------- НОВОЕ: ШАБЛОНЫ, ФОН, МУЗЫКА ---------- */
-.tpl-grid-title{margin-top:18px;font-size:13px;font-weight:700;color:#334155}
-.tpl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-.tpl{padding:10px 12px;border:1.5px solid #dbe4f0;background:#fff;border-radius:10px;font-size:13px;cursor:pointer;text-align:left;color:#334155}
-.tpl:hover{border-color:#3b82f6;background:#f0f6ff}
-.n-custom{display:flex;align-items:center;gap:8px}
-.n-custom input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;cursor:pointer;border-radius:8px}
-.sec-block{background:#fff;border:1.5px solid #dbe4f0;border-radius:14px;padding:14px 16px;margin-top:16px}
-.sec-block h3{font-size:14px;color:#1d4ed8;margin-bottom:8px}
-.upl-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.btn-mini{padding:8px 14px;border:1.5px solid #dbe4f0;background:#fff;border-radius:10px;font-size:13px;cursor:pointer;color:#334155;font-weight:600}
-.btn-mini:hover{border-color:#3b82f6;color:#1d4ed8}
-.bg-prev{width:120px;height:64px;border-radius:10px;object-fit:cover;border:1.5px solid #dbe4f0;background:#e2e8f0}
-.vol-row{display:flex;align-items:center;gap:10px;margin-top:10px}
-.vol-row input[type=range]{flex:1;max-width:260px}
-.upl-note{color:#64748b;font-size:12.5px;margin-top:6px;line-height:1.5}
-.upl-status{font-size:13px;color:#64748b;margin-top:6px;min-height:16px}
-input[type=file]{display:none}
 </style>
 </head>
 <body>
@@ -149,11 +149,11 @@ input[type=file]{display:none}
 </main>
 <div class="notify-wrap" id="notifyTab" style="display:none">
   <h2>Уведомление на сайте</h2>
+  <div class="tpl-block">
+    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
+    <div class="tpl-row" id="tplRow"></div>
+  </div>
   <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
-
-  <div class="tpl-grid-title">Шаблоны — нажмите, и текст подставится в поле</div>
-  <div class="tpl-grid" id="tplGrid"></div>
-
   <div class="n-opt">
     <b>Цвет:</b>
     <div class="n-colors">
@@ -161,44 +161,27 @@ input[type=file]{display:none}
       <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
       <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
     </div>
-    <span class="n-custom"><b>Свой цвет:</b><input type="color" id="ncolor" value="#0f172a" title="Любой цвет фона"></span>
+    <label class="custom-color">Свой цвет: <input type="color" id="nbgColor" value="#0f172a"></label>
     <label><input type="checkbox" id="nfull"> Полностью закрыть сайт (тёмный экран без закрытия)</label>
   </div>
-
-  <div class="sec-block">
-    <h3>🖼 Фон тёмного экрана</h3>
-    <div class="upl-row">
-      <button class="btn-mini" id="bgBtn">Загрузить картинку фона</button>
-      <input type="file" id="bgFile" accept="image/jpeg,image/png,image/webp,image/gif">
-      <button class="btn-mini" id="bgRemoveBtn" style="display:none">Убрать картинку</button>
+  <div class="n-media">
+    <div class="n-media-block">
+      <div class="n-media-title">🖼 Фон тёмного экрана</div>
+      <input type="file" id="bgFile" accept="image/*" style="display:none">
+      <button class="btn btn-stop" id="bgBtn">Загрузить картинку фона</button>
+      <button class="btn btn-stop" id="bgClear">Убрать картинку</button>
+      <div class="bg-prev" id="bgPrev" style="display:none"><img id="bgImg" alt=""></div>
     </div>
-    <div class="upl-row" id="bgPrevRow" style="display:none">
-      <img id="bgPrev" class="bg-prev" alt="Фон">
-      <span class="upl-note">Картинка закроет весь экран, текст будет поверх с лёгким затемнением</span>
+    <div class="n-media-block">
+      <div class="n-media-title">🎵 Фоновая музыка</div>
+      <input type="file" id="musFile" accept="audio/*" style="display:none">
+      <button class="btn btn-stop" id="musBtn">Загрузить музыку (MP3)</button>
+      <button class="btn btn-stop" id="musClear">Убрать музыку</button>
+      <div class="n-musinfo" id="musInfo">Музыка не загружена</div>
+      <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
+      <div class="note-sm">Браузеры не дают играть звук до первого касания сайта: музыка включится, когда гость впервые тапнет или кликнет по странице. Кнопок на сайте не будет — звук просто появится в фоне.</div>
     </div>
-    <div class="upl-status" id="bgStatus"></div>
   </div>
-
-  <div class="sec-block">
-    <h3>🎵 Фоновая музыка</h3>
-    <div class="upl-row">
-      <button class="btn-mini" id="musBtn">Загрузить музыку (MP3)</button>
-      <input type="file" id="musFile" accept="audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/x-m4a,audio/m4a,audio/aac">
-      <button class="btn-mini" id="musRemoveBtn" style="display:none">Убрать музыку</button>
-    </div>
-    <div class="upl-row" id="musPrevRow" style="display:none">
-      <audio id="musPlayer" controls style="max-width:280px;height:36px"></audio>
-      <span class="upl-note" id="musTitle"></span>
-    </div>
-    <div class="vol-row">
-      <b style="font-size:13.5px">Громкость:</b>
-      <input type="range" id="musVol" min="0" max="100" value="35">
-      <b id="musVolVal" style="font-size:13.5px;min-width:44px">35%</b>
-    </div>
-    <div class="upl-note">Браузеры не дают играть звук до первого касания сайта: музыка включится, когда гость впервые тапнет или кликнет по странице. Кнопок на сайте не будет — звук просто появится в фоне.</div>
-    <div class="upl-status" id="musStatus"></div>
-  </div>
-
   <div class="n-actions">
     <button class="btn btn-go" id="nSet">Опубликовать</button>
     <button class="btn btn-stop" id="nClear">Снять уведомление</button>
@@ -209,7 +192,6 @@ input[type=file]{display:none}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-
 'use strict';
 var API = location.origin + '/api/admin/';
 var pass = '';
@@ -412,17 +394,14 @@ function renderPanel(){
     h+='<h3>'+esc(g.model)+' · '+esc(g.os)+' · '+esc(g.browser)+'</h3>';
     var dv=parseDevice((g.os?g.os+' ':'')+(g.model||''));
     h+=guestRow(1,'Статус в сети', g.online?'<span class="doton"></span>В сети':'<span class="badge off">Не в сети · '+ago(g.lastSeen)+'</span>');
-    /* 2. Операционная система: Windows 10 · версия 2004 · 64-бит · x86-64 */
     h+=guestRow(2,'🪟 Операционная система',
       dv.os&&dv.os!=='—'
         ?('<b>'+esc(dv.os)+'</b>'+(dv.ver?' · версия '+esc(dv.ver):'')+(dv.bits?' · '+esc(dv.bits):'')+(dv.arch?' ('+esc(dv.arch)+')':''))
         :('— <span class="note">система не определена</span>'));
-    /* 3. Компьютер: ядра и ОЗУ */
     h+=guestRow(3,'🖥 Компьютер',
       (dv.cores||dv.ram)
         ?('<b>'+(dv.cores?esc(dv.cores)+' ядер':'')+(dv.cores&&dv.ram?' · ':'')+(dv.ram?esc(dv.ram)+' ГБ ОЗУ':'')+'</b>')
         :'— <span class="note">для телефона не считается</span>');
-    /* 4. Браузер */
     h+=guestRow(4,'🌐 Браузер', g.browser?('<b>'+esc(g.browser)+'</b>'):'—');
     h+=guestRow(5,'💻 Экран и язык', (g.screen?'экран '+esc(g.screen):'—')+(g.lang?' · язык '+esc(g.lang):''));
     var bat=(g.battery!=null&&g.battery!=='')?Number(g.battery):null;
@@ -526,47 +505,126 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
 
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 var curColor='info';
+var curBgColor=''; /* пусто = используется цвет из кнопок выше */
 Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
   el.onclick=function(){
     Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
     el.classList.add('sel');
     curColor=el.getAttribute('data-c');
+    curBgColor='';
   };
 });
+document.getElementById('nbgColor').oninput=function(){
+  curBgColor=this.value;
+  Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
+};
+
+/* — Шаблоны — */
+var TPL=[
+  'Сайт временно не работает',
+  'Ведутся технические работы',
+  'Мы скоро вернёмся',
+  'Идёт обновление сайта',
+  'Приём заказов временно приостановлен',
+  'Сайт на профилактике',
+  'Технический перерыв — скоро откроемся',
+  'Извините, возникли неполадки. Мы уже чиним!'
+];
+(function(){
+  var row=document.getElementById('tplRow');
+  TPL.forEach(function(t,i){
+    var b=document.createElement('button');
+    b.className='tpl-btn';
+    b.textContent=(i+1)+'. '+t;
+    b.onclick=function(){document.getElementById('ntext').value=t;};
+    row.appendChild(b);
+  });
+})();
+
+/* — Фон: картинка — */
+function showBgPrev(src){
+  var p=document.getElementById('bgPrev');
+  if(src){document.getElementById('bgImg').src=src;p.style.display='block';}
+  else{p.style.display='none';document.getElementById('bgImg').src='';}
+}
+document.getElementById('bgBtn').onclick=function(){document.getElementById('bgFile').click();};
+document.getElementById('bgFile').onchange=function(){
+  var f=this.files[0];
+  if(!f)return;
+  var st=document.getElementById('nStatus');
+  st.textContent='Загружаем картинку…';
+  var r=new FileReader();
+  r.onload=function(){
+    api('upload_bg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:r.result})},function(j){
+      if(j.ok){st.textContent='Картинка фона загружена.';showBgPrev(r.result);}
+      else st.textContent='Ошибка картинки: '+(j.error||'?');
+    });
+  };
+  r.readAsDataURL(f);
+  this.value='';
+};
+document.getElementById('bgClear').onclick=function(){
+  api('upload_bg_clear',{method:'POST'},function(j){
+    if(j.ok){showBgPrev(null);document.getElementById('nStatus').textContent='Картинка фона убрана.';}
+  });
+};
+
+/* — Музыка — */
+document.getElementById('musBtn').onclick=function(){document.getElementById('musFile').click();};
+document.getElementById('musFile').onchange=function(){
+  var f=this.files[0];
+  if(!f)return;
+  var st=document.getElementById('nStatus');
+  st.textContent='Загружаем музыку…';
+  var r=new FileReader();
+  r.onload=function(){
+    api('upload_music',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:r.result,name:f.name})},function(j){
+      if(j.ok){
+        st.textContent='Музыка загружена.';
+        document.getElementById('musInfo').textContent='Сейчас играет: '+f.name;
+      }
+      else st.textContent='Ошибка музыки: '+(j.error||'?');
+    });
+  };
+  r.readAsDataURL(f);
+  this.value='';
+};
+document.getElementById('musClear').onclick=function(){
+  api('music_clear',{method:'POST'},function(j){
+    if(j.ok){
+      document.getElementById('musInfo').textContent='Музыка не загружена';
+      document.getElementById('nStatus').textContent='Музыка убрана.';
+    }
+  });
+};
+var volTimer=null;
+function setVolLabel(v){document.getElementById('nvolVal').textContent=v+'%';}
+document.getElementById('nvol').oninput=function(){setVolLabel(this.value);};
+document.getElementById('nvol').onchange=function(){
+  var v=Number(this.value)||0;
+  api('music_set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({volume:v})},function(j){
+    if(j.ok)document.getElementById('nStatus').textContent='Громкость сохранена: '+v+'%.';
+  });
+};
+
 function loadNotify(){
   api('notify_get',{},function(n){
     document.getElementById('ntext').value=n.text||'';
     document.getElementById('nfull').checked=!!n.full;
-    curBgColor=n.bgColor||'';
-    document.getElementById('ncolor').value=n.bgColor||'#0f172a';
     if(n.color){
       curColor=n.color;
       Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){
         c.classList.toggle('sel',c.getAttribute('data-c')===n.color);
       });
     }
-    if(n.bgImage){
-      document.getElementById('bgPrev').src=n.bgImage;
-      document.getElementById('bgPrevRow').style.display='flex';
-      document.getElementById('bgRemoveBtn').style.display='inline-block';
-      document.getElementById('bgStatus').textContent='Картинка загружена.';
-    }else{
-      document.getElementById('bgPrevRow').style.display='none';
-      document.getElementById('bgRemoveBtn').style.display='none';
-    }
-    if(n.musicUrl){
-      document.getElementById('musPlayer').src=n.musicUrl;
-      document.getElementById('musTitle').textContent=n.musicTitle||'Музыка';
-      document.getElementById('musPrevRow').style.display='flex';
-      document.getElementById('musRemoveBtn').style.display='inline-block';
-    }else{
-      document.getElementById('musPlayer').removeAttribute('src');
-      document.getElementById('musPrevRow').style.display='none';
-      document.getElementById('musRemoveBtn').style.display='none';
-    }
-    var vol=(n.volume==null?35:n.volume);
-    document.getElementById('musVol').value=vol;
-    document.getElementById('musVolVal').textContent=vol+'%';
+    curBgColor=n.bgColor||'';
+    if(curBgColor)document.getElementById('nbgColor').value=curBgColor;
+    if(n.bgImage)showBgPrev(location.origin+n.bgImage);
+    if(n.musicTitle)document.getElementById('musInfo').textContent='Сейчас играет: '+n.musicTitle;
+    else document.getElementById('musInfo').textContent='Музыка не загружена';
+    var vol=(typeof n.volume==='number')?n.volume:35;
+    document.getElementById('nvol').value=vol;
+    setVolLabel(vol);
     document.getElementById('nStatus').textContent=n.text?('Опубликовано: '+tsStr(n.ts)):'Уведомление сейчас не активно.';
   });
 }
@@ -574,105 +632,16 @@ document.getElementById('nSet').onclick=function(){
   var text=document.getElementById('ntext').value.trim();
   var st=document.getElementById('nStatus');
   if(!text){st.textContent='Введите текст уведомления.';return;}
+  st.textContent='Публикуем…';
   api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:text,color:curColor,bgColor:curBgColor,full:document.getElementById('nfull').checked})},
-    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.err||'?');});
+    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0})},
+    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
 };
 document.getElementById('nClear').onclick=function(){
   api('notify_clear',{method:'POST'},function(){
     document.getElementById('ntext').value='';
     document.getElementById('nStatus').textContent='Уведомление снято.';
   });
-};
-
-/* ---------- ШАБЛОНЫ ---------- */
-var TPL=[
- 'Сайт временно не работает',
- 'Ведутся технические работы',
- 'Мы скоро вернёмся',
- 'Идёт обновление сайта',
- 'Приём заказов временно приостановлен',
- 'Сайт на профилактике',
- 'Технический перерыв — скоро откроемся',
- 'Извините, возникли неполадки. Мы уже чиним!'
-];
-(function(){
-  var g=document.getElementById('tplGrid'),h='';
-  TPL.forEach(function(t,i){h+='<button class="tpl" data-t="'+i+'">'+(i+1)+'. '+esc(t)+'</button>';});
-  g.innerHTML=h;
-  Array.prototype.forEach.call(g.querySelectorAll('.tpl'),function(el){
-    el.onclick=function(){document.getElementById('ntext').value=TPL[Number(el.getAttribute('data-t'))];};
-  });
-})();
-
-/* ---------- СВОЙ ЦВЕТ ФОНА ---------- */
-var curBgColor='';
-document.getElementById('ncolor').oninput=function(){curBgColor=this.value;};
-
-/* ---------- ФОН: ЗАГРУЗКА КАРТИНКИ ---------- */
-document.getElementById('bgBtn').onclick=function(){document.getElementById('bgFile').click();};
-document.getElementById('bgFile').onchange=function(){
-  var f=this.files[0];this.value='';
-  var st=document.getElementById('bgStatus');
-  if(!f)return;
-  if(f.size>8*1024*1024){st.textContent='Слишком большая картинка — максимум 8 МБ. Сожмите её и попробуйте снова.';return;}
-  st.textContent='Загружаем…';
-  var rd=new FileReader();
-  rd.onload=function(){
-    api('upload_bg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:rd.result})},function(j){
-      if(j.ok){
-        document.getElementById('bgPrev').src=j.bgImage;
-        document.getElementById('bgPrevRow').style.display='flex';
-        document.getElementById('bgRemoveBtn').style.display='inline-block';
-        st.textContent='Картинка загружена. Опубликуйте уведомление, чтобы она вышла на сайте.';
-      }else{st.textContent='Ошибка: '+(j.error||'?');}
-    });
-  };
-  rd.readAsDataURL(f);
-};
-document.getElementById('bgRemoveBtn').onclick=function(){
-  api('upload_bg_clear',{method:'POST'},function(){
-    document.getElementById('bgPrevRow').style.display='none';
-    document.getElementById('bgRemoveBtn').style.display='none';
-    document.getElementById('bgStatus').textContent='Картинка убрана — снова будет цвет.';
-  });
-};
-
-/* ---------- МУЗЫКА: ЗАГРУЗКА И ГРОМКОСТЬ ---------- */
-document.getElementById('musBtn').onclick=function(){document.getElementById('musFile').click();};
-document.getElementById('musFile').onchange=function(){
-  var f=this.files[0];this.value='';
-  var st=document.getElementById('musStatus');
-  if(!f)return;
-  if(!/^audio\//.test(f.type||'')){st.textContent='Это не аудиофайл — выберите MP3.';return;}
-  if(f.size>12*1024*1024){st.textContent='Файл больше 12 МБ — выберите короче или сожмите в MP3.';return;}
-  st.textContent='Загружаем…';
-  var rd=new FileReader();
-  rd.onload=function(){
-    api('upload_music',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:rd.result,name:f.name})},function(j){
-      if(j.ok){
-        document.getElementById('musPlayer').src=j.musicUrl;
-        document.getElementById('musTitle').textContent=f.name;
-        document.getElementById('musPrevRow').style.display='flex';
-        document.getElementById('musRemoveBtn').style.display='inline-block';
-        st.textContent='Музыка загружена! На сайте включится после первого касания страницы.';
-      }else{st.textContent='Ошибка: '+(j.error||'?');}
-    });
-  };
-  rd.readAsDataURL(f);
-};
-document.getElementById('musRemoveBtn').onclick=function(){
-  api('music_clear',{method:'POST'},function(){
-    document.getElementById('musPlayer').removeAttribute('src');
-    document.getElementById('musPrevRow').style.display='none';
-    document.getElementById('musRemoveBtn').style.display='none';
-    document.getElementById('musStatus').textContent='Музыка убрана с сайта.';
-  });
-};
-document.getElementById('musVol').oninput=function(){
-  var v=Number(this.value);
-  document.getElementById('musVolVal').textContent=v+'%';
-  api('music_set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({volume:v})},function(){});
 };
 
 /* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
