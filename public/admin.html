@@ -72,6 +72,9 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .pages li{font-size:12.5px;padding:3px 0;border-bottom:1px dashed #dbe4f0;list-style:none;word-break:break-all;display:flex;justify-content:space-between;gap:8px}
 .pages li span:last-child{color:#64748b;white-space:nowrap}
 .empty{color:#64748b;padding:20px 6px;font-size:13.5px}
+.iptab22{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;background:#fff;border-radius:8px;overflow:hidden}
+.iptab22 th{background:#dbe7fb;color:#1d4ed8;font-weight:700;padding:5px 6px;text-align:left}
+.iptab22 td{padding:5px 6px;border-top:1px solid #e2e8f0;color:#1e293b}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 .notify-wrap{padding:24px;max-width:640px;overflow-y:auto;height:calc(100vh - 52px)}
 .notify-wrap h2{font-size:18px;margin-bottom:14px}
@@ -349,7 +352,7 @@ function renderPanel(){
        h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
         h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
     h+=guestRow(21,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
-    /* — 22. Оператор связи — */
+        /* — 22. Оператор связи + история подключений — */
     var OP22=[[/mts|мтс/i,'МТС'],[/megafon|мегафон/i,'МегаФон'],[/beeline|билайн|vimpelcom/i,'Билайн'],[/tele2|теле2/i,'Теле2'],[/yota|skartel|скартел/i,'Yota'],[/rostelecom|ростелеком/i,'Ростелеком'],[/motiv|мотив/i,'Мотив'],[/tinkoff|тинькофф/i,'Тинькофф Мобайл'],[/sbermob|сбер/i,'СберМобайл']];
     var opStr22=(g.operator||'')+' '+(g.isp||'')+' '+(g.net||'');
     var op22=null;
@@ -366,7 +369,21 @@ function renderPanel(){
     }else{
       opHtml22='— <span class="note">оператор не определён</span>';
     }
-    h+=guestRow(22,'📶 Оператор связи',opHtml22);
+    /* История подключений: Время / IP / Оператор / Тип сети / Уверенность / Итог */
+    var logHtml22='';
+    if(g.ipLog&&g.ipLog.length){
+      logHtml22='<table class="iptab22"><tr><th>Время</th><th>IP</th><th>Оператор</th><th>Тип сети</th><th>Уверенность</th><th>Итог</th></tr>';
+      g.ipLog.slice().reverse().forEach(function(r){
+        var t22b=lbl22[r.netType]||'';
+        var itog22=(r.netType==='vpn')?'VPN/прокси':(t22b||'—');
+        var conf22=(r.confidence==='high')?'высокая':(r.confidence?'средняя':'—');
+        logHtml22+='<tr><td>'+esc(timeOnly(r.t))+'</td><td>'+esc(r.ip||'—')+'</td><td>'+esc(r.operator||'—')+'</td><td>'+(t22b?esc(t22b):'—')+'</td><td>'+conf22+'</td><td>'+esc(itog22)+'</td></tr>';
+      });
+      logHtml22+='</table>';
+    }else{
+      logHtml22='<div class="note">история подключений появится после первого пинга гостя</div>';
+    }
+    h+=guestRow(22,'📶 Оператор связи',opHtml22+logHtml22);
     h+='</div>';
   });
   rp.innerHTML=h;
@@ -394,6 +411,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
   };
 });
 
+.iptab22{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;background:#fff;border-radius:8px;overflow:hidden}
+.iptab22 th{background:#dbe7fb;color:#1d4ed8;font-weight:700;padding:5px 6px;text-align:left}
+.iptab22 td{padding:5px 6px;border-top:1px solid #e2e8f0;color:#1e293b}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 var curColor='info';
 Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
