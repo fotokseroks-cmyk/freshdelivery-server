@@ -4,56 +4,132 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>FreshDelivery — Свежая доставка</title>
-
 <script>
-/* FreshDelivery: мгновенный щит уведомления + фоновая музыка */
+/* FreshDelivery: щит уведомлений + фоновая музыка из админки.
+   Загруженная в админке музыка приглушает встроенный плеер сайта (bgmusic). */
 (function(){
   var KEY='fd_notice_v1';
   var COLORS={info:'#2563eb',warn:'#d97706',danger:'#dc2626'};
   var shield=null;
+  var myAudio=null;
+  var curMusicUrl='';
+  var needSuppress=false;
+
+  /* --- встроенный плеер сайта --- */
+  function ensureSuppress(){
+    var a=document.getElementById('bgmusic');
+    if(a){
+      if(!a.__fdPatched){
+        a.__fdPatched=true;
+        a.__fdRealPlay=a.play.bind(a);
+        a.play=function(){ return Promise.resolve(); }; /* play() больше ничего не делает */
+        try{a.pause();a.volume=0;}catch(e){}
+      }
+      try{a.pause();}catch(e){}
+    }
+    var btn=document.getElementById('musicBtn');
+    if(btn) btn.style.display='none';
+    var wrap=document.getElementById('musicWrap');
+    if(wrap) wrap.style.display='none';
+  }
+  function restoreBuiltin(){
+    var a=document.getElementById('bgmusic');
+    if(a&&a.__fdPatched){
+      a.play=a.__fdRealPlay;
+      a.__fdPatched=false;
+      try{a.volume=0.7;}catch(e){}
+    }
+    var btn=document.getElementById('musicBtn');
+    if(btn) btn.style.display='';
+    var wrap=document.getElementById('musicWrap');
+    if(wrap) wrap.style.display='';
+  }
+  setInterval(function(){ if(needSuppress) ensureSuppress(); },400);
+
+  /* --- загруженная музыка --- */
+  function startMyMusic(n){
+    var vol=(n.volume==null?35:n.volume)/100;
+    if(!myAudio){
+      myAudio=new Audio();
+      myAudio.loop=true;
+      myAudio.preload='auto';
+      myAudio.__kicked=false;
+      var kick=function(){
+        if(myAudio.__kicked)return;
+        myAudio.__kicked=true;
+        try{myAudio.play().catch(function(){});}catch(e){}
+      };
+      document.addEventListener('click',kick,true);
+      document.addEventListener('touchstart',kick,true);
+      document.addEventListener('keydown',kick,true);
+    }
+    try{myAudio.volume=vol;}catch(e){}
+    if(curMusicUrl!==n.musicUrl){
+      var wasKicked=myAudio.__kicked;
+      curMusicUrl=n.musicUrl;
+      try{myAudio.pause();}catch(e){}
+      myAudio.src=n.musicUrl;
+      if(wasKicked){ try{myAudio.play().catch(function(){});}catch(e){} }
+    }
+  }
+  function stopMyMusic(){
+    if(myAudio){ try{myAudio.pause();}catch(e){} }
+    curMusicUrl='';
+  }
+
+  /* --- щит --- */
   function apply(n){
     if(n&&n.active&&n.closeSite){
       if(!shield){
         shield=document.createElement('div');
-        shield.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:auto';
+        shield.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap';
         document.documentElement.appendChild(shield);
       }
       if(n.bgImage){
         shield.style.background='linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("'+n.bgImage+'") center/cover no-repeat';
       }else{
-        shield.style.background=n.bgColor||COLORS[n.color]||COLORS.info;
+        shield.style.background=(n.bgColor?n.bgColor:(COLORS[n.color]||COLORS.info));
       }
       shield.textContent=n.text||'';
     }else if(shield){
       shield.remove();shield=null;
     }
+    if(n&&n.musicUrl){
+      needSuppress=true;
+      ensureSuppress();
+      startMyMusic(n);
+    }else{
+      needSuppress=false;
+      stopMyMusic();
+      restoreBuiltin();
+    }
   }
+
+  /* кэш: применяем мгновенно, до ответа сервера */
   var cached=null;
   try{cached=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   if(cached)apply(cached);
-  fetch('/api/notice',{cache:'no-store'}).then(function(r){return r.json()}).then(function(n){
-    try{localStorage.setItem(KEY,JSON.stringify(n))}catch(e){}
-    apply(n);
-    if(n&&n.music&&n.musicUrl)startMusic(n);
-  }).catch(function(){});
-  var audio=null,started=false;
-  function startMusic(n){
-    if(audio)return;
-    audio=new Audio(n.musicUrl);
-    audio.loop=true;
-    audio.volume=Math.max(0,Math.min(1,(n.volume==null?0.35:n.volume/100)));
-    var go=function(){
-      if(started)return;
-      started=true;
-      audio.play().catch(function(){started=false;});
-    };
-    ['pointerdown','touchstart','keydown'].forEach(function(ev){
-      window.addEventListener(ev,go,{once:true,passive:true});
-    });
-  }
+
+  fetch('/api/notice',{cache:'no-store'})
+    .then(function(r){return r.json()})
+    .then(function(n){
+      try{localStorage.setItem(KEY,JSON.stringify(n))}catch(e){}
+      apply(n);
+    })
+    .catch(function(){});
+
+  /* раз в 15 секунд подтягиваем свежие настройки (громкость, трек, уведомление) */
+  setInterval(function(){
+    fetch('/api/notice',{cache:'no-store'})
+      .then(function(r){return r.json()})
+      .then(function(n){
+        try{localStorage.setItem(KEY,JSON.stringify(n))}catch(e){}
+        apply(n);
+      })
+      .catch(function(){});
+  },15000);
 })();
 </script>
-
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0f2027;
