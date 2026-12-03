@@ -7,6 +7,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+// — Определение оператора и типа сети для гостей админки (пункт 22) —
+const { enrichGuests } = require('./operator-enrich');
+
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '892640'; // пароль из админки
 const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
@@ -291,17 +294,26 @@ module.exports = function attachAdmin(app) {
       battery: v.battery === undefined ? null : v.battery,
       charging: !!v.charging,
       compass: v.compass || '',
-      tilt: v.tilt || ''
+      tilt: v.tilt || '',
+      // Оператор и тип сети (заполняется operator-enrich.js по IP)
+      operator: '',
+      netType: '',
+      confidence: ''
     }));
-    res.json({
-      stats: {
-        total: guests.length,
-        online: guests.filter(g => g.online).length,
-        sources: Object.keys(sources).length
-      },
-      cities: Object.keys(cities).map(name => ({ name, count: cities[name] })),
-      guests
-    });
+    // Обогащаем гостей данными об операторе, затем отдаём ответ
+    enrichGuests(guests)
+      .catch(() => {})
+      .then(() => {
+        res.json({
+          stats: {
+            total: guests.length,
+            online: guests.filter(g => g.online).length,
+            sources: Object.keys(sources).length
+          },
+          cities: Object.keys(cities).map(name => ({ name, count: cities[name] })),
+          guests
+        });
+      });
   });
 
   // Уведомление: чтение
@@ -350,7 +362,7 @@ module.exports = function attachAdmin(app) {
   });
 
   app.delete('/api/admin/notice', requireAdmin, (req, res) => {
-    const site = readJSON(SITE_FILE, {});
+    const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
     site.notice = { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 };
     site.closeSite = false;
     writeJSON(SITE_FILE, site);
