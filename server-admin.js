@@ -108,6 +108,53 @@ module.exports = function attachAdmin(app) {
   // Лимит 20 МБ — чтобы прошла картинка фона и музыка в base64
   app.use(express.json({ limit: '20mb' }));
 
+  /* ---------- СЕРВЕРНЫЙ ЩИТ ----------
+     Впечатывает экран закрытия прямо в HTML ДО отправки гостю.
+     Закрытый сайт виден мгновенно, без мелькания и без ожидания ответа. */
+  const PUBLIC_DIR = path.join(__dirname, 'public');
+  const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
+  let indexHtmlCache = null, indexCacheStamp = 0;
+  const SHIELD_COLORS = { info: '#2563eb', warn: '#d97706', danger: '#dc2626' };
+
+  function escShield(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function buildShieldPayload(n) {
+    const bg = n.bgImage
+      ? 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + n.bgImage + '") center/cover no-repeat'
+      : (n.bgColor || SHIELD_COLORS[n.color] || SHIELD_COLORS.info);
+    const div = '<div id="fdSrvShield" style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;background:' + bg + '">' + escShield(n.text || '') + '</div>';
+    const state = '<scr' + 'ipt>window.__FD_NOTICE_STATE=' + JSON.stringify({
+      active: true, text: n.text || '', color: n.color || 'info', closeSite: true,
+      bgColor: n.bgColor || '', bgImage: n.bgImage || ''
+    }).replace(/</g, '\u003c') + ';</scr' + 'ipt>';
+    return div + state;
+  }
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (req.path !== '/' && req.path !== '/index.html') return next();
+    const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    if (!(n.active && site.closeSite)) return next();
+    try {
+      if (!indexHtmlCache || Date.now() - indexCacheStamp > 10000) {
+        indexHtmlCache = fs.readFileSync(INDEX_FILE, 'utf8');
+        indexCacheStamp = Date.now();
+      }
+      let html = indexHtmlCache;
+      const payload = buildShieldPayload(n);
+      const headIdx = html.indexOf('<head>');
+      html = (headIdx !== -1)
+        ? html.slice(0, headIdx + 6) + payload + html.slice(headIdx + 6)
+        : payload + html;
+      res.set('Content-Type', 'text/html; charset=utf-8');
+      res.set('Cache-Control', 'no-store');
+      res.send(html);
+    } catch (e) {
+      next();
+    }
+  });
+
   app.use('/api', (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-pass');
