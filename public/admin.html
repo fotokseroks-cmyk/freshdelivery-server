@@ -341,8 +341,7 @@ function renderPanel(){
     /* 2. Операционная система: Windows 10 · версия 2004 · 64-бит · x86-64 */
     h+=guestRow(2,'🪟 Операционная система',
       dv.os&&dv.os!=='—'
-        ?('<b>'+esc(dv.os)+'</b>'+(dv.ver?' · версия '+esc(dv.ver):'')+(dv.bits?' · '+esc(dv.bits):'')+(dv.arch?' ('+esc(dv.arch)+')':'')
-          +'<span class="note">номер сборки браузер не показывает — доступна только версия</span>')
+        ?('<b>'+esc(dv.os)+'</b>'+(dv.ver?' · версия '+esc(dv.ver):'')+(dv.bits?' · '+esc(dv.bits):'')+(dv.arch?' ('+esc(dv.arch)+')':''))
         :('— <span class="note">система не определена</span>'));
     /* 3. Компьютер: ядра и ОЗУ */
     h+=guestRow(3,'🖥 Компьютер',
