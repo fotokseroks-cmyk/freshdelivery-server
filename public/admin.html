@@ -352,7 +352,7 @@ function renderPanel(){
        h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
         h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
     h+=guestRow(21,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
-        /* — 22. Оператор связи + история подключений — */
+    /* — 22. Оператор связи + история подключений — */
     var OP22=[[/mts|мтс/i,'МТС'],[/megafon|мегафон/i,'МегаФон'],[/beeline|билайн|vimpelcom/i,'Билайн'],[/tele2|теле2/i,'Теле2'],[/yota|skartel|скартел/i,'Yota'],[/rostelecom|ростелеком/i,'Ростелеком'],[/motiv|мотив/i,'Мотив'],[/tinkoff|тинькофф/i,'Тинькофф Мобайл'],[/sbermob|сбер/i,'СберМобайл']];
     var opStr22=(g.operator||'')+' '+(g.isp||'')+' '+(g.net||'');
     var op22=null;
@@ -411,9 +411,6 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
   };
 });
 
-.iptab22{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;background:#fff;border-radius:8px;overflow:hidden}
-.iptab22 th{background:#dbe7fb;color:#1d4ed8;font-weight:700;padding:5px 6px;text-align:left}
-.iptab22 td{padding:5px 6px;border-top:1px solid #e2e8f0;color:#1e293b}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 var curColor='info';
 Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
