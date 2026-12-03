@@ -72,8 +72,10 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .pages li{font-size:12.5px;padding:3px 0;border-bottom:1px dashed #dbe4f0;list-style:none;word-break:break-all;display:flex;justify-content:space-between;gap:8px}
 .pages li span:last-child{color:#64748b;white-space:nowrap}
 .empty{color:#64748b;padding:20px 6px;font-size:13.5px}
-.ipcard22{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;margin-top:6px;font-size:11.5px;color:#1e293b;line-height:1.5}
-.ipk22{display:inline-block;min-width:88px;color:#64748b}
+.ipcard22{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;margin-top:6px;font-size:11.5px;color:#1e293b;line-height:1.7}
+.ipcard22 .iprow22{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}
+.ipcard22 .iprow22 .ipv22{overflow:hidden;text-overflow:ellipsis}
+.ipk22{color:#64748b;flex-shrink:0}
 /* ---------- УВЕДОМЛЕНИЯ ---------- */
 .notify-wrap{padding:24px;max-width:640px;overflow-y:auto;height:calc(100vh - 52px)}
 .notify-wrap h2{font-size:18px;margin-bottom:14px}
@@ -171,6 +173,12 @@ function timeOnly(t){
   var d=new Date(t*1000), now=new Date();
   var hm=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
   return d.toDateString()===now.toDateString()?('сегодня, '+hm):(d.toLocaleDateString('ru-RU')+', '+hm);
+}
+function timeFmt22(t){
+  if(!t) return '—';
+  var d=new Date(t*1000), now=new Date();
+  var hm=d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  return d.toDateString()===now.toDateString()?(hm+' — сегодня'):(hm+' — '+d.toLocaleDateString('ru-RU'));
 }
 function ago(t){
   var s=Math.floor(Date.now()/1000)-(t||0);
@@ -368,24 +376,24 @@ function renderPanel(){
     }else{
       opHtml22='— <span class="note">оператор не определён</span>';
     }
-    /* История подключений: Время / IP / Оператор / Тип сети / Уверенность / Итог */
+    /* История подключений: карточки со строками «метка: значение» */
     var logHtml22='';
     if(g.ipLog&&g.ipLog.length){
       logHtml22='<div>';
-    g.ipLog.slice().reverse().forEach(function(r){
-      var t22b=lbl22[r.netType]||'';
-      var itog22=(r.netType==='vpn')?'VPN/прокси':(t22b||'—');
-      var conf22=(r.confidence==='high')?'высокая':(r.confidence?'средняя':'—');
-      logHtml22+='<div class="ipcard22">'
-        +'<div><span class="ipk22">Время:</span> '+esc(timeOnly(r.t))+'</div>'
-        +'<div><span class="ipk22">IP:</span> '+esc(r.ip||'—')+'</div>'
-        +'<div><span class="ipk22">Оператор:</span> '+esc(r.operator||'—')+'</div>'
-        +'<div><span class="ipk22">Тип сети:</span> '+(t22b?esc(t22b):'—')+'</div>'
-        +'<div><span class="ipk22">Уверенность:</span> '+conf22+'</div>'
-        +'<div><span class="ipk22">Итог:</span> '+esc(itog22)+'</div>'
-        +'</div>';
-    });
-    logHtml22+='</div>';
+      g.ipLog.slice().reverse().forEach(function(r){
+        var t22b=lbl22[r.netType]||'';
+        var itog22=(r.netType==='vpn')?'VPN/прокси':(t22b||'—');
+        var conf22=(r.confidence==='high')?'высокая':(r.confidence?'средняя':'—');
+        logHtml22+='<div class="ipcard22">'
+          +'<div class="iprow22"><span class="ipk22">Время:</span><span class="ipv22">'+esc(timeFmt22(r.t))+'</span></div>'
+          +'<div class="iprow22"><span class="ipk22">IP:</span><span class="ipv22">'+esc(r.ip||'—')+'</span></div>'
+          +'<div class="iprow22"><span class="ipk22">Оператор:</span><span class="ipv22">'+esc(r.operator||'—')+'</span></div>'
+          +'<div class="iprow22"><span class="ipk22">Тип сети:</span><span class="ipv22">'+(t22b?esc(t22b):'—')+'</span></div>'
+          +'<div class="iprow22"><span class="ipk22">Уверенность:</span><span class="ipv22">'+conf22+'</span></div>'
+          +'<div class="iprow22"><span class="ipk22">Итог:</span><span class="ipv22">'+esc(itog22)+'</span></div>'
+          +'</div>';
+      });
+      logHtml22+='</div>';
     }else{
       logHtml22='<div class="note">история подключений появится после первого пинга гостя</div>';
     }
