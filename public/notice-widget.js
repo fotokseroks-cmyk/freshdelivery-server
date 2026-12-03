@@ -16,6 +16,8 @@
    (лежит плашмя / стоит вертикально / движется).
    NEW: точная расшифровка ОС: Windows 11 · 24H2, Android 14,
    macOS 15 · Sequoia — только то, что браузер отдаёт точно.
+   NEW: мягкий отпечаток (soft) — из устойчивых признаков железа,
+   не меняется при анти-трекерах и «плавающем» canvas.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -399,6 +401,63 @@
   }
   var fp = makeFp();
 
+  /* ---------- Мягкий отпечаток: устойчивые признаки ---------- */
+  // Точный отпечаток (fp) иногда «плавает»: анти-трекеры подмешивают
+  // случайность в canvas при каждом заходе. Мягкий собирается только из
+  // того, что не меняется: экран, ядра, ОЗУ, GPU, ОС, браузер, пояс,
+  // языки + аудио-отпечаток. Совпадение soft при разных fp = «вероятно,
+  // тот же гость» (админка склеит такие заходы).
+  var audioSig = '';
+  try {
+    var AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (AudioCtx) {
+      var actx = new AudioCtx(1, 5000, 44100);
+      var osc = actx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = 10000;
+      var comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -50; comp.knee.value = 40;
+      comp.ratio.value = 12; comp.attack.value = 0; comp.release.value = 0.25;
+      osc.connect(comp); comp.connect(actx.destination);
+      osc.start(0);
+      actx.oncomplete = function (e) {
+        try {
+          var d = e.renderedBuffer.getChannelData(0);
+          var sum = 0;
+          for (var i = 4500; i < 5000; i++) sum += Math.abs(d[i]);
+          audioSig = sum.toFixed(6);
+        } catch (err) {}
+      };
+      actx.startRendering();
+    }
+  } catch (e) {}
+  function softSignature() {
+    try {
+      var g = getWebGLInfo();
+      var parts = [
+        screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
+        window.devicePixelRatio || 1,
+        navigator.hardwareConcurrency || '',
+        navigator.deviceMemory || '',
+        (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+        detectOS(),
+        detectBrowser(),
+        tzName,
+        (navigator.languages || []).join(','),
+        navigator.maxTouchPoints || 0,
+        g[0], g[1],
+        audioSig
+      ];
+      var s = parts.join('|'), h = 0;
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return 'S-' + h.toString(36).toUpperCase();
+    } catch (e) { return ''; }
+  }
+  // Аудио-отпечаток считается быстро, но не мгновенно: обновим
+  // перед отправкой, чтобы он уже был готов к первому пингу.
+  // Если ещё не успел — отправится пустым, догрузится к следующему пингу.
+  setTimeout(function () { if (audioSig) sendSoon(); }, 300);
+
   /* ---------- ID гостя: localStorage + копия в cookie на год ---------- */
   function setCookie(name, val) {
     try {
@@ -684,6 +743,7 @@
         source: source,
         curPath: curPath,
         fp: fp,
+        soft: softSignature(),
         ipRange: dev.ipRange || ipRangeOf(geo.ip),
         webrtcRange: dev.webrtcLeak ? ipRangeOf(dev.webrtcLeak) : ''
       }, dev, geo))
