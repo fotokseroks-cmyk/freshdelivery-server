@@ -68,13 +68,25 @@ function checkIpVpn(ip, callback) {
 }
 
 /* ---------- Опознавание «тот же человек» ---------- */
-// Порядок: 1) точный id  2) отпечаток железа  3) диапазон IP (VPN-пул) за сутки
+// Порядок: 1) точный id (или любой из ранее виденных id этого человека)
+//          2) точный отпечаток железа (fp)
+//          3) мягкий отпечаток (soft) — устойчивые признаки железа,
+//             когда точный fp «поплыл» (анти-трекер, VPN-расширение)
+//          4) диапазон IP (VPN-пул) за сутки
 function findGuest(visitors, b) {
-  let v = visitors.find(x => x.id === b.id);
+  let v = visitors.find(x => x.id === b.id || (x.ids && x.ids.indexOf(String(b.id)) !== -1));
   if (v) return { v, matchedBy: 'id' };
   if (b.fp) {
     v = visitors.find(x => x.fp && x.fp === b.fp);
     if (v) return { v, matchedBy: 'fp' };
+  }
+  // Мягкий отпечаток: тот же экран, ядра, ОЗУ, GPU, ОС, браузер, пояс,
+  // языки и аудио-сигнатура. Меняется только при реальной смене железа
+  // или смене браузера/языка системы. Совпал при другом fp — вероятно,
+  // это тот же гость, а не два разных человека.
+  if (b.soft) {
+    v = visitors.find(x => x.soft && x.soft === b.soft);
+    if (v) return { v, matchedBy: 'soft' };
   }
   if (b.ipRange) {
     const limit = Date.now() - RANGE_LINK_WINDOW;
@@ -125,7 +137,7 @@ module.exports = function attachAdmin(app) {
         v.prevIds = v.prevIds || [];
         if (v.prevIds.indexOf(v.id) === -1) v.prevIds.push(v.id);
         v.id = String(b.id);
-        v.identVia = matchedBy; // как опознали: по отпечатку или по диапазону IP
+        v.identVia = matchedBy; // как опознали: fp, soft (вероятно тот же) или ipRange
       }
       if (now - (v.lastSeen || 0) > SESSION_GAP) {
         v.visits = (v.visits || 1) + 1; // вернулся после долгого отсутствия — новый визит
@@ -152,9 +164,10 @@ module.exports = function attachAdmin(app) {
 
     const prevPath = v.curPath;
     // Приём полей от виджета. NEW: langs, adblock, notifPerm, battery, charging,
-    // compass (компас телефона, Android), tilt (наклон/поведение телефона)
+    // compass (компас телефона, Android), tilt (наклон/поведение телефона).
+    // NEW: soft — мягкий отпечаток для опознания при «плавающем» точном fp
     const fields = ['source','city','region','ip','isp','lat','lon','model','os','browser','screen','lang',
-      'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry',
+      'battery','charging','curPath','fp','soft','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','browserCountry',
       'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt'];
     fields.forEach(f => { if (b[f] !== undefined && b[f] !== null && b[f] !== '') v[f] = b[f]; });
     v.lastSeen = now;
@@ -220,7 +233,7 @@ module.exports = function attachAdmin(app) {
     res.json(visitors.map(v => {
       const o = {};
       ['id','ids','prevIds','identVia','source','city','region','ip','connectionIp','isp','lat','lon','model','os','browser','screen','lang',
-       'battery','charging','curPath','fp','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen',
+       'battery','charging','curPath','fp','soft','ipRange','webrtcLeak','webrtcRange','vpn','vpnReason','tzName','tzo','pages','visits','ips','firstSeen','lastSeen',
        'net','tabActive','touch','orient','gpu','langs','adblock','notifPerm','compass','tilt','ipLog']
         .forEach(f => { if (v[f] !== undefined) o[f] = v[f]; });
       o.online = now - (v.lastSeen || 0) < ONLINE_WINDOW;
@@ -262,6 +275,12 @@ module.exports = function attachAdmin(app) {
     const guests = visitors.map(v => ({
       vid: v.id,
       fp: String(v.fp || v.id || '').slice(0, 6),
+      // Полный точный и мягкий отпечатки + способ опознания:
+      // identVia = 'fp' (точно) / 'soft' (вероятно тот же гость) / 'ipRange' (VPN-пул)
+      fpFull: v.fp || '',
+      soft: v.soft || '',
+      identVia: v.identVia || '',
+      idsCount: (v.ids || []).length,
       model: v.model || 'Устройство не определено',
       online: now - (v.lastSeen || 0) < ONLINE_WINDOW,
       city: v.city || 'Не определён',
