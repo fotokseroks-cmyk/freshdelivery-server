@@ -66,7 +66,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .badge.off{background:#e2e8f0;color:#64748b}
 .badge.vpn{background:#dcfce7;color:#15803d}
 .badge.warn{background:#fef9c3;color:#854d0e}
-.badge.soft{background:#e0e7ff;color:#3730a3}
 .doton{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px}
 .bbar{height:8px;border-radius:5px;background:#cbd5e1;margin-top:6px;max-width:220px;overflow:hidden}
 .bbar i{display:block;height:100%;border-radius:5px;background:#2563eb}
@@ -201,6 +200,21 @@ function ipPhrase(n){
   return 'с '+n+' разных IP';
 }
 function fmtCoord(v){return (v==null?'—':Number(v).toFixed(2));}
+/* Разбор строки устройства на части: ОС, версия, разрядность, архитектура, ядра, ОЗУ */
+function parseDevice(m){
+  m=String(m||'');
+  var out={os:'',ver:'',bits:'',arch:'',cores:'',ram:''};
+  var om=m.match(/Windows\s+([\d.]+)(?:\s*·\s*(\d{4}))?/i);
+  var am=m.match(/(macOS|Android|iOS|Linux)(?:\s+([\d.]+))?/i);
+  if(om){out.os='Windows '+om[1];out.ver=om[2]||'';}
+  else if(am){out.os=am[1];out.ver=am[2]||'';}
+  else{out.os=m?'—':'';}
+  var bm=m.match(/(32|64)-бит/i);out.bits=bm?bm[1]+'-бит':'';
+  var aa=m.match(/x86-64|ARM[0-9A-Za-z]*/i);out.arch=aa?aa[0]:'';
+  var cm=m.match(/(\d+)\s*ядер/);out.cores=cm?cm[1]:'';
+  var rm=m.match(/≈?\s*\d+\s*ГБ\s*ОЗУ/);out.ram=rm?rm[0].trim().replace('ОЗУ','').trim():'';
+  return out;
+}
 
 /* ---------- ВХОД ---------- */
 function showLogin(){
@@ -293,14 +307,6 @@ function drawMap(){
 function guestRow(n,label,valueHtml){
   return '<div class="grow"><span class="gi">'+n+'</span><span class="gl">'+label+'</span><span class="gv">'+valueHtml+'</span></div>';
 }
-/* Как опознали гостя: точный отпечаток / мягкий отпечаток / подсеть IP */
-function identLabel(g){
-  if(!g.identVia) return '';
-  if(g.identVia==='fp') return '<br><span class="badge soft">Опознан по отпечатку железа — тот же гость под другим IP</span>';
-  if(g.identVia==='soft') return '<br><span class="badge soft">Вероятно тот же гость — отпечаток немного изменился</span>';
-  if(g.identVia==='ipRange') return '<br><span class="badge soft">Вероятно тот же гость — совпала подсеть IP</span>';
-  return '';
-}
 function renderPanel(){
   var rp=document.getElementById('rpanel');
   if(cityFilter===null){
@@ -330,45 +336,57 @@ function renderPanel(){
     var selCls=(selVid===g.vid)?'box-shadow:0 0 0 2px #2563eb;':'';
     h+='<div class="gcard" data-vid="'+esc(g.vid)+'" style="cursor:pointer;'+selCls+'">';
     h+='<h3>'+esc(g.model)+' · '+esc(g.os)+' · '+esc(g.browser)+'</h3>';
+    var dv=parseDevice(g.model);
     h+=guestRow(1,'Статус в сети', g.online?'<span class="doton"></span>В сети':'<span class="badge off">Не в сети · '+ago(g.lastSeen)+'</span>');
+    /* 2. Операционная система: Windows 10 · версия 2004 · 64-бит · x86-64 */
+    h+=guestRow(2,'🪟 Операционная система',
+      dv.os&&dv.os!=='—'
+        ?('<b>'+esc(dv.os)+'</b>'+(dv.ver?' · версия '+esc(dv.ver):'')+(dv.bits?' · '+esc(dv.bits):'')+(dv.arch?' ('+esc(dv.arch)+')':'')
+          +'<span class="note">номер сборки браузер не показывает — доступна только версия</span>')
+        :('— <span class="note">система не определена</span>'));
+    /* 3. Компьютер: ядра и ОЗУ */
+    h+=guestRow(3,'🖥 Компьютер',
+      (dv.cores||dv.ram)
+        ?('<b>'+(dv.cores?esc(dv.cores)+' ядер':'')+(dv.cores&&dv.ram?' · ':'')+(dv.ram?esc(dv.ram)+' ГБ ОЗУ':'')+'</b>')
+        :'— <span class="note">для телефона не считается</span>');
+    /* 4. Браузер */
+    h+=guestRow(4,'🌐 Браузер', g.browser?('<b>'+esc(g.browser)+'</b>'):'—');
+    h+=guestRow(5,'💻 Экран и язык', (g.screen?'экран '+esc(g.screen):'—')+(g.lang?' · язык '+esc(g.lang):''));
     var bat=(g.battery!=null&&g.battery!=='')?Number(g.battery):null;
-    h+=guestRow(2,'🔋 Заряд батареи', bat!=null?('<span class="badge ok">'+bat+'%'+(g.charging?' ⚡ заряжается':'')+'</span><div class="bbar"><i style="width:'+Math.min(100,Math.max(0,bat))+'%"></i></div>'):'—');
-    h+=guestRow(3,'📶 Wi-Fi сети', esc(g.city+(g.country?', '+g.country:''))+(g.isp?'<br>Провайдер: '+esc(g.isp):'')+(g.ip?'<br>IP: '+esc(g.ip):''));
-    h+=guestRow(4,'📍 Геоданные по IP', (g.lat!=null?(fmtCoord(g.lat)+', '+fmtCoord(g.lon)):'—')+' · точность: до города');
-    h+=guestRow(5,'💻 Устройство', esc(g.model)+(g.screen?'<br>экран '+esc(g.screen):'')+(g.lang?' · язык '+esc(g.lang):''));
-    h+=guestRow(6,'🛡 VPN', g.vpn?'<span class="badge vpn">Использует VPN</span>':'Не обнаружен');
-    h+=guestRow(7,'🗺 Геоданные устройства','<span class="note">Гость не разрешил доступ</span>');
-    h+=guestRow(8,'🏠 Адрес местонахождения','<b>'+esc(g.city)+(g.country?', '+g.country:'')+(g.region?', '+g.region:'')+'</b><span class="note">устанавливается по геоданным</span>');
-    h+=guestRow(9,'🔑 Отпечатки', esc(g.fp)+' · Источник: <b>'+esc(g.source)+'</b>'+identLabel(g));
-    h+=guestRow(10,'⏰ Когда зашёл', esc(timeOnly(g.firstSeen)));
-    h+=guestRow(11,'🚪 Когда вышел', g.online?'<span class="badge ok">Ещё на сайте</span>':esc(timeOnly(g.lastSeen)));
+    h+=guestRow(6,'🔋 Заряд батареи', bat!=null?('<span class="badge ok">'+bat+'%'+(g.charging?' ⚡ заряжается':'')+'</span><div class="bbar"><i style="width:'+Math.min(100,Math.max(0,bat))+'%"></i></div>'):'—');
+    h+=guestRow(7,'📶 Wi-Fi сети', esc(g.city+(g.country?', '+g.country:''))+(g.isp?'<br>Провайдер: '+esc(g.isp):'')+(g.ip?'<br>IP: '+esc(g.ip):''));
+    h+=guestRow(8,'📍 Геоданные по IP', (g.lat!=null?(fmtCoord(g.lat)+', '+fmtCoord(g.lon)):'—')+' · точность: до города');
+    h+=guestRow(9,'🛡 VPN', g.vpn?'<span class="badge vpn">Использует VPN</span>':'Не обнаружен');
+    h+=guestRow(10,'🗺 Геоданные устройства','<span class="note">Гость не разрешил доступ</span>');
+    h+=guestRow(11,'🏠 Адрес местонахождения','<b>'+esc(g.city)+(g.country?', '+g.country:'')+(g.region?', '+g.region:'')+'</b><span class="note">устанавливается по геоданным</span>');
+    h+=guestRow(12,'🔑 Отпечатки', esc(g.fp)+' · Источник: <b>'+esc(g.source)+'</b>');
+    h+=guestRow(13,'⏰ Когда зашёл', esc(timeOnly(g.firstSeen)));
+    h+=guestRow(14,'🚪 Когда вышел', g.online?'<span class="badge ok">Ещё на сайте</span>':esc(timeOnly(g.lastSeen)));
     if(g.pages&&g.pages.length){
       var ph='<ul class="pages">';
       g.pages.slice(-8).reverse().forEach(function(p){ph+='<li><span>'+esc(p.p)+'</span><span>'+esc(timeOnly(p.t))+'</span></li>';});
       ph+='</ul>';
-      h+=guestRow(12,'🌐 Какие страницы посещал',ph);
+      h+=guestRow(15,'🌐 Какие страницы посещал',ph);
     }else{
-      h+=guestRow(12,'🌐 Какие страницы посещал','—');
+      h+=guestRow(15,'🌐 Какие страницы посещал','—');
     }
-    h+=guestRow(13,'📄 Сейчас на странице', g.online?'<span class="doton"></span>Сейчас находится в разделе <b>'+esc(g.lastPath||'/')+'</b>':esc(g.lastPath||'/'));
+    h+=guestRow(16,'📄 Сейчас на странице', g.online?'<span class="doton"></span>Сейчас находится в разделе <b>'+esc(g.lastPath||'/')+'</b>':esc(g.lastPath||'/'));
     var ipP2=ipPhrase(g.ipsCount||0);
-    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+(ipP2?' ('+ipP2+')':'')+'</b><span class="note">Опознаётся по ID, точному и мягкому отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость. Новый визит засчитывается, если гость отсутствовал больше 30 минут.</span>');
-    /* — 15. Сеть и экран: скорость интернета, вкладка, сенсор, ориентация — */
+    h+=guestRow(17,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+(ipP2?' ('+ipP2+')':'')+'</b><span class="note">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость. Новый визит засчитывается, если гость отсутствовал больше 30 минут.</span>');
     var net15=(g.net&&g.net!=='—')?esc(g.net):'— <span class="note">браузер не отдаёт (так бывает на iPhone)</span>';
     var tab15=g.tabActive?esc(g.tabActive):'—';
     var tabHtml=(g.tabActive==='Свернул сайт / ушёл')?'<span class="badge warn">'+esc(g.tabActive)+'</span>':esc(tab15);
-        h+=guestRow(15,'📡 Сеть и экран',
+    h+=guestRow(18,'📡 Сеть и экран',
       'Сеть: <b>'+net15+'</b>'+
       '<br>Вкладка: '+tabHtml+
       '<br>'+(g.touch?esc(g.touch):'—')+
       (g.orient?' · '+esc(g.orient):''));
-        h+=guestRow(16,'🖥 Видеокарта', g.gpu?esc(g.gpu):'— <span class="note">браузер не отдаёт (Safari, iPhone)</span>');
-    h+=guestRow(17,'🌐 Языки гостя', g.langs?esc(g.langs):'—');
-    h+=guestRow(18,'🛡 Блокировщик рекламы', g.adblock?esc(g.adblock):'—');
-       h+=guestRow(19,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
-        h+=guestRow(20,'🔋 Батарея', g.battery!=null?(g.battery+'%'+(g.charging?' (на зарядке)':'')):'— <span class="note">браузер не отдаёт (iPhone, Firefox)</span>');
-    h+=guestRow(21,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
-    /* — 22. Оператор связи + история подключений — */
+    h+=guestRow(19,'🖥 Видеокарта', g.gpu?esc(g.gpu):'— <span class="note">браузер не отдаёт (Safari, iPhone)</span>');
+    h+=guestRow(20,'🌐 Языки гостя', g.langs?esc(g.langs):'—');
+    h+=guestRow(21,'🛡 Блокировщик рекламы', g.adblock?esc(g.adblock):'—');
+    h+=guestRow(22,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
+    h+=guestRow(23,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
+    /* 24. Оператор связи + история подключений */
     var OP22=[[/mts|мтс/i,'МТС'],[/megafon|мегафон/i,'МегаФон'],[/beeline|билайн|vimpelcom/i,'Билайн'],[/tele2|теле2/i,'Теле2'],[/yota|skartel|скартел/i,'Yota'],[/rostelecom|ростелеком/i,'Ростелеком'],[/motiv|мотив/i,'Мотив'],[/tinkoff|тинькофф/i,'Тинькофф Мобайл'],[/sbermob|сбер/i,'СберМобайл']];
     var opStr22=(g.operator||'')+' '+(g.isp||'')+' '+(g.net||'');
     var op22=null;
@@ -385,7 +403,6 @@ function renderPanel(){
     }else{
       opHtml22='— <span class="note">оператор не определён</span>';
     }
-    /* История подключений: карточки со строками «метка: значение» */
     var logHtml22='';
     if(g.ipLog&&g.ipLog.length){
       logHtml22='<div>';
@@ -406,7 +423,7 @@ function renderPanel(){
     }else{
       logHtml22='<div class="note">история подключений появится после первого пинга гостя</div>';
     }
-    h+=guestRow(22,'📶 Оператор связи',opHtml22+logHtml22);
+    h+=guestRow(24,'📶 Оператор связи',opHtml22+logHtml22);
     h+='</div>';
   });
   rp.innerHTML=h;
