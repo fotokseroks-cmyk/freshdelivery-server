@@ -66,6 +66,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .badge.off{background:#e2e8f0;color:#64748b}
 .badge.vpn{background:#dcfce7;color:#15803d}
 .badge.warn{background:#fef9c3;color:#854d0e}
+.badge.soft{background:#e0e7ff;color:#3730a3}
 .doton{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:6px}
 .bbar{height:8px;border-radius:5px;background:#cbd5e1;margin-top:6px;max-width:220px;overflow:hidden}
 .bbar i{display:block;height:100%;border-radius:5px;background:#2563eb}
@@ -292,6 +293,14 @@ function drawMap(){
 function guestRow(n,label,valueHtml){
   return '<div class="grow"><span class="gi">'+n+'</span><span class="gl">'+label+'</span><span class="gv">'+valueHtml+'</span></div>';
 }
+/* Как опознали гостя: точный отпечаток / мягкий отпечаток / подсеть IP */
+function identLabel(g){
+  if(!g.identVia) return '';
+  if(g.identVia==='fp') return '<br><span class="badge soft">Опознан по отпечатку железа — тот же гость под другим IP</span>';
+  if(g.identVia==='soft') return '<br><span class="badge soft">Вероятно тот же гость — отпечаток немного изменился</span>';
+  if(g.identVia==='ipRange') return '<br><span class="badge soft">Вероятно тот же гость — совпала подсеть IP</span>';
+  return '';
+}
 function renderPanel(){
   var rp=document.getElementById('rpanel');
   if(cityFilter===null){
@@ -330,7 +339,7 @@ function renderPanel(){
     h+=guestRow(6,'🛡 VPN', g.vpn?'<span class="badge vpn">Использует VPN</span>':'Не обнаружен');
     h+=guestRow(7,'🗺 Геоданные устройства','<span class="note">Гость не разрешил доступ</span>');
     h+=guestRow(8,'🏠 Адрес местонахождения','<b>'+esc(g.city)+(g.country?', '+g.country:'')+(g.region?', '+g.region:'')+'</b><span class="note">устанавливается по геоданным</span>');
-    h+=guestRow(9,'🔑 Отпечатки', esc(g.fp)+' · Источник: <b>'+esc(g.source)+'</b>');
+    h+=guestRow(9,'🔑 Отпечатки', esc(g.fp)+' · Источник: <b>'+esc(g.source)+'</b>'+identLabel(g));
     h+=guestRow(10,'⏰ Когда зашёл', esc(timeOnly(g.firstSeen)));
     h+=guestRow(11,'🚪 Когда вышел', g.online?'<span class="badge ok">Ещё на сайте</span>':esc(timeOnly(g.lastSeen)));
     if(g.pages&&g.pages.length){
@@ -343,7 +352,7 @@ function renderPanel(){
     }
     h+=guestRow(13,'📄 Сейчас на странице', g.online?'<span class="doton"></span>Сейчас находится в разделе <b>'+esc(g.lastPath||'/')+'</b>':esc(g.lastPath||'/'));
     var ipP2=ipPhrase(g.ipsCount||0);
-    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+(ipP2?' ('+ipP2+')':'')+'</b><span class="note">Опознаётся по ID и отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость. Новый визит засчитывается, если гость отсутствовал больше 30 минут.</span>');
+    h+=guestRow(14,'🔁 Сколько раз заходил','<b>'+g.visits+' '+visitsWord(g.visits)+(ipP2?' ('+ipP2+')':'')+'</b><span class="note">Опознаётся по ID, точному и мягкому отпечаткам устройства: смена IP, VPN или браузера счётчик не сбрасывает — это всё тот же гость. Новый визит засчитывается, если гость отсутствовал больше 30 минут.</span>');
     /* — 15. Сеть и экран: скорость интернета, вкладка, сенсор, ориентация — */
     var net15=(g.net&&g.net!=='—')?esc(g.net):'— <span class="note">браузер не отдаёт (так бывает на iPhone)</span>';
     var tab15=g.tabActive?esc(g.tabActive):'—';
