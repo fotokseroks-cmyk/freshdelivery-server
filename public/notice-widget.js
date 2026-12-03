@@ -14,6 +14,8 @@
    и статус разрешений сайта.
    NEW: пункт 21 — компас телефона (сторона света) и наклон
    (лежит плашмя / стоит вертикально / движется).
+   NEW: точная расшифровка ОС: Windows 11 · 24H2, Android 14,
+   macOS 15 · Sequoia — только то, что браузер отдаёт точно.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -28,6 +30,31 @@
     if (/Mac OS X/i.test(ua)) return 'macOS';
     if (/Linux/i.test(ua)) return 'Linux';
     return '—';
+  }
+  // Расшифровка platformVersion: показываем только то, что браузер
+  // отдаёт точно — выпуск ОС без приблизительных номеров сборок.
+  function osVersionLabel(os, pv) {
+    var m = /^(\d+)\.(\d+)/.exec(String(pv || ''));
+    if (!m) return '';
+    var mj = +m[1], mn = +m[2];
+    if (os === 'Windows') {
+      if (mj < 10) return 'Windows 10';
+      if (mj === 10) {
+        var e10 = { 0: '2004', 1: '20H2', 2: '21H1', 3: '21H2', 4: '22H2' };
+        return e10[mn] ? 'Windows 10 · ' + e10[mn] : 'Windows 10';
+      }
+      var w11 = { 13: '21H2', 14: '22H2', 15: '23H2', 16: '24H2', 17: '25H2' };
+      return w11[mj] ? 'Windows 11 · ' + w11[mj] : 'Windows 11';
+    }
+    if (os === 'Android') {
+      var av = { 12: '12', 13: '13', 14: '14', 15: '15', 16: '16' };
+      return av[mj] ? 'Android ' + av[mj] : 'Android (версия ' + mj + ')';
+    }
+    if (os === 'macOS') {
+      var mac = { 11: 'Big Sur', 12: 'Monterey', 13: 'Ventura', 14: 'Sonoma', 15: 'Sequoia', 26: 'Tahoe' };
+      return mac[mj] ? 'macOS ' + mj + ' · ' + mac[mj] : 'macOS (версия ' + mj + ')';
+    }
+    return '';
   }
   // Часовой пояс устройства: название зоны + смещение от Гринвича.
   // Берётся из настроек часов устройства, VPN на него не влияет.
@@ -305,7 +332,10 @@
             var arch = (d.architecture === 'x86' && d.bitness === '64') ? 'x86-64' : d.architecture;
             parts.push(arch);
           }
-          if (d.platformVersion) parts.push('версия ' + d.platformVersion.split('.').slice(0, 2).join('.'));
+          if (d.platformVersion) {
+            var vLabel = osVersionLabel(detectOS(), d.platformVersion);
+            if (vLabel) parts.push(vLabel);
+          }
           dev.os = parts.join(' · ');
         }
       }).catch(function () {});
