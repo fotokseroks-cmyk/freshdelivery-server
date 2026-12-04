@@ -819,6 +819,7 @@
           try { dismissedV = parseInt(localStorage.getItem(VDISMISS_KEY) || '0', 10); } catch (e) {}
           if (dismissedV >= (n.videoPublishedAt || 0)) return;
                   var isFull = !!n.videoFull;
+                     if (isFull && document.getElementById('fdSrvVideoShield')) return;
           var soundOn = !!n.videoSound; /* звук включает админ, не гость */
           function addVideo() {
             var b = document.createElement('div');
