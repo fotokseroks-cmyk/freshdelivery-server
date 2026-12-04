@@ -132,6 +132,12 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .cont-prev{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}
 .cont-prev h4{margin:0 0 10px;font-size:15px}
 .cont-prev p{margin:6px 0;font-size:13px;color:#334155;white-space:pre-line}
+.banner-prev{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;min-height:220px;background:#1e293b;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff}
+.banner-prev-img{position:absolute;inset:0;background-size:cover;background-position:center;display:none}
+.banner-prev-txt{position:relative;padding:24px;z-index:1}
+.banner-prev-txt h3{margin:0 0 8px;font-size:26px}
+.banner-prev-txt p{margin:0 0 16px;opacity:.9}
+.banner-prev-btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body>
@@ -316,6 +322,31 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
     <p id="cpPartner"></p>
     <p><b>📞 Телефон:</b> <span id="cpPhone"></span></p>
     <p><b>🕐 Режим работы:</b> <span id="cpHours"></span></p>
+  </div>
+
+  <h2 style="margin-top:28px">🖼 Баннер на сайте</h2>
+  <div class="edit-field"><label>Заголовок баннера</label><input id="bTitle" placeholder="Добро пожаловать"></div>
+  <div class="edit-field"><label>Подзаголовок</label><input id="bSub" placeholder="Свежая доставка — быстро и заботливо"></div>
+  <div class="edit-field"><label>Текст кнопки</label><input id="bBtn" placeholder="Меню и заказ"></div>
+  <div class="n-media-block" style="max-width:420px">
+    <div class="n-media-title">Картинка баннера</div>
+    <input type="file" id="bImgFile" accept="image/*" style="display:none">
+    <button class="btn btn-stop" id="bImgBtn">Загрузить картинку</button>
+    <button class="btn btn-stop" id="bImgClear">Убрать картинку</button>
+    <div class="n-status" id="bImgStatus"></div>
+  </div>
+  <div class="pos-btns">
+    <button class="btn btn-go" id="bSave">Сохранить баннер</button>
+    <button class="btn btn-stop" id="bReset">Вернуть как было</button>
+  </div>
+  <div class="n-status" id="bStatus"></div>
+  <div class="banner-prev" id="bPrev">
+    <div class="banner-prev-img" id="bPrevImg"></div>
+    <div class="banner-prev-txt">
+      <h3 id="bpTitle">Добро пожаловать</h3>
+      <p id="bpSub">Свежая доставка — быстро и заботливо</p>
+      <button class="banner-prev-btn" id="bpBtn">Меню и заказ</button>
+    </div>
   </div>
 </div>
 
@@ -631,7 +662,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
     document.getElementById('editTab').style.display=curTab==='edit'?'block':'none';
     if(curTab==='notify')loadNotify();
     if(curTab==='video')loadVideoState();
-    if(curTab==='edit')loadContacts();
+    if(curTab==='edit'){loadContacts();loadBanner();}
     if(curTab!=='guests'&&map)setTimeout(function(){map.invalidateSize();},60);
   };
 });
@@ -923,6 +954,46 @@ document.getElementById('cReset').onclick=function(){
   localStorage.removeItem(C_KEY);
   loadContacts();
   document.getElementById('cStatus').textContent='Контакты возвращены к исходным.';
+};
+
+/* ---------- РЕДАКТИРОВАНИЕ САЙТА: БАННЕР ---------- */
+var B_KEY='fd_banner';
+var BANNER_DEF={title:'Добро пожаловать',sub:'Свежая доставка — быстро и заботливо',btn:'Меню и заказ',img:''};
+function bRead(){try{return JSON.parse(localStorage.getItem(B_KEY))||BANNER_DEF;}catch(e){return BANNER_DEF;}}
+var bImgData='';
+function loadBanner(){
+  var b=bRead();
+  document.getElementById('bTitle').value=b.title||'';
+  document.getElementById('bSub').value=b.sub||'';
+  document.getElementById('bBtn').value=b.btn||'';
+  bImgData=b.img||'';
+  if(bImgData){document.getElementById('bPrevImg').style.backgroundImage='url('+bImgData+')';document.getElementById('bPrevImg').style.display='block';}
+  else{document.getElementById('bPrevImg').style.display='none';}
+  bPreview();
+}
+function bPreview(){
+  document.getElementById('bpTitle').textContent=document.getElementById('bTitle').value.trim()||'Добро пожаловать';
+  document.getElementById('bpSub').textContent=document.getElementById('bSub').value.trim()||'Свежая доставка — быстро и заботливо';
+  document.getElementById('bpBtn').textContent=document.getElementById('bBtn').value.trim()||'Меню и заказ';
+}
+['bTitle','bSub','bBtn'].forEach(function(id){document.getElementById(id).oninput=bPreview;});
+document.getElementById('bImgBtn').onclick=function(){document.getElementById('bImgFile').click();};
+document.getElementById('bImgFile').onchange=function(){
+  var f=this.files[0];if(!f)return;
+  if(f.size>3*1024*1024){document.getElementById('bImgStatus').textContent='Картинка больше 3 МБ — выберите файл поменьше.';this.value='';return;}
+  var r=new FileReader();
+  r.onload=function(){bImgData=r.result;document.getElementById('bPrevImg').style.backgroundImage='url('+bImgData+')';document.getElementById('bPrevImg').style.display='block';document.getElementById('bImgStatus').textContent='Картинка загружена: '+f.name;};
+  r.readAsDataURL(f);
+};
+document.getElementById('bImgClear').onclick=function(){bImgData='';document.getElementById('bPrevImg').style.display='none';document.getElementById('bImgStatus').textContent='Картинка убрана — вернётся та, что на сайте.';};
+document.getElementById('bSave').onclick=function(){
+  localStorage.setItem(B_KEY,JSON.stringify({title:document.getElementById('bTitle').value.trim(),sub:document.getElementById('bSub').value.trim(),btn:document.getElementById('bBtn').value.trim(),img:bImgData}));
+  document.getElementById('bStatus').textContent='Баннер сохранён.';
+};
+document.getElementById('bReset').onclick=function(){
+  localStorage.removeItem(B_KEY);bImgData='';
+  loadBanner();
+  document.getElementById('bStatus').textContent='Баннер возвращён к исходному.';
 };
 
 /* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
