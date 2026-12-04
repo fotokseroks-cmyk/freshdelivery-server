@@ -2,9 +2,9 @@
   "contacts": {
     "phone": "+7 (900) 000-00-00",
     "whatsapp": "+79000000000",
-    "telegram": "@username",
+    "telegram": "",
     "email": "mail@example.com",
-    "address": "",
+    "address": "317 S Broadway, Los Angeles, CA 90013",
     "hours": "Ежедневно с 9:00 до 22:00"
   },
   "prices": {
@@ -38,7 +38,7 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796420983130,
+  "siteTs": 1796421005642,
   "vnotice": {
     "active": false,
     "text": "",
@@ -54,20 +54,20 @@
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": true,
-    "text": "Сайт временно не работает",
+    "active": false,
+    "text": "",
     "color": "info",
-    "closeSite": true,
-    "publishedAt": 1796421077731,
+    "closeSite": false,
+    "publishedAt": 0,
     "bgColor": "",
-    "bgImage": "/media/notify-image.jpg?v=1796421068886",
+    "bgImage": "",
     "posX": 0,
     "posY": 0,
     "musicVolume": 35,
-    "musicUrl": "",
-    "musicTitle": ""
+    "musicUrl": "/media/notify-music.mp3?v=1796421093841",
+    "musicTitle": "YUliya_Savicheva_-_Ne_zabyvajj_pomni_menya_78700286.mp3"
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
+  "closeSite": false,
   "audioMime": "audio/mpeg"
 }
