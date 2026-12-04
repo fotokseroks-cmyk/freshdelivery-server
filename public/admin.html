@@ -85,6 +85,8 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .notify-wrap h2{font-size:18px;margin-bottom:14px}
 #ntext{width:100%;height:110px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;resize:vertical;outline:none;font-family:inherit}
 #ntext:focus{border-color:#3b82f6}
+#vtext{width:100%;height:110px;padding:12px;border:1.5px solid #dbe4f0;border-radius:12px;font-size:14px;resize:vertical;outline:none;font-family:inherit}
+#vtext:focus{border-color:#3b82f6}
 .tpl-block{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px}
 .tpl-title{font-size:13px;color:#64748b;margin-bottom:8px}
 .tpl-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -94,6 +96,8 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .n-colors{display:flex;gap:8px}
 .cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
 .cbtn.sel{border-color:#1e293b}
+.vcbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
+.vcbtn.sel{border-color:#1e293b}
 .custom-color{display:flex;align-items:center;gap:6px}
 .custom-color input[type=color]{width:34px;height:34px;border:1.5px solid #dbe4f0;border-radius:10px;padding:2px;background:#fff;cursor:pointer}
 .n-media{margin-top:16px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
@@ -112,6 +116,37 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
 .btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
 .n-status{margin-top:12px;font-size:13px;color:#64748b}
+/* ---------- ПРЕДПРОСМОТР (общий для фото и видео) ---------- */
+.pv-wrap{padding:16px 0}
+.preview-browser{max-width:560px;margin:0 auto;border-radius:12px 12px 0 0;overflow:hidden;border:1px solid #dbe4f0;border-bottom:0}
+.pv-bar{display:flex;align-items:center;gap:6px;background:#e2e8f0;padding:7px 10px}
+.pv-dot{width:10px;height:10px;border-radius:50%}
+.pv-url{flex:1;background:#fff;border-radius:7px;font-size:11.5px;color:#64748b;padding:4px 10px}
+.preview-box{position:relative;height:300px;background:#0f172a;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.preview-box img.pv-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.pv-overlay{position:absolute;inset:0;background:rgba(15,23,42,.55);display:none;z-index:1}
+.pv-text{position:relative;z-index:2;color:#fff;font-size:20px;font-weight:600;text-align:center;max-width:85%;padding:10px;text-shadow:0 2px 8px rgba(0,0,0,.5);white-space:pre-wrap}
+.pv-empty{color:#94a3b8;font-size:13px;z-index:1;text-align:center}
+.pv-caption{text-align:center;font-size:12px;color:#64748b;margin-top:6px}
+.pv-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none}
+.pv-controls{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:13px;color:#334155;align-items:center}
+.pv-controls label{display:flex;align-items:center;gap:8px}
+.pv-controls input[type=range]{width:120px}
+.pv-reset-row{margin-top:10px}
+.pv-reset{padding:6px 12px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:9px;font-size:12.5px;cursor:pointer;color:#334155}
+/* ---------- РЕДАКТИРОВАНИЕ САЙТА ---------- */
+.ed-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:14px}
+.ed-row label{width:180px;color:#334155;flex-shrink:0}
+.ed-row input{flex:1;padding:9px 12px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px;outline:none;font-family:inherit;min-width:0}
+.ed-row input:focus{border-color:#3b82f6}
+.ed-prices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ed-price-row{display:flex;gap:8px;align-items:center}
+.ed-price-row input.pname{flex:2;padding:9px 12px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px;outline:none;min-width:0}
+.ed-price-row input.pprice{flex:1;padding:9px 12px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px;outline:none;min-width:0}
+.ed-price-row input:focus{border-color:#3b82f6}
+.ed-del{width:38px;height:38px;border-radius:10px;border:1.5px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:15px;cursor:pointer;flex-shrink:0}
+.ed-del:hover{background:#fee2e2}
+.ed-add{padding:8px 14px;border:1.5px dashed #93c5fd;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#2563eb;margin-top:10px}
 </style>
 </head>
 <body>
@@ -132,7 +167,9 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
   <div class="hl">
     <h1>Посетители — в сети</h1>
     <button class="tab active" data-tab="guests">Посетители</button>
-    <button class="tab" data-tab="notify">Уведомления</button>
+    <button class="tab" data-tab="notify">Фото уведомление</button>
+    <button class="tab" data-tab="vnotify">Видео уведомление</button>
+    <button class="tab" data-tab="edit">Редактирование сайта</button>
   </div>
   <button class="logoutBtn" id="logoutBtn">Выйти</button>
 </header>
@@ -147,15 +184,42 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
   <div id="map"></div>
   <div class="rpanel" id="rpanel"></div>
 </main>
+
 <div class="notify-wrap" id="notifyTab" style="display:none">
-  <h2>Уведомление на сайте</h2>
+  <h2>Фото уведомление</h2>
+
+  <div class="pv-wrap">
+    <div class="preview-browser">
+      <div class="pv-bar">
+        <span class="pv-dot" style="background:#f87171"></span>
+        <span class="pv-dot" style="background:#fbbf24"></span>
+        <span class="pv-dot" style="background:#34d399"></span>
+        <span class="pv-url">freshdelivery — как это увидит гость</span>
+      </div>
+      <div class="preview-box" id="pvBox">
+        <img id="pvBgImg" class="pv-bg" alt="">
+        <div id="pvOverlay" class="pv-overlay"></div>
+        <div id="pvText" class="pv-text"></div>
+        <div id="pvEmpty" class="pv-empty">Здесь появится предпросмотр фото уведомления —<br>так его увидят посетители сайта</div>
+      </div>
+    </div>
+    <div class="pv-caption">Так фото уведомление будет выглядеть на экране посетителя</div>
+    <div class="pv-controls">
+      <label>↔ Влево / вправо <input type="range" id="posX" min="-200" max="200" value="0"><b id="posXVal">0</b></label>
+      <label>↕ Вверх / вниз <input type="range" id="posY" min="-200" max="200" value="0"><b id="posYVal">0</b></label>
+    </div>
+    <div class="pv-reset-row">
+      <button class="pv-reset" id="pvReset">Сбросить позицию</button>
+    </div>
+  </div>
+
   <div class="tpl-block">
     <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
     <div class="tpl-row" id="tplRow"></div>
   </div>
   <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
   <div class="n-opt">
-    <b>Цвет:</b>
+    <b>Цвет фона (пока картинка не загружена):</b>
     <div class="n-colors">
       <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
       <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
@@ -188,12 +252,108 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
   </div>
   <div class="n-status" id="nStatus"></div>
 </div>
+
+<div class="notify-wrap" id="vnotifyTab" style="display:none">
+  <h2>Видео уведомление</h2>
+  <div class="pv-wrap">
+    <div class="preview-browser">
+      <div class="pv-bar">
+        <span class="pv-dot" style="background:#f87171"></span>
+        <span class="pv-dot" style="background:#fbbf24"></span>
+        <span class="pv-dot" style="background:#34d399"></span>
+        <span class="pv-url">freshdelivery — как это увидит гость</span>
+      </div>
+      <div class="preview-box" id="vpvBox">
+        <video id="vpvVideo" class="pv-video" autoplay muted loop playsinline></video>
+        <div id="vpvText" class="pv-text"></div>
+        <div id="vpvEmpty" class="pv-empty">Здесь появится предпросмотр видео уведомления —<br>так его увидят посетители сайта</div>
+      </div>
+    </div>
+    <div class="pv-caption">Так видео уведомление будет выглядеть на экране посетителя</div>
+    <div class="pv-controls">
+      <label>↔ Влево / вправо <input type="range" id="vposX" min="-200" max="200" value="0"><b id="vposXVal">0</b></label>
+      <label>↕ Вверх / вниз <input type="range" id="vposY" min="-200" max="200" value="0"><b id="vposYVal">0</b></label>
+    </div>
+    <div class="pv-reset-row">
+      <button class="pv-reset" id="vpvReset">Сбросить позицию</button>
+    </div>
+  </div>
+
+  <div class="tpl-block">
+    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
+    <div class="tpl-row" id="vtplRow"></div>
+  </div>
+  <textarea id="vtext" placeholder="Текст видео уведомления для посетителей…"></textarea>
+  <div class="n-opt">
+    <b>Цвет фона (пока видео не загружено):</b>
+    <div class="n-colors">
+      <button class="vcbtn sel" data-vc="info" style="background:#2563eb" title="Синий"></button>
+      <button class="vcbtn" data-vc="warn" style="background:#d97706" title="Жёлтый"></button>
+      <button class="vcbtn" data-vc="danger" style="background:#dc2626" title="Красный"></button>
+    </div>
+    <label class="custom-color">Свой цвет: <input type="color" id="vnbgColor" value="#0f172a"></label>
+    <label><input type="checkbox" id="vfull" checked> Видео на весь экран (закрыть сайт целиком)</label>
+  </div>
+  <div class="n-media">
+    <div class="n-media-block">
+      <div class="n-media-title">🎬 Видеофон уведомления</div>
+      <input type="file" id="vFile" accept="video/*" style="display:none">
+      <button class="btn btn-stop" id="vBtn">Загрузить видео</button>
+      <button class="btn btn-stop" id="vDel">Убрать видео</button>
+      <div class="n-musinfo" id="vInfo">Видео не загружено</div>
+      <div class="note-sm">Видео играет в фоне без звука, по кругу — как заставка. Текст ложится поверх. Лучше всего MP4 весом до 20 МБ: тяжёлое видео долго грузится у гостей.</div>
+    </div>
+  </div>
+  <div class="n-actions">
+    <button class="btn btn-go" id="vSet">Опубликовать</button>
+    <button class="btn btn-stop" id="vClearBtn">Снять видео уведомление</button>
+  </div>
+  <div class="n-status" id="vStatus"></div>
+</div>
+
+<div class="notify-wrap" id="editTab" style="display:none">
+  <h2>Редактирование сайта</h2>
+
+  <div class="tpl-block">
+    <div class="tpl-title">📞 Контактные данные — они будут показываться на сайте</div>
+    <div class="ed-row"><label>Телефон:</label><input id="cPhone" placeholder="+7 (900) 000-00-00"></div>
+    <div class="ed-row"><label>WhatsApp:</label><input id="cWhats" placeholder="номер в формате +79000000000"></div>
+    <div class="ed-row"><label>Telegram:</label><input id="cTg" placeholder="@username или ссылка"></div>
+    <div class="ed-row"><label>E-mail:</label><input id="cMail" placeholder="mail@example.com"></div>
+    <div class="ed-row"><label>Адрес:</label><input id="cAddr" placeholder="г. Волгоград, ул. ..., д. ..."></div>
+    <div class="ed-row"><label>Часы работы:</label><input id="cHours" placeholder="Ежедневно с 9:00 до 22:00"></div>
+  </div>
+
+  <div class="tpl-block">
+    <div class="tpl-title">💰 Стоимость — условия доставки</div>
+    <div class="ed-row"><label>Базовая доставка (₽):</label><input id="pDelivery" placeholder="150" inputmode="numeric"></div>
+    <div class="ed-row"><label>Минимальный заказ (₽):</label><input id="pMinOrder" placeholder="500" inputmode="numeric"></div>
+    <div class="ed-row"><label>Бесплатно от суммы (₽):</label><input id="pFreeFrom" placeholder="1500" inputmode="numeric"></div>
+  </div>
+
+  <div class="tpl-block">
+    <div class="tpl-title">🧾 Цены на товары — название и стоимость</div>
+    <div class="ed-prices" id="priceRows"></div>
+    <button class="ed-add" id="priceAdd">+ Добавить позицию</button>
+    <div class="note-sm">Удалённая строка исчезнет после сохранения. Цена — только число, без «₽» и пробелов.</div>
+  </div>
+
+  <div class="n-actions">
+    <button class="btn btn-go" id="siteSet">Сохранить изменения</button>
+  </div>
+  <div class="n-status" id="siteStatus"></div>
+</div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
-var API = location.origin + '/api/admin/';
+/* АДРЕС СЕРВЕРА: если файл открыт с диска (file://) — стучимся напрямую на Render */
+var SERVER_ORIGIN = location.origin;
+if(location.protocol==='file:'||location.hostname===''||location.hostname==='localhost'){
+  SERVER_ORIGIN='https://freshdelivery-server.onrender.com';
+}
+var API = SERVER_ORIGIN + '/api/admin/';
 var pass = '';
 try { pass = localStorage.getItem('fd_admin_pass') || ''; } catch (e) {}
 var data = null, cityFilter = null, selVid = null, curTab = 'guests', map = null, markers = [];
@@ -245,7 +405,6 @@ function ipPhrase(n){
   return 'с '+n+' разных IP';
 }
 function fmtCoord(v){return (v==null?'—':Number(v).toFixed(2));}
-/* Разбор строки устройства на части: ОС, версия, разрядность, архитектура, ядра, ОЗУ */
 function parseDevice(m){
   m=String(m||'');
   var out={os:'',ver:'',bits:'',arch:'',cores:'',ram:''};
@@ -280,6 +439,9 @@ document.getElementById('loginBtn').onclick=function(){
     document.getElementById('login').style.display='none';
     document.getElementById('app').style.display='block';
     refresh();
+  }).catch(function(){
+    m.className='msg err';
+    m.textContent='Не удалось связаться с сервером. Если файл открыт с диска — залей его в папку public на Render и открой freshdelivery-server.onrender.com/admin.html';
   });
 };
 document.getElementById('pass').addEventListener('keydown',function(e){
@@ -377,7 +539,6 @@ function renderPanel(){
     if(bx)bx.onclick=closePanel;
     return;
   }
-  /* — Сколько раз заходил на сайт — */
   var h=title;
   h+='<div class="block"><div class="b-title">⏱ Сколько раз заходил на сайт</div>';
   list.forEach(function(g){
@@ -386,7 +547,6 @@ function renderPanel(){
   });
   h+='</div>';
 
-  /* — Гости этого города — */
   h+='<div class="sec-title" style="margin-top:4px">ГОСТИ ЭТОГО ГОРОДА</div>';
   list.forEach(function(g){
     var selCls=(selVid===g.vid)?'box-shadow:0 0 0 2px #2563eb;':'';
@@ -438,7 +598,6 @@ function renderPanel(){
     h+=guestRow(21,'🛡 Блокировщик рекламы', g.adblock?esc(g.adblock):'—');
     h+=guestRow(22,'🔔 Разрешения сайта', g.notifPerm?esc(g.notifPerm):'—');
     h+=guestRow(23,'🧭 Компас и наклон', (g.compass||g.tilt)?[g.compass,g.tilt].filter(Boolean).join(' · '):'— <span class="note">нет компаса (ПК, iPhone)</span>');
-    /* 24. Оператор связи + история подключений */
     var OP22=[[/mts|мтс/i,'МТС'],[/megafon|мегафон/i,'МегаФон'],[/beeline|билайн|vimpelcom/i,'Билайн'],[/tele2|теле2/i,'Теле2'],[/yota|skartel|скартел/i,'Yota'],[/rostelecom|ростелеком/i,'Ростелеком'],[/motiv|мотив/i,'Мотив'],[/tinkoff|тинькофф/i,'Тинькофф Мобайл'],[/sbermob|сбер/i,'СберМобайл']];
     var opStr22=(g.operator||'')+' '+(g.isp||'')+' '+(g.net||'');
     var op22=null;
@@ -498,25 +657,62 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
     curTab=el.getAttribute('data-tab');
     document.getElementById('mainGuests').style.display=curTab==='guests'?'grid':'none';
     document.getElementById('notifyTab').style.display=curTab==='notify'?'block':'none';
+    document.getElementById('vnotifyTab').style.display=curTab==='vnotify'?'block':'none';
+    document.getElementById('editTab').style.display=curTab==='edit'?'block':'none';
     if(curTab==='notify')loadNotify();
+    else if(curTab==='vnotify')loadVNotify();
+    else if(curTab==='edit')loadSite();
     else if(map)setTimeout(function(){map.invalidateSize();},60);
   };
 });
 
-/* ---------- УВЕДОМЛЕНИЯ ---------- */
+/* ---------- ПРЕДПРОСМОТР: ФОТО ---------- */
+var CLR={info:'#2563eb',warn:'#d97706',danger:'#dc2626'};
+function pvBgColor(){return curBgColor||CLR[curColor]||'#2563eb';}
+function updatePreview(){
+  var text=document.getElementById('ntext').value;
+  var t=document.getElementById('pvText'),e=document.getElementById('pvEmpty');
+  var box=document.getElementById('pvBox');
+  var x=Number(document.getElementById('posX').value)||0;
+  var y=Number(document.getElementById('posY').value)||0;
+  document.getElementById('posXVal').textContent=x;
+  document.getElementById('posYVal').textContent=y;
+  t.textContent=text;
+  t.style.transform='translate('+x+'px,'+y+'px)';
+  e.style.display=text.trim()?'none':'block';
+  var bi=document.getElementById('pvBgImg');
+  var src=document.getElementById('bgImg').src;
+  if(src){bi.src=src;bi.style.display='block';}
+  else{bi.removeAttribute('src');bi.style.display='none';}
+  box.style.background=src?'#0f172a':pvBgColor();
+  document.getElementById('pvOverlay').style.display=document.getElementById('nfull').checked?'block':'none';
+}
+document.getElementById('ntext').addEventListener('input',updatePreview);
+document.getElementById('posX').addEventListener('input',updatePreview);
+document.getElementById('posY').addEventListener('input',updatePreview);
+document.getElementById('nfull').addEventListener('change',updatePreview);
+document.getElementById('pvReset').onclick=function(){
+  document.getElementById('posX').value=0;
+  document.getElementById('posY').value=0;
+  updatePreview();
+};
+
+/* ---------- УВЕДОМЛЕНИЯ: ФОТО ---------- */
 var curColor='info';
-var curBgColor=''; /* пусто = используется цвет из кнопок выше */
+var curBgColor='';
 Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
   el.onclick=function(){
     Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
     el.classList.add('sel');
     curColor=el.getAttribute('data-c');
     curBgColor='';
+    updatePreview();
   };
 });
 document.getElementById('nbgColor').oninput=function(){
   curBgColor=this.value;
   Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
+  updatePreview();
 };
 
 /* — Шаблоны — */
@@ -536,7 +732,7 @@ var TPL=[
     var b=document.createElement('button');
     b.className='tpl-btn';
     b.textContent=(i+1)+'. '+t;
-    b.onclick=function(){document.getElementById('ntext').value=t;};
+    b.onclick=function(){document.getElementById('ntext').value=t;updatePreview();};
     row.appendChild(b);
   });
 })();
@@ -546,6 +742,7 @@ function showBgPrev(src){
   var p=document.getElementById('bgPrev');
   if(src){document.getElementById('bgImg').src=src;p.style.display='block';}
   else{p.style.display='none';document.getElementById('bgImg').src='';}
+  updatePreview();
 }
 document.getElementById('bgBtn').onclick=function(){document.getElementById('bgFile').click();};
 document.getElementById('bgFile').onchange=function(){
@@ -556,17 +753,19 @@ document.getElementById('bgFile').onchange=function(){
   var r=new FileReader();
   r.onload=function(){
     api('upload_bg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:r.result})},function(j){
-      if(j.ok){st.textContent='Картинка фона загружена.';showBgPrev(r.result);}
+      if(j.ok){st.textContent='Картинка фона загружена.';}
       else st.textContent='Ошибка картинки: '+(j.error||'?');
     });
+    showBgPrev(r.result);
   };
   r.readAsDataURL(f);
   this.value='';
 };
 document.getElementById('bgClear').onclick=function(){
   api('upload_bg_clear',{method:'POST'},function(j){
-    if(j.ok){showBgPrev(null);document.getElementById('nStatus').textContent='Картинка фона убрана.';}
+    if(j.ok){document.getElementById('nStatus').textContent='Картинка фона убрана.';}
   });
+  showBgPrev(null);
 };
 
 /* — Музыка — */
@@ -597,7 +796,6 @@ document.getElementById('musClear').onclick=function(){
     }
   });
 };
-var volTimer=null;
 function setVolLabel(v){document.getElementById('nvolVal').textContent=v+'%';}
 document.getElementById('nvol').oninput=function(){setVolLabel(this.value);};
 document.getElementById('nvol').onchange=function(){
@@ -620,12 +818,16 @@ function loadNotify(){
     curBgColor=n.bgColor||'';
     if(curBgColor)document.getElementById('nbgColor').value=curBgColor;
     if(n.bgImage)showBgPrev(location.origin+n.bgImage);
+    else showBgPrev(null);
     if(n.musicTitle)document.getElementById('musInfo').textContent='Сейчас играет: '+n.musicTitle;
     else document.getElementById('musInfo').textContent='Музыка не загружена';
     var vol=(typeof n.volume==='number')?n.volume:35;
     document.getElementById('nvol').value=vol;
     setVolLabel(vol);
+    document.getElementById('posX').value=(typeof n.posX==='number')?n.posX:0;
+    document.getElementById('posY').value=(typeof n.posY==='number')?n.posY:0;
     document.getElementById('nStatus').textContent=n.text?('Опубликовано: '+tsStr(n.ts)):'Уведомление сейчас не активно.';
+    updatePreview();
   });
 }
 document.getElementById('nSet').onclick=function(){
@@ -634,13 +836,224 @@ document.getElementById('nSet').onclick=function(){
   if(!text){st.textContent='Введите текст уведомления.';return;}
   st.textContent='Публикуем…';
   api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0})},
+    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0,
+      posX:Number(document.getElementById('posX').value)||0,
+      posY:Number(document.getElementById('posY').value)||0})},
     function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
 };
 document.getElementById('nClear').onclick=function(){
   api('notify_clear',{method:'POST'},function(){
     document.getElementById('ntext').value='';
     document.getElementById('nStatus').textContent='Уведомление снято.';
+    updatePreview();
+  });
+};
+
+
+/* ---------- ВИДЕО УВЕДОМЛЕНИЕ ---------- */
+var vColor='info';
+var vBgColor='';
+var CLR_V={info:'#2563eb',warn:'#d97706',danger:'#dc2626'};
+function vPvBgColor(){return vBgColor||CLR_V[vColor]||'#2563eb';}
+function updateVPreview(){
+  var text=document.getElementById('vtext').value;
+  var t=document.getElementById('vpvText'),e=document.getElementById('vpvEmpty');
+  var box=document.getElementById('vpvBox');
+  var x=Number(document.getElementById('vposX').value)||0;
+  var y=Number(document.getElementById('vposY').value)||0;
+  document.getElementById('vposXVal').textContent=x;
+  document.getElementById('vposYVal').textContent=y;
+  t.textContent=text;
+  t.style.transform='translate('+x+'px,'+y+'px)';
+  e.style.display=text.trim()?'none':'block';
+  var vid=document.getElementById('vpvVideo');
+  if(vid.getAttribute('src')){
+    vid.style.display='block';
+    if(vid.paused)vid.play().catch(function(){});
+    box.style.background='#0f172a';
+  }else{
+    vid.style.display='none';
+    box.style.background=vPvBgColor();
+  }
+}
+document.getElementById('vtext').addEventListener('input',updateVPreview);
+document.getElementById('vposX').addEventListener('input',updateVPreview);
+document.getElementById('vposY').addEventListener('input',updateVPreview);
+document.getElementById('vpvReset').onclick=function(){
+  document.getElementById('vposX').value=0;
+  document.getElementById('vposY').value=0;
+  updateVPreview();
+};
+Array.prototype.forEach.call(document.querySelectorAll('.vcbtn'),function(el){
+  el.onclick=function(){
+    Array.prototype.forEach.call(document.querySelectorAll('.vcbtn'),function(c){c.classList.remove('sel');});
+    el.classList.add('sel');
+    vColor=el.getAttribute('data-vc');
+    vBgColor='';
+    updateVPreview();
+  };
+});
+document.getElementById('vnbgColor').oninput=function(){
+  vBgColor=this.value;
+  Array.prototype.forEach.call(document.querySelectorAll('.vcbtn'),function(c){c.classList.remove('sel');});
+  updateVPreview();
+};
+(function(){
+  var row=document.getElementById('vtplRow');
+  TPL.forEach(function(t,i){
+    var b=document.createElement('button');
+    b.className='tpl-btn';
+    b.textContent=(i+1)+'. '+t;
+    b.onclick=function(){document.getElementById('vtext').value=t;updateVPreview();};
+    row.appendChild(b);
+  });
+})();
+function setVidPrev(src){
+  var vid=document.getElementById('vpvVideo');
+  if(src){vid.src=src;vid.style.display='block';vid.play().catch(function(){});}
+  else{vid.removeAttribute('src');vid.load();vid.style.display='none';}
+  updateVPreview();
+}
+document.getElementById('vBtn').onclick=function(){document.getElementById('vFile').click();};
+document.getElementById('vFile').onchange=function(){
+  var f=this.files[0];
+  if(!f)return;
+  var st=document.getElementById('vStatus');
+  st.textContent='Загружаем видео…';
+  var r=new FileReader();
+  r.onload=function(){
+    api('upload_video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:r.result,name:f.name})},function(j){
+      if(j.ok){
+        st.textContent='Видео загружено.';
+        document.getElementById('vInfo').textContent='Сейчас в фоне: '+f.name;
+      }
+      else st.textContent='Ошибка видео: '+(j.error||'?');
+    });
+    setVidPrev(URL.createObjectURL(f));
+  };
+  r.readAsDataURL(f);
+  this.value='';
+};
+document.getElementById('vDel').onclick=function(){
+  api('upload_video_clear',{method:'POST'},function(j){
+    if(j.ok){
+      document.getElementById('vInfo').textContent='Видео не загружено';
+      document.getElementById('vStatus').textContent='Видео убрано.';
+    }
+  });
+  setVidPrev(null);
+};
+function loadVNotify(){
+  api('vnotify_get',{},function(n){
+    document.getElementById('vtext').value=n.text||'';
+    document.getElementById('vfull').checked=(n.full===undefined)?true:!!n.full;
+    if(n.color){
+      vColor=n.color;
+      Array.prototype.forEach.call(document.querySelectorAll('.vcbtn'),function(c){
+        c.classList.toggle('sel',c.getAttribute('data-vc')===n.color);
+      });
+    }
+    vBgColor=n.bgColor||'';
+    if(vBgColor)document.getElementById('vnbgColor').value=vBgColor;
+    document.getElementById('vposX').value=(typeof n.posX==='number')?n.posX:0;
+    document.getElementById('vposY').value=(typeof n.posY==='number')?n.posY:0;
+    if(n.video){setVidPrev(location.origin+n.video);if(n.videoTitle)document.getElementById('vInfo').textContent='Сейчас в фоне: '+n.videoTitle;}
+    else{setVidPrev(null);document.getElementById('vInfo').textContent='Видео не загружено';}
+    document.getElementById('vStatus').textContent=n.text?('Опубликовано: '+tsStr(n.ts)):'Видео уведомление сейчас не активно.';
+    updateVPreview();
+  });
+}
+document.getElementById('vSet').onclick=function(){
+  var text=document.getElementById('vtext').value.trim();
+  var st=document.getElementById('vStatus');
+  if(!text){st.textContent='Введите текст видео уведомления.';return;}
+  st.textContent='Публикуем…';
+  api('vnotify_set',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text:text,color:vColor,bgColor:vBgColor,
+      full:document.getElementById('vfull').checked,
+      posX:Number(document.getElementById('vposX').value)||0,
+      posY:Number(document.getElementById('vposY').value)||0})},
+    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
+};
+document.getElementById('vClearBtn').onclick=function(){
+  api('vnotify_clear',{method:'POST'},function(){
+    document.getElementById('vtext').value='';
+    document.getElementById('vStatus').textContent='Видео уведомление снято.';
+    updateVPreview();
+  });
+};
+
+/* ---------- РЕДАКТИРОВАНИЕ САЙТА ---------- */
+function addPriceRow(name,val){
+  var row=document.createElement('div');
+  row.className='ed-price-row';
+  var n=document.createElement('input');
+  n.className='pname';
+  n.placeholder='Название товара';
+  n.value=name||'';
+  var p=document.createElement('input');
+  p.className='pprice';
+  p.placeholder='Цена, ₽';
+  p.inputmode='numeric';
+  p.value=(val===undefined||val===null)?'':String(val);
+  var d=document.createElement('button');
+  d.className='ed-del';
+  d.textContent='✕';
+  d.title='Удалить строку';
+  d.onclick=function(){row.remove();};
+  row.appendChild(n);row.appendChild(p);row.appendChild(d);
+  document.getElementById('priceRows').appendChild(row);
+}
+document.getElementById('priceAdd').onclick=function(){addPriceRow('','');};
+function loadSite(){
+  api('site_get',{},function(s){
+    s=s||{};
+    var c=s.contacts||{};
+    document.getElementById('cPhone').value=c.phone||'';
+    document.getElementById('cWhats').value=c.whatsapp||'';
+    document.getElementById('cTg').value=c.telegram||'';
+    document.getElementById('cMail').value=c.email||'';
+    document.getElementById('cAddr').value=c.address||'';
+    document.getElementById('cHours').value=c.hours||'';
+    var p=s.prices||{};
+    document.getElementById('pDelivery').value=(p.delivery===undefined?'':p.delivery);
+    document.getElementById('pMinOrder').value=(p.minOrder===undefined?'':p.minOrder);
+    document.getElementById('pFreeFrom').value=(p.freeFrom===undefined?'':p.freeFrom);
+    var rows=document.getElementById('priceRows');
+    rows.innerHTML='';
+    var items=s.items||[];
+    if(items.length){items.forEach(function(it){addPriceRow(it.name,it.price);});}
+    else addPriceRow('','');
+    document.getElementById('siteStatus').textContent=s.ts?('Изменено: '+tsStr(s.ts)):'Пока не сохранялось — заполни поля и нажми «Сохранить изменения».';
+  });
+}
+document.getElementById('siteSet').onclick=function(){
+  var st=document.getElementById('siteStatus');
+  st.textContent='Сохраняем…';
+  var items=[];
+  Array.prototype.forEach.call(document.querySelectorAll('.ed-price-row'),function(row){
+    var n=row.querySelector('.pname').value.trim();
+    var pv=Number(row.querySelector('.pprice').value)||0;
+    if(n)items.push({name:n,price:pv});
+  });
+  var body={
+    contacts:{
+      phone:document.getElementById('cPhone').value.trim(),
+      whatsapp:document.getElementById('cWhats').value.trim(),
+      telegram:document.getElementById('cTg').value.trim(),
+      email:document.getElementById('cMail').value.trim(),
+      address:document.getElementById('cAddr').value.trim(),
+      hours:document.getElementById('cHours').value.trim()
+    },
+    prices:{
+      delivery:Number(document.getElementById('pDelivery').value)||0,
+      minOrder:Number(document.getElementById('pMinOrder').value)||0,
+      freeFrom:Number(document.getElementById('pFreeFrom').value)||0
+    },
+    items:items
+  };
+  api('site_set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},function(j){
+    st.textContent=j.ok?'Сохранено! Сайт обновится в течение минуты.':'Ошибка: '+(j.error||'?');
   });
 };
 
@@ -653,7 +1066,7 @@ if(pass){
       document.getElementById('app').style.display='block';
       refresh();
     }
-  });
+  }).catch(function(){});
 }
 </script>
 </body>
