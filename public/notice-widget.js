@@ -19,8 +19,10 @@
    NEW: мягкий отпечаток (soft) — из устойчивых признаков железа,
    не меняется при анти-трекерах и «плавающем» canvas.
    NEW: видео-уведомление — показывается виджетом и «на весь экран»,
-   и баннером; звук включается сам после первого касания гостя
-   и переключается кнопкой 🔊/🔇.
+   и баннером; звук управляется из админки (флажок «Звук видео»):
+   выключен — видео всегда беззвучное, включён — видео идёт со звуком
+   (если браузер запретил автозапуск со звуком — включит после
+   первого касания гостя). Кнопок звука на сайте нет.
    NEW: музыка уведомления играет после первого касания гостя.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
@@ -817,6 +819,7 @@
           try { dismissedV = parseInt(localStorage.getItem(VDISMISS_KEY) || '0', 10); } catch (e) {}
           if (dismissedV >= (n.videoPublishedAt || 0)) return;
           var isFull = !!n.videoFull;
+          var soundOn = !!n.videoSound; /* звук включает админ, не гость */
           function addVideo() {
             var b = document.createElement('div');
             b.style.cssText = isFull
@@ -825,7 +828,7 @@
             var v = document.createElement('video');
             v.src = base + n.videoUrl;
             v.autoplay = true; v.loop = true; v.playsInline = true;
-            v.muted = true; /* старт без звука — иначе браузер заблокирует автозапуск */
+            v.muted = !soundOn; /* без звука, если в админке звук выключен */
             v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
             var t = document.createElement('div');
             t.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 40px;text-align:center;pointer-events:none;';
@@ -835,35 +838,27 @@
             span.style.transform = 'translate(' + (n.videoPosX || 0) + 'px,' + (n.videoPosY || 0) + 'px)';
             t.appendChild(span);
 
-            /* --- кнопка звука: 🔇 по умолчанию, клик включает и выключает --- */
-            var snd = document.createElement('button');
-            snd.textContent = '🔇';
-            snd.setAttribute('aria-label', 'Звук');
-            snd.style.cssText = 'position:absolute;right:14px;bottom:14px;z-index:6;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;';
-            function setSnd(on) {
-              v.muted = !on;
-              snd.textContent = on ? '🔊' : '🔇';
-              try { v.play(); } catch (err) {}
+            /* Звук включён в админке: пробуем играть сразу со звуком.
+               Если браузер запретил автозапуск со звуком — включаем звук
+               после первого касания гостя (обойти политику нельзя). */
+            if (soundOn) {
+              var p = v.play();
+              if (p && p.catch) {
+                p.catch(function () {
+                  v.muted = true;
+                  var un = function () {
+                    v.muted = false;
+                    document.removeEventListener('pointerdown', un, true);
+                    document.removeEventListener('touchstart', un, true);
+                    document.removeEventListener('keydown', un, true);
+                    try { v.play(); } catch (e2) {}
+                  };
+                  document.addEventListener('pointerdown', un, true);
+                  document.addEventListener('touchstart', un, true);
+                  document.addEventListener('keydown', un, true);
+                });
+              }
             }
-            var sndTouched = false;
-            snd.onclick = function (e) {
-              e.stopPropagation();
-              sndTouched = true;
-              setSnd(!v.muted);
-            };
-            b.appendChild(snd);
-
-            /* --- звук включается сам после первого касания гостя --- */
-            var unmute = function () {
-              if (sndTouched) return; /* гость уже решил сам — не мешаем */
-              setSnd(true);
-              document.removeEventListener('click', unmute, true);
-              document.removeEventListener('touchstart', unmute, true);
-              document.removeEventListener('keydown', unmute, true);
-            };
-            document.addEventListener('click', unmute, true);
-            document.addEventListener('touchstart', unmute, true);
-            document.addEventListener('keydown', unmute, true);
 
             if (!isFull) {
               var x = document.createElement('button');
