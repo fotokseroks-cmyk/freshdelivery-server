@@ -90,22 +90,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .tpl-row{display:flex;flex-wrap:wrap;gap:8px}
 .tpl-btn{padding:8px 12px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#334155}
 .tpl-btn:hover{border-color:#3b82f6;color:#2563eb}
-.noti-layout{display:grid;grid-template-columns:250px minmax(300px,1fr) 330px;gap:14px;align-items:start}
-@media(max-width:1150px){.noti-layout{grid-template-columns:1fr 1fr}.noti-center{grid-column:1/-1;order:-1}}
-@media(max-width:720px){.noti-layout{grid-template-columns:1fr}}
-.tpl-cards{display:flex;flex-direction:column;gap:8px}
-.tcard{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;border:1.5px solid #dbe4f0;background:linear-gradient(180deg,#f8fafc,#ffffff);border-radius:12px;cursor:pointer;transition:all .15s;font-family:inherit}
-.tcard:hover{border-color:#3b82f6;box-shadow:0 4px 14px rgba(37,99,235,.14);transform:translateY(-1px)}
-.tcard-ico{font-size:22px;line-height:1.2;flex:none}
-.tcard-main{display:block;min-width:0}
-.tcard-t{display:block;font-size:13.5px;font-weight:700;color:#1e293b}
-.tcard-d{display:block;font-size:12px;color:#64748b;margin-top:3px;line-height:1.35}
-.n-prev-box{display:flex;flex-direction:column}
-.big-mon{position:relative;width:100%;height:360px;border-radius:16px;overflow:hidden;background:#0b1220;display:flex;align-items:center;justify-content:center;border:1px solid #1e293b;box-shadow:inset 0 0 80px rgba(0,0,0,.55),0 10px 30px rgba(15,23,42,.25)}
-#nPrevBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
-.n-prev-text{position:relative;z-index:2;color:#fff;font-size:20px;font-weight:600;text-align:center;line-height:1.45;max-width:88%;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.n-prev-text.empty{color:#64748b;font-weight:400;font-size:15px}
-.n-prev-clock{position:absolute;z-index:2;bottom:16px;left:0;right:0;text-align:center;color:#94a3b8;font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .n-opt{margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
 .n-colors{display:flex;gap:8px}
 .cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
@@ -128,88 +112,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
 .btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
 .n-status{margin-top:12px;font-size:13px;color:#64748b}
-
-/* ---------- вкладки видео и редактирования ---------- */
-.vrow{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px;color:#334155}
-.vrow input[type=range]{flex:1}
-.vlbl{min-width:70px;font-size:13px;color:#64748b}
-.pos-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.pos-btn{padding:8px 14px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#334155}
-.pos-btn:hover{border-color:#3b82f6;color:#2563eb}
-.pos-btn.sel{background:#2563eb;border-color:#2563eb;color:#fff}
-.prev-monitor{width:100%;max-width:640px;height:300px;margin:14px auto 4px;border-radius:14px;border:2px solid #cbd5e1;position:relative;overflow:hidden;background:#0f172a}
-.prev-monitor .pm-text{position:absolute;color:#fff;font-size:17px;font-weight:600;text-align:center;max-width:90%;text-shadow:0 2px 8px rgba(0,0,0,.6);transform:translate(-50%,-50%);white-space:pre-line}
-.prev-monitor video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-.pm-caption{font-size:12px;color:#64748b;text-align:center;margin-top:4px}
-.edit-field{margin-bottom:12px}
-.edit-field label{display:block;font-size:13px;color:#64748b;margin-bottom:4px}
-.edit-field input,.edit-field textarea{width:100%;padding:10px 12px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box}
-.edit-field textarea{min-height:64px;resize:vertical}
-.cont-prev{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}
-.cont-prev h4{margin:0 0 10px;font-size:15px}
-.cont-prev p{margin:6px 0;font-size:13px;color:#334155;white-space:pre-line}
-
-/* ---------- КОМПАКТНЫЙ РЕЖИМ ---------- */
-.notify-wrap{padding:12px 16px;max-width:1080px}
-.notify-wrap h2{font-size:16px;margin:2px 0 8px}
-.cmp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
-.cmp-head .n-status{margin:0;text-align:right;flex:1;font-size:12.5px}
-.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
-@media(max-width:880px){.cmp-grid{grid-template-columns:1fr}}
-.fold{background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden}
-.fold summary{padding:9px 12px;font-size:13.5px;font-weight:700;color:#1d4ed8;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
-.fold summary::-webkit-details-marker{display:none}
-.fold summary::after{content:'▾';margin-left:auto;color:#94a3b8;font-size:12px;transition:transform .15s}
-.fold:not([open]) summary::after{transform:rotate(-90deg)}
-.fold-body{padding:2px 12px 12px}
-.tpl-block.cmp{margin-bottom:0}
-#ntext{height:80px;font-size:13.5px;padding:10px}
-.n-opt.cmp-opt{margin-top:8px;gap:10px;font-size:13px}
-.cbtn{width:28px;height:28px;border-radius:8px}
-.btn.sm{padding:7px 14px;font-size:13px}
-.btnrow{display:flex;gap:6px;flex-wrap:wrap}
-.n-media-block{padding:10px 12px}
-.n-media-block .btn{padding:7px 12px;font-size:12.5px;margin:0 6px 0 0}
-.n-musinfo{margin-top:6px;font-size:12.5px}
-.n-vol{margin-top:6px;font-size:12.5px}
-.n-vol input[type=range]{max-width:180px}
-.note-sm{font-size:11.5px;margin-top:6px}
-.bg-prev img{max-height:84px}
-.n-actions{margin-top:10px}
-.chk{display:block;margin:6px 0;font-size:13.5px}
-.vrow{margin:6px 0;font-size:13px}
-.pos-btns{margin:6px 0;gap:6px}
-.pos-btn{padding:6px 10px;font-size:12.5px}
-.inp{padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px}
-.prev-monitor{height:200px;margin:8px auto 2px}
-.edit-field{margin-bottom:8px}
-.edit-field label{font-size:12.5px;margin-bottom:3px}
-.edit-field input,.edit-field textarea{padding:8px 10px;font-size:13.5px}
-.edit-field textarea{min-height:50px}
-.cont-prev{padding:12px;margin-top:0}
-.cont-prev h4{font-size:14px;margin-bottom:6px}
-.cont-prev p{margin:4px 0;font-size:12.5px}
-.bn-prev{position:relative;height:130px;border-radius:12px;background:#0f172a center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;overflow:hidden;margin-top:10px}
-.bn-prev::before{content:'';position:absolute;inset:0;background:rgba(10,15,30,.45)}
-.bn-prev>*{position:relative;margin:0}
-.bn-prev .bp-t{font-size:17px;font-weight:700;margin-bottom:4px}
-.bn-prev .bp-s{font-size:12.5px;opacity:.9;margin-bottom:9px}
-.bn-prev .bp-btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:600}
-
-/* --- Карточка последней публикации --- */
-.pub-card{margin-top:12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#e8f7ee,#d3f1de);border:1px solid #9fdcb4;box-shadow:0 2px 10px rgba(46,160,90,.15)}
-.pub-card .pc-top{display:flex;align-items:center;gap:8px;font-weight:800;color:#1c7c42;font-size:15px}
-.pub-card .pc-dt{font-size:21px;font-weight:800;color:#124d2b;margin-top:6px;letter-spacing:.3px}
-.pub-card .pc-src{font-size:12.5px;color:#2e7d48;margin-top:4px}
-.pub-card .pc-txt{font-size:12.5px;color:#41654e;margin-top:4px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.pub-card .pc-hint{font-size:11.5px;color:#5f8a6e;margin-top:6px}
-.pub-log{margin-top:10px;border-top:1px dashed #a5cfb3;padding-top:8px}
-.pub-log .pl-title{font-size:11.5px;font-weight:700;color:#3f7a54;margin-bottom:5px}
-.pub-log .pl-row{display:flex;gap:8px;align-items:baseline;font-size:12px;color:#3a5a46;padding:2.5px 0}
-.pub-log .pl-row b{color:#124d2b;white-space:nowrap}
-.pub-log .pl-row .pl-src{white-space:nowrap}
-.pub-card-empty{margin-top:12px;padding:10px 14px;border-radius:12px;background:#f4f6fa;border:1px dashed #c9d5e6;color:#7d90ad;font-size:12.5px}
-
 </style>
 </head>
 <body>
@@ -231,8 +133,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
     <h1>Посетители — в сети</h1>
     <button class="tab active" data-tab="guests">Посетители</button>
     <button class="tab" data-tab="notify">Уведомления</button>
-    <button class="tab" data-tab="video">Видео</button>
-    <button class="tab" data-tab="edit">Редактирование сайта</button>
   </div>
   <button class="logoutBtn" id="logoutBtn">Выйти</button>
 </header>
@@ -248,214 +148,45 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
   <div class="rpanel" id="rpanel"></div>
 </main>
 <div class="notify-wrap" id="notifyTab" style="display:none">
-  <div class="cmp-head"><h2>Уведомление на сайте</h2><div class="n-status" id="nStatus"></div></div>
-  <div class="noti-layout">
-    <div class="noti-col noti-left">
-      <div class="tpl-block cmp">
-        <div class="tpl-title">Шаблоны — нажмите на карточку, и текст подставится</div>
-        <div class="tpl-cards" id="nTplCards"></div>
-      </div>
+  <h2>Уведомление на сайте</h2>
+  <div class="tpl-block">
+    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
+    <div class="tpl-row" id="tplRow"></div>
+  </div>
+  <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
+  <div class="n-opt">
+    <b>Цвет:</b>
+    <div class="n-colors">
+      <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
+      <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
+      <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
     </div>
-    <div class="noti-col noti-center">
-      <div class="tpl-block cmp n-prev-box">
-        <div class="tpl-title">🖥 Как увидит гость — экран обновляется сразу</div>
-        <div class="big-mon" id="nPrevMon">
-          <img id="nPrevBg" alt="" style="display:none">
-          <div class="n-prev-text empty" id="nPrevText">Здесь появится текст уведомления</div>
-          <div class="n-prev-clock" id="nPrevClock" style="display:none"></div>
-        </div>
-      </div>
+    <label class="custom-color">Свой цвет: <input type="color" id="nbgColor" value="#0f172a"></label>
+    <label><input type="checkbox" id="nfull"> Полностью закрыть сайт (тёмный экран без закрытия)</label>
+  </div>
+  <div class="n-media">
+    <div class="n-media-block">
+      <div class="n-media-title">🖼 Фон тёмного экрана</div>
+      <input type="file" id="bgFile" accept="image/*" style="display:none">
+      <button class="btn btn-stop" id="bgBtn">Загрузить картинку фона</button>
+      <button class="btn btn-stop" id="bgClear">Убрать картинку</button>
+      <div class="bg-prev" id="bgPrev" style="display:none"><img id="bgImg" alt=""></div>
     </div>
-    <div class="noti-col noti-right">
-      <div class="tpl-block cmp">
-        <div class="tpl-title">Текст уведомления</div>
-        <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
-        <div class="n-opt cmp-opt">
-          <b>Цвет:</b>
-          <div class="n-colors">
-            <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
-            <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
-            <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
-          </div>
-          <label class="custom-color">Свой цвет: <input type="color" id="nbgColor" value="#0f172a"></label>
-          <label><input type="checkbox" id="nfull"> Полностью закрыть сайт</label>
-        </div>
-      </div>
-      <details class="fold" open>
-        <summary>🖼 Фон тёмного экрана <span class="fold-hint" id="bgHint"></span></summary>
-        <div class="fold-body">
-          <input type="file" id="bgFile" accept="image/*" style="display:none">
-          <div class="btnrow">
-            <button class="btn btn-stop" id="bgBtn">Загрузить картинку</button>
-            <button class="btn btn-stop" id="bgClear">Убрать</button>
-          </div>
-          <div class="bg-prev" id="bgPrev" style="display:none"><img id="bgImg" alt=""></div>
-        </div>
-      </details>
-      <details class="fold">
-        <summary>🎵 Фоновая музыка <span class="fold-hint" id="musHint"></span></summary>
-        <div class="fold-body">
-          <input type="file" id="musFile" accept="audio/*" style="display:none">
-          <div class="btnrow">
-            <button class="btn btn-stop" id="musBtn">Загрузить музыку (MP3)</button>
-            <button class="btn btn-stop" id="musClear">Убрать</button>
-          </div>
-          <div class="n-musinfo" id="musInfo">Музыка не загружена</div>
-          <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
-          <div class="note-sm">Звук включится, когда гость впервые коснётся страницы — так устроены браузеры. Кнопок на сайте не будет.</div>
-        </div>
-      </details>
-      <details class="fold" open>
-        <summary>⏰ Часы открытия сайта</summary>
-        <div class="fold-body">
-          <label class="chk"><input type="checkbox" id="sch1En"> Включить таймер</label>
-          <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch1Dt" class="inp"></div>
-          <div class="pos-btns">
-            <button class="pos-btn" id="sch1q1">+1 час</button>
-            <button class="pos-btn" id="sch1q2">+3 часа</button>
-            <button class="pos-btn" id="sch1q3">Завтра в 10:00</button>
-            <button class="btn btn-go sm" id="sch1Set">Установить</button>
-            <button class="btn btn-stop sm" id="sch1Clear">Убрать часы</button>
-          </div>
-          <div class="n-status" id="sch1Status"></div>
-          <div class="note-sm">До назначенного времени гости увидят экран «Сайт скоро заработает» с обратным отсчётом.</div>
-        </div>
-      </details>
+    <div class="n-media-block">
+      <div class="n-media-title">🎵 Фоновая музыка</div>
+      <input type="file" id="musFile" accept="audio/*" style="display:none">
+      <button class="btn btn-stop" id="musBtn">Загрузить музыку (MP3)</button>
+      <button class="btn btn-stop" id="musClear">Убрать музыку</button>
+      <div class="n-musinfo" id="musInfo">Музыка не загружена</div>
+      <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
+      <div class="note-sm">Браузеры не дают играть звук до первого касания сайта: музыка включится, когда гость впервые тапнет или кликнет по странице. Кнопок на сайте не будет — звук просто появится в фоне.</div>
     </div>
   </div>
   <div class="n-actions">
     <button class="btn btn-go" id="nSet">Опубликовать</button>
     <button class="btn btn-stop" id="nClear">Снять уведомление</button>
   </div>
-</div>
-
-<div class="notify-wrap" id="videoTab" style="display:none">
-  <div class="cmp-head"><h2>🎬 Видео на сайте</h2><div class="n-status" id="vStatus"></div></div>
-  <div class="cmp-grid">
-    <div class="cmp-col">
-      <details class="fold" open>
-        <summary>⬆️ Загрузка и размер видео <span class="fold-hint" id="vidHint"></span></summary>
-        <div class="fold-body">
-          <input type="file" id="vidFile" accept="video/*" style="display:none">
-          <div class="btnrow">
-            <button class="btn btn-stop" id="vidBtn">Загрузить видео</button>
-            <button class="btn btn-stop" id="vidClear">Убрать видео</button>
-          </div>
-          <div class="n-musinfo" id="vidInfo">Видео не загружено</div>
-          <video id="vidPlayer" controls style="display:none;width:100%;max-height:170px;border-radius:10px;margin:8px 0 0;background:#000"></video>
-          <label class="chk"><input type="checkbox" id="vidFull" checked> На весь экран монитора</label>
-          <div id="vidSizeBox" style="display:none">
-            <div class="vrow"><span class="vlbl">Ширина:</span><input type="range" id="vidW" min="10" max="100" value="100"><b id="vidWVal" style="min-width:44px">100%</b></div>
-            <div class="vrow"><span class="vlbl">Высота:</span><input type="range" id="vidH" min="10" max="100" value="100"><b id="vidHVal" style="min-width:44px">100%</b></div>
-            <label class="chk"><input type="checkbox" id="vidCover" checked> Заполнить (обрезать края) — иначе вписать целиком</label>
-          </div>
-        </div>
-      </details>
-      <details class="fold" open>
-        <summary>📝 Текст поверх видео</summary>
-        <div class="fold-body">
-          <div class="tpl-row" id="tplRowV"></div>
-          <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…" style="width:100%;height:60px;padding:9px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px;resize:vertical;outline:none;font-family:inherit;margin-top:8px;box-sizing:border-box"></textarea><div class="btnrow" style="margin-top:8px"><button class="btn btn-go" id="vPub">Опубликовать на сайте</button><span class="n-hint">Текст с видео уйдёт на сайт как уведомление — гости увидят его по-настоящему</span></div>
-          <div class="pos-btns">
-            <button class="pos-btn sel" id="tpCenter">По центру</button>
-            <button class="pos-btn" id="tpTop">Вверху</button>
-            <button class="pos-btn" id="tpBottom">Внизу</button>
-          </div>
-          <div class="pos-btns">
-            <button class="pos-btn" id="tpL">← Левее</button>
-            <button class="pos-btn" id="tpR">Правее →</button>
-            <button class="pos-btn" id="tpU">↑ Выше</button>
-            <button class="pos-btn" id="tpD">↓ Ниже</button>
-          </div>
-          <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="tpX" min="-50" max="50" value="0"><b id="tpXVal" style="min-width:44px">0%</b></div>
-          <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="tpY" min="-50" max="50" value="0"><b id="tpYVal" style="min-width:44px">0%</b></div>
-        </div>
-      </details>
-    </div>
-    <div class="cmp-col">
-      <details class="fold" open>
-        <summary>⏰ Часы открытия сайта</summary>
-        <div class="fold-body">
-          <label class="chk"><input type="checkbox" id="sch2En"> Включить таймер</label>
-          <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch2Dt" class="inp"></div>
-          <div class="pos-btns">
-            <button class="pos-btn" id="sch2q1">+1 час</button>
-            <button class="pos-btn" id="sch2q2">+3 часа</button>
-            <button class="pos-btn" id="sch2q3">Завтра в 10:00</button>
-            <button class="btn btn-go sm" id="sch2Set">Установить</button>
-            <button class="btn btn-stop sm" id="sch2Clear">Убрать часы</button>
-          </div>
-          <div class="n-status" id="sch2Status"></div>
-        </div>
-      </details>
-      <details class="fold" open>
-        <summary>🖥 Как увидит гость</summary>
-        <div class="fold-body">
-          <div class="prev-monitor" id="prevMon">
-            <video id="prevVid" muted loop autoplay playsinline style="display:none"></video>
-            <div class="pm-text" id="prevText"></div>
-          </div>
-          <div class="pm-caption">Мини-монитор: двигайте ползунки — картинка обновится сразу.</div>
-        </div>
-      </details>
-    </div>
-  </div>
-</div>
-
-<div class="notify-wrap" id="editTab" style="display:none">
-  <div class="cmp-head"><h2>Редактирование сайта</h2><div class="n-status" id="cStatus"></div></div>
-  <div class="cmp-grid">
-    <div class="cmp-col">
-      <details class="fold" open>
-        <summary>🏬 Контакты</summary>
-        <div class="fold-body">
-          <div class="edit-field"><label>Наш магазин (адрес)</label><input id="cShop" placeholder="317 S Broadway, Los Angeles, CA 90013"></div>
-          <div class="edit-field"><label>Наши фирменные магазины</label><textarea id="cBrand" placeholder="Каждый адрес — с новой строки"></textarea></div>
-          <div class="edit-field"><label>Адреса магазинов партнёров</label><textarea id="cPartner" placeholder="Каждый адрес — с новой строки"></textarea></div>
-          <div class="edit-field"><label>Телефон</label><input id="cPhone" placeholder="+7 (000) 000-00-00"></div>
-          <div class="edit-field"><label>Режим работы</label><input id="cHours" placeholder="с 08:00 до 19:00"></div>
-          <div class="btnrow">
-            <button class="btn btn-go sm" id="cSave">Сохранить контакты</button>
-            <button class="btn btn-stop sm" id="cReset">Вернуть как было</button>
-          </div>
-          <div class="cont-prev">
-            <h4>Предпросмотр «Контакты»</h4>
-            <p><b>🏬 Наш магазин:</b> <span id="cpShop"></span></p>
-            <p><b>📍 Наши фирменные магазины:</b></p><p id="cpBrand"></p>
-            <p><b>🌍 Адреса магазинов партнёров в других странах</b></p>
-            <p id="cpPartner"></p>
-            <p><b>📞 Телефон:</b> <span id="cpPhone"></span></p>
-            <p><b>🕐 Режим работы:</b> <span id="cpHours"></span></p>
-          </div>
-        </div>
-      </details>
-    </div>
-    <div class="cmp-col">
-      <details class="fold" open>
-        <summary>🖼 Баннер на сайте</summary>
-        <div class="fold-body">
-          <div class="edit-field"><label>Заголовок баннера</label><input id="bnTitle" placeholder="Добро пожаловать"></div>
-          <div class="edit-field"><label>Подзаголовок</label><input id="bnSub" placeholder="Свежая доставка — быстро и заботливо"></div>
-          <div class="edit-field"><label>Текст кнопки</label><input id="bnBtnText" placeholder="Меню и заказ"></div>
-          <input type="file" id="bnImgFile" accept="image/*" style="display:none">
-          <div class="btnrow">
-            <button class="btn btn-stop sm" id="bnImgBtn">Картинка баннера</button>
-            <button class="btn btn-stop sm" id="bnImgClear">Убрать картинку</button>
-          </div>
-          <div class="n-musinfo" id="bnImgInfo">Картинка не выбрана — используется фоновая картинка сайта</div>
-          <div class="btnrow" style="margin-top:8px">
-            <button class="btn btn-go sm" id="bnSave">Сохранить баннер</button>
-            <button class="btn btn-stop sm" id="bnReset">Вернуть как было</button>
-          </div>
-          <div class="bn-prev" id="bpPrev">
-            <div class="bp-t" id="bpTitle">Добро пожаловать</div>
-            <div class="bp-s" id="bpSub">Свежая доставка — быстро и заботливо</div>
-            <button class="bp-btn" id="bpBtn" type="button">Меню и заказ</button>
-          </div>
-        </div>
-      </details>
-    </div>
-  </div>
+  <div class="n-status" id="nStatus"></div>
 </div>
 </div>
 
@@ -767,12 +498,8 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
     curTab=el.getAttribute('data-tab');
     document.getElementById('mainGuests').style.display=curTab==='guests'?'grid':'none';
     document.getElementById('notifyTab').style.display=curTab==='notify'?'block':'none';
-    document.getElementById('videoTab').style.display=curTab==='video'?'block':'none';
-    document.getElementById('editTab').style.display=curTab==='edit'?'block':'none';
     if(curTab==='notify')loadNotify();
-    if(curTab==='video')loadVideoState();
-    if(curTab==='edit'){loadContacts();loadBanner();}
-    if(curTab!=='guests'&&map)setTimeout(function(){map.invalidateSize();},60);
+    else if(map)setTimeout(function(){map.invalidateSize();},60);
   };
 });
 
@@ -785,7 +512,6 @@ Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
     el.classList.add('sel');
     curColor=el.getAttribute('data-c');
     curBgColor='';
-    updateNPrev();
   };
 });
 document.getElementById('nbgColor').oninput=function(){
@@ -793,61 +519,33 @@ document.getElementById('nbgColor').oninput=function(){
   Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
 };
 
-/* — Шаблоны-карточки и большой предпросмотр — */
-var NTP=[
-  {i:'🛠️',t:'Технические работы',d:'На сайте идут работы — скоро всё заработает',x:'На сайте идут технические работы. Совсем скоро всё заработает — спасибо за ожидание!'},
-  {i:'⏳',t:'Сайт временно не работает',d:'Вежливое извинение для гостей',x:'Сайт временно не работает. Приносим извинения за неудобства — вернёмся как можно скорее!'},
-  {i:'🔄',t:'Идёт обновление сайта',d:'Обновляем, чтобы стало ещё удобнее',x:'Мы обновляем сайт, чтобы он стал ещё удобнее. Загляните через несколько минут!'},
-  {i:'☕',t:'Технический перерыв',d:'Короткий перерыв — скоро откроемся',x:'У нас технический перерыв. Совсем скоро откроемся — не уходите далеко!'},
-  {i:'🧰',t:'Плановое обслуживание',d:'Спокойный официальный вариант',x:'На сайте плановое обслуживание. Всё заработает в ближайшее время — спасибо за понимание!'}
+/* — Шаблоны — */
+var TPL=[
+  'Сайт временно не работает',
+  'Ведутся технические работы',
+  'Мы скоро вернёмся',
+  'Идёт обновление сайта',
+  'Приём заказов временно приостановлен',
+  'Сайт на профилактике',
+  'Технический перерыв — скоро откроемся',
+  'Извините, возникли неполадки. Мы уже чиним!'
 ];
 (function(){
-  var row=document.getElementById('nTplCards');
-  NTP.forEach(function(t){
+  var row=document.getElementById('tplRow');
+  TPL.forEach(function(t,i){
     var b=document.createElement('button');
-    b.className='tcard';
-    b.innerHTML='<span class="tcard-ico">'+t.i+'</span><span class="tcard-main"><span class="tcard-t">'+t.t+'</span><span class="tcard-d">'+t.d+'</span></span>';
-    b.onclick=function(){document.getElementById('ntext').value=t.x;updateNPrev();};
+    b.className='tpl-btn';
+    b.textContent=(i+1)+'. '+t;
+    b.onclick=function(){document.getElementById('ntext').value=t;};
     row.appendChild(b);
   });
 })();
-var NCOLOR={info:'#60a5fa',warn:'#fbbf24',danger:'#f87171'};
-function updateNPrev(){
-  var mon=document.getElementById('nPrevMon');
-  if(!mon)return;
-  var tx=document.getElementById('nPrevText');
-  var bg=document.getElementById('nPrevBg');
-  var ck=document.getElementById('nPrevClock');
-  var t=document.getElementById('ntext').value.trim();
-  tx.textContent=t||'Здесь появится текст уведомления';
-  tx.className='n-prev-text'+(t?'':' empty');
-  tx.style.color=curBgColor||NCOLOR[curColor]||'#60a5fa';
-  var bgs=document.getElementById('bgImg').src;
-  if(bgs){bg.src=bgs;bg.style.display='block';}else{bg.style.display='none';}
-  mon.style.background=curBgColor?curBgColor:'#0b1220';
-  var sch=schRead();
-  if(sch.enabled&&sch.dt){
-    var d=new Date(sch.dt);
-    if(!isNaN(d)){
-      var diff=d-Date.now();
-      if(diff>0){
-        function p2(n){return (n<10?'0':'')+n;}
-        var h=Math.floor(diff/3600000),mi=Math.floor(diff/60000)%60,se=Math.floor(diff/1000)%60;
-        ck.textContent='Сайт откроется через '+(h>0?p2(h)+':':'')+p2(mi)+':'+p2(se);
-        ck.style.display='block';
-      }else{ck.textContent='Сайт открыт';ck.style.display='block';}
-    }else ck.style.display='none';
-  }else ck.style.display='none';
-}
-setInterval(updateNPrev,1000);
-document.getElementById('ntext').addEventListener('input',updateNPrev);
 
 /* — Фон: картинка — */
 function showBgPrev(src){
   var p=document.getElementById('bgPrev');
   if(src){document.getElementById('bgImg').src=src;p.style.display='block';}
   else{p.style.display='none';document.getElementById('bgImg').src='';}
-  if(typeof updateNPrev==='function')updateNPrev();
 }
 document.getElementById('bgBtn').onclick=function(){document.getElementById('bgFile').click();};
 document.getElementById('bgFile').onchange=function(){
@@ -937,218 +635,13 @@ document.getElementById('nSet').onclick=function(){
   st.textContent='Публикуем…';
   api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0})},
-    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');if(j.ok){try{window._fdLogPub(window._pubSrc||'notify',text);}catch(e){}}});
+    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
 };
 document.getElementById('nClear').onclick=function(){
   api('notify_clear',{method:'POST'},function(){
     document.getElementById('ntext').value='';
     document.getElementById('nStatus').textContent='Уведомление снято.';
   });
-};
-
-
-/* ---------- ВИДЕО (локальное хранилище браузера) ---------- */
-function idbOpen(cb){
-  var rq=indexedDB.open('fd_admin_media',1);
-  rq.onupgradeneeded=function(){rq.result.createObjectStore('kv');};
-  rq.onsuccess=function(){cb(rq.result);};
-  rq.onerror=function(){cb(null);};
-}
-function idbSet(key,val,cb){idbOpen(function(db){if(!db){if(cb)cb(false);return;}var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,key);tx.oncomplete=function(){if(cb)cb(true);};tx.onerror=function(){if(cb)cb(false);};});}
-function idbGet(key,cb){idbOpen(function(db){if(!db){cb(null);return;}var tx=db.transaction('kv','readonly');var rq=tx.objectStore('kv').get(key);rq.onsuccess=function(){cb(rq.result||null);};rq.onerror=function(){cb(null);};});}
-function idbDel(key,cb){idbOpen(function(db){if(!db){if(cb)cb(false);return;}var tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete(key);tx.oncomplete=function(){if(cb)cb(true);};});}
-
-var videoState={full:true,w:100,h:100,cover:true,tx:0,ty:0,pos:'center'};
-var vidURL=null;
-
-function applyVideoUI(){
-  document.getElementById('vidFull').checked=videoState.full;
-  document.getElementById('vidSizeBox').style.display=videoState.full?'none':'block';
-  document.getElementById('vidW').value=videoState.w;
-  document.getElementById('vidH').value=videoState.h;
-  document.getElementById('vidCover').checked=videoState.cover;
-  document.getElementById('tpX').value=videoState.tx;
-  document.getElementById('tpY').value=videoState.ty;
-  document.getElementById('tpXVal').textContent=videoState.tx+'%';
-  document.getElementById('tpYVal').textContent=videoState.ty+'%';
-  var map={center:'tpCenter',top:'tpTop',bottom:'tpBottom'};
-  ['tpCenter','tpTop','tpBottom'].forEach(function(id){document.getElementById(id).classList.toggle('sel',map[videoState.pos]===id);});
-}
-function saveVideoState(){localStorage.setItem('fd_video_state',JSON.stringify(videoState));updatePreview();}
-function updatePreview(){
-  var mon=document.getElementById('prevMon');
-  var pv=document.getElementById('prevVid');
-  var txt=document.getElementById('prevText');
-  if(vidURL){pv.src=vidURL;pv.style.display='block';}else{pv.style.display='none';}
-  if(videoState.full){pv.style.width='100%';pv.style.height='100%';pv.style.objectFit=videoState.cover?'cover':'contain';}
-  else{pv.style.width=videoState.w+'%';pv.style.height=videoState.h+'%';pv.style.objectFit=videoState.cover?'cover':'contain';}
-  var base={center:[50,50],top:[50,15],bottom:[50,85]}[videoState.pos]||[50,50];
-  var x=Math.max(2,Math.min(98,base[0]+videoState.tx));
-  var y=Math.max(2,Math.min(98,base[1]+videoState.ty));
-  txt.style.left=x+'%';txt.style.top=y+'%';
-  txt.textContent=document.getElementById('vtext').value.trim();
-}
-document.getElementById('vidBtn').onclick=function(){document.getElementById('vidFile').click();};
-document.getElementById('vidFile').onchange=function(){
-  var f=this.files[0];
-  if(!f)return;
-  var st=document.getElementById('vStatus');
-  if(f.size>40*1024*1024){st.textContent='Файл больше 40 МБ — гость будет ждать загрузку слишком долго. Выберите файл поменьше.';this.value='';return;}
-  st.textContent='Сохраняем видео…';
-  idbSet('video',{blob:f,name:f.name},function(ok){
-    if(ok){st.textContent='Видео загружено и сохранено в этом браузере.';loadVideoState();}
-    else st.textContent='Не удалось сохранить видео в браузере.';
-  });
-  this.value='';
-};
-document.getElementById('vidClear').onclick=function(){
-  idbDel('video',function(){document.getElementById('vStatus').textContent='Видео убрано с сайта.';loadVideoState();});
-};
-document.getElementById('vidFull').onchange=function(){videoState.full=this.checked;saveVideoState();applyVideoUI();};
-document.getElementById('vidCover').onchange=function(){videoState.cover=this.checked;saveVideoState();};
-document.getElementById('vidW').oninput=function(){videoState.w=Number(this.value);document.getElementById('vidWVal').textContent=videoState.w+'%';saveVideoState();};
-document.getElementById('vidH').oninput=function(){videoState.h=Number(this.value);document.getElementById('vidHVal').textContent=videoState.h+'%';saveVideoState();};
-document.getElementById('tpCenter').onclick=function(){videoState.pos='center';saveVideoState();applyVideoUI();};
-document.getElementById('tpTop').onclick=function(){videoState.pos='top';saveVideoState();applyVideoUI();};
-document.getElementById('tpBottom').onclick=function(){videoState.pos='bottom';saveVideoState();applyVideoUI();};
-document.getElementById('tpL').onclick=function(){videoState.tx=Math.max(-50,videoState.tx-5);saveVideoState();applyVideoUI();};
-document.getElementById('tpR').onclick=function(){videoState.tx=Math.min(50,videoState.tx+5);saveVideoState();applyVideoUI();};
-document.getElementById('tpU').onclick=function(){videoState.ty=Math.max(-50,videoState.ty-5);saveVideoState();applyVideoUI();};
-document.getElementById('tpD').onclick=function(){videoState.ty=Math.min(50,videoState.ty+5);saveVideoState();applyVideoUI();};
-document.getElementById('tpX').oninput=function(){videoState.tx=Number(this.value);document.getElementById('tpXVal').textContent=videoState.tx+'%';saveVideoState();applyVideoUI();};
-document.getElementById('tpY').oninput=function(){videoState.ty=Number(this.value);document.getElementById('tpYVal').textContent=videoState.ty+'%';saveVideoState();applyVideoUI();};
-document.getElementById('vtext').oninput=updatePreview;
-(function(){
-  var row=document.getElementById('tplRowV');
-  TPL.forEach(function(t,i){
-    var b=document.createElement('button');
-    b.className='tpl-btn';
-    b.textContent=(i+1)+'. '+t;
-    b.onclick=function(){document.getElementById('vtext').value=t;updatePreview();};
-    row.appendChild(b);
-  });
-})();
-
-/* ---------- ЧАСЫ ОТКРЫТИЯ (синхронно в двух разделах) ---------- */
-var SCH_KEY='fd_open_schedule';
-function schRead(){try{return JSON.parse(localStorage.getItem(SCH_KEY))||{};}catch(e){return{};}}
-function schStatusText(s){
-  if(!s.enabled||!s.dt)return 'Часы не установлены.';
-  var d=new Date(s.dt);
-  if(isNaN(d))return 'Часы не установлены.';
-  return 'Таймер стоит до '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'. Сайт откроется сам.';
-}
-function schRender(){
-  var s=schRead();
-  [1,2].forEach(function(i){
-    document.getElementById('sch'+i+'En').checked=!!s.enabled;
-    document.getElementById('sch'+i+'Dt').value=s.dt||'';
-    document.getElementById('sch'+i+'Status').textContent=schStatusText(s);
-  });
-}
-function schSave(){var s={enabled:document.getElementById('sch1En').checked,dt:document.getElementById('sch1Dt').value};if(!s.dt)s.enabled=false;localStorage.setItem(SCH_KEY,JSON.stringify(s));schRender();}
-[1,2].forEach(function(i){
-  document.getElementById('sch'+i+'En').onchange=function(){document.getElementById('sch1En').checked=this.checked;schSave();};
-  document.getElementById('sch'+i+'Dt').onchange=function(){document.getElementById('sch1Dt').value=this.value;schSave();};
-  document.getElementById('sch'+i+'Set').onclick=function(){
-    if(!document.getElementById('sch1Dt').value){document.getElementById('sch1Status').textContent='Выберите дату и время.';return;}
-    schSave();
-  };
-  document.getElementById('sch'+i+'Clear').onclick=function(){localStorage.removeItem(SCH_KEY);schRender();};
-  document.getElementById('sch'+i+'q1').onclick=function(){var d=new Date(Date.now()+3600*1000);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
-  document.getElementById('sch'+i+'q2').onclick=function(){var d=new Date(Date.now()+3*3600*1000);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
-  document.getElementById('sch'+i+'q3').onclick=function(){var d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
-});
-function fmtLocal(d){
-  var p=function(n){return (n<10?'0':'')+n;};
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
-}
-schRender();
-
-/* ---------- РЕДАКТИРОВАНИЕ САЙТА: КОНТАКТЫ ---------- */
-var C_KEY='fd_contacts';
-var CONTACTS_DEF={shop:'317 S Broadway, Los Angeles, CA 90013',brand:'',partner:'',phone:'+7 (000) 000-00-00',hours:'с 08:00 до 19:00'};
-function cRead(){try{return JSON.parse(localStorage.getItem(C_KEY))||CONTACTS_DEF;}catch(e){return CONTACTS_DEF;}}
-function loadContacts(){
-  var c=cRead();
-  document.getElementById('cShop').value=c.shop||'';
-  document.getElementById('cBrand').value=c.brand||'';
-  document.getElementById('cPartner').value=c.partner||'';
-  document.getElementById('cPhone').value=c.phone||'';
-  document.getElementById('cHours').value=c.hours||'';
-  cPreview();
-}
-function cPreview(){
-  document.getElementById('cpShop').textContent=document.getElementById('cShop').value.trim()||'—';
-  document.getElementById('cpBrand').textContent=document.getElementById('cBrand').value.trim()||'—';
-  document.getElementById('cpPartner').textContent='';
-  document.getElementById('cpPhone').textContent=document.getElementById('cPhone').value.trim()||'—';
-  document.getElementById('cpHours').textContent=document.getElementById('cHours').value.trim()||'—';
-}
-['cShop','cBrand','cPartner','cPhone','cHours'].forEach(function(id){document.getElementById(id).oninput=cPreview;});
-document.getElementById('cSave').onclick=function(){
-  var c={shop:document.getElementById('cShop').value.trim(),brand:document.getElementById('cBrand').value.trim(),partner:document.getElementById('cPartner').value.trim(),phone:document.getElementById('cPhone').value.trim(),hours:document.getElementById('cHours').value.trim()};
-  localStorage.setItem(C_KEY,JSON.stringify(c));
-  document.getElementById('cStatus').textContent='Контакты сохранены.';
-};
-document.getElementById('cReset').onclick=function(){
-  localStorage.removeItem(C_KEY);
-  loadContacts();
-  document.getElementById('cStatus').textContent='Контакты возвращены к исходным.';
-};
-
-/* ---------- БАННЕР ---------- */
-var BN_KEY='fd_banner';
-var BN_DEF={title:'Добро пожаловать',sub:'Свежая доставка — быстро и заботливо',btn:'Меню и заказ',img:''};
-var bnImgData='';
-function bnRead(){try{return JSON.parse(localStorage.getItem(BN_KEY))||BN_DEF;}catch(e){return BN_DEF;}}
-function bnPreview(){
-  var t=document.getElementById('bnTitle').value.trim()||'Добро пожаловать';
-  var s=document.getElementById('bnSub').value.trim()||'Свежая доставка — быстро и заботливо';
-  var b=document.getElementById('bnBtnText').value.trim()||'Меню и заказ';
-  document.getElementById('bpTitle').textContent=t;
-  document.getElementById('bpSub').textContent=s;
-  document.getElementById('bpBtn').textContent=b;
-  document.getElementById('bpPrev').style.backgroundImage=bnImgData?('url("'+bnImgData+'")'):'none';
-}
-function loadBanner(){
-  var b=bnRead();
-  document.getElementById('bnTitle').value=b.title||'';
-  document.getElementById('bnSub').value=b.sub||'';
-  document.getElementById('bnBtnText').value=b.btn||'';
-  bnImgData=b.img||'';
-  document.getElementById('bnImgInfo').textContent=bnImgData?'Картинка загружена':'Картинка не выбрана — используется фоновая картинка сайта';
-  bnPreview();
-}
-['bnTitle','bnSub','bnBtnText'].forEach(function(id){document.getElementById(id).oninput=bnPreview;});
-document.getElementById('bnImgBtn').onclick=function(){document.getElementById('bnImgFile').click();};
-document.getElementById('bnImgFile').onchange=function(e){
-  var f=e.target.files[0]; if(!f) return;
-  if(f.size>2*1024*1024){document.getElementById('cStatus').textContent='Картинка больше 2 МБ — выберите файл поменьше.';return;}
-  var r=new FileReader();
-  r.onload=function(){
-    bnImgData=r.result;
-    document.getElementById('bnImgInfo').textContent='Картинка загружена';
-    bnPreview();
-  };
-  r.readAsDataURL(f);
-};
-document.getElementById('bnImgClear').onclick=function(){
-  bnImgData='';
-  document.getElementById('bnImgFile').value='';
-  document.getElementById('bnImgInfo').textContent='Картинка не выбрана — используется фоновая картинка сайта';
-  bnPreview();
-};
-document.getElementById('bnSave').onclick=function(){
-  try{
-    localStorage.setItem(BN_KEY,JSON.stringify({title:document.getElementById('bnTitle').value.trim(),sub:document.getElementById('bnSub').value.trim(),btn:document.getElementById('bnBtnText').value.trim(),img:bnImgData}));
-    document.getElementById('cStatus').textContent='Баннер сохранён.';
-  }catch(e){document.getElementById('cStatus').textContent='Браузер не сохранил картинку — попробуйте файл поменьше.';}
-};
-document.getElementById('bnReset').onclick=function(){
-  localStorage.removeItem(BN_KEY);
-  loadBanner();
-  document.getElementById('cStatus').textContent='Баннер возвращён к исходному.';
 };
 
 /* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
@@ -1163,159 +656,5 @@ if(pass){
   });
 }
 </script>
-
-<script>
-/* === ДОПОЛНЕНИЯ: публикация из видео, цены, крупный предпросмотр сайта === */
-(function(){
-  var NAMES=['Гигантский Snickers','Гигантский Mars','Гигантский Twix','Гигантский Nuts — пекан','Гигантский Nuts — фундук','Гигантский Bounty'];
-  var DEF=[4250,4600,4900,4200,5200,4700];
-  var PKEY='fd_prices';
-  function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
-  /* 1. Публикация текста с видео через работающий канал уведомлений */
-  var vt=document.getElementById('vtext');
-  if(vt&&vt.parentNode){
-    var vPub=document.createElement('button');
-    vPub.className='btn btn-go';vPub.textContent='Опубликовать на сайте';vPub.style.marginTop='8px';
-    vt.parentNode.appendChild(vPub);
-    vPub.onclick=function(){
-      var st=document.getElementById('vStatus');
-      if(!(vt.value||'').trim()){if(st)st.textContent='Введите текст — и я опубликую его на сайте.';return;}
-      var nt=document.getElementById('ntext');if(nt)nt.value=vt.value;
-      var b=document.getElementById('nSet');window._pubSrc='video';if(b)b.click();window._pubSrc='notify';
-      if(st)st.textContent='Публикуем текст на сайте…';
-    };
-  }
-  var editTab=document.getElementById('editTab');
-  if(editTab){
-    /* 2. Блок цен по позициям меню */
-    var box=document.createElement('div');
-    box.style.cssText='margin-top:14px;padding:12px;border:1px solid #dbe4f0;border-radius:12px;background:#fff';
-    var h=document.createElement('div');h.style.cssText='font-weight:700;margin-bottom:8px';h.textContent='🛒 Цены на товары';
-    box.appendChild(h);
-    var saved=rd(PKEY)||[];var rows=[];
-    NAMES.forEach(function(nm,idx){
-      var r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:6px';
-      var lb=document.createElement('span');lb.textContent=nm;lb.style.cssText='flex:1;font-size:13px';
-      var inp=document.createElement('input');inp.type='number';inp.min='0';
-      inp.style.cssText='width:110px;padding:4px 8px;border:1px solid #ccd7e6;border-radius:8px';
-      inp.value=(typeof saved[idx]==='number'&&saved[idx]>0)?saved[idx]:DEF[idx];
-      r.appendChild(lb);r.appendChild(inp);box.appendChild(r);rows.push(inp);
-    });
-    var st=document.createElement('div');st.style.cssText='font-size:12px;color:#2e7d32;margin-top:6px';
-    var rw=document.createElement('div');rw.style.cssText='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap';
-    var sv=document.createElement('button');sv.className='btn btn-go';sv.textContent='Сохранить цены';
-    var rs=document.createElement('button');rs.className='btn btn-stop';rs.textContent='Вернуть как было';
-    rw.appendChild(sv);rw.appendChild(rs);box.appendChild(rw);box.appendChild(st);
-    sv.onclick=function(){
-      try{localStorage.setItem(PKEY,JSON.stringify(rows.map(function(r){return Number(r.value)||0})));
-      st.textContent='Цены сохранены.';}catch(e){st.textContent='Не удалось сохранить: '+e;}
-      build();
-    };
-    rs.onclick=function(){try{localStorage.removeItem(PKEY);}catch(e){}
-      rows.forEach(function(r,k){r.value=DEF[k]});st.textContent='Цены возвращены к исходным.';build();};
-    editTab.appendChild(box);
-    /* 3. Крупный предпросмотр всего сайта */
-    var wrap=document.createElement('div');
-    wrap.style.cssText='margin-top:16px;border:2px solid #d8e2f0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(30,40,60,.12)';
-    var cap=document.createElement('div');cap.style.cssText='padding:8px 14px;background:#eef3fa;font-weight:600;font-size:13px;border-bottom:1px solid #d8e2f0';
-    cap.textContent='🖥 Предпросмотр всего сайта — как увидит гость';wrap.appendChild(cap);
-    var pv=document.createElement('div');wrap.appendChild(pv);editTab.appendChild(wrap);
-    function el(tag,style,html){var d=document.createElement(tag);if(style)d.style.cssText=style;if(html!=null)d.innerHTML=html;return d;}
-    function esc(s){return String(s||'').replace(/[<>&]/g,function(c){return c==='<'?'&lt;':c==='>'?'&gt;':'&amp;'})}
-    function build(){
-      pv.innerHTML='';
-      var b=rd('fd_banner')||{},c=rd('fd_contacts')||{},prices=rd(PKEY)||[];
-      var head=el('div','padding:36px 20px;text-align:center;color:#fff;background:linear-gradient(135deg,#5b3a29,#8a5a3b)'+(b.img?';background:url('+b.img+') center/cover no-repeat':''));
-      head.appendChild(el('div','font-size:26px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.4)',esc(b.title||'Добро пожаловать')));
-      head.appendChild(el('div','font-size:14px;margin-top:6px;opacity:.9',esc(b.sub||'Свежая доставка — быстро и заботливо')));
-      head.appendChild(el('div','display:inline-block;margin-top:14px;padding:10px 22px;background:#2e9e4f;border-radius:10px;font-weight:700',esc(b.btn||'Меню и заказ')));
-      pv.appendChild(head);
-      var grid=el('div','display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px');
-      NAMES.forEach(function(nm,idx){
-        var card=el('div','border:1px solid #e6ecf5;border-radius:10px;padding:10px;text-align:center');
-        card.appendChild(el('div','font-size:12px;font-weight:700',esc(nm)));
-        var p=(typeof prices[idx]==='number'&&prices[idx]>0)?prices[idx]:DEF[idx];
-        card.appendChild(el('div','font-size:16px;font-weight:800;color:#2e7d32;margin-top:4px',String(p)));
-        grid.appendChild(card);
-      });
-      pv.appendChild(grid);
-      var cont=el('div','border-top:1px solid #e6ecf5;padding:14px 18px;font-size:13px;line-height:1.7');
-      cont.appendChild(el('div','font-weight:700;font-size:14px','Контакты'));
-      cont.appendChild(el('div','','🏬 Наш магазин: '+esc(c.shop||'317 S Broadway, Los Angeles, CA 90013')));
-      var br=(c.brand||'').split('\n').filter(Boolean);
-      if(br.length)cont.appendChild(el('div','','📍 Фирменные магазины: '+esc(br.join('; '))));
-      var pt=(c.partner||'').split('\n').filter(Boolean);
-      if(pt.length)cont.appendChild(el('div','','🌍 Партнёры: '+esc(pt.join('; '))));
-      cont.appendChild(el('div','','📞 Телефон: '+esc(c.phone||'+7 (000) 000-00-00')));
-      cont.appendChild(el('div','','🕐 Режим работы: '+esc(c.hours||'с 08:00 до 19:00')));
-      pv.appendChild(cont);
-    }
-    ['cShop','cBrand','cPartner','cPhone','cHours','bnTitle','bnSub','bnBtnText'].forEach(function(id){
-      var e=document.getElementById(id);if(e)e.addEventListener('input',build);
-    });
-    rows.forEach(function(r){r.addEventListener('input',build)});
-    build();
-  }
-})();
-</script>
-
-
-<script>
-/* === ЖУРНАЛ ПУБЛИКАЦИЙ: карточка «Последняя публикация» с датой и временем === */
-(function(){
-  var LKEY='fd_pubLog';
-  function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
-  function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function fmtTs(ts){
-    var d=new Date(ts);
-    var p=function(n){return (n<10?'0':'')+n;};
-    return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' в '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
-  }
-  var SRC={notify:'📢 Уведомление',video:'🎬 Видео'};
-  function logPub(src,text){
-    if(src!=='video'&&src!=='notify')src='notify';
-    var arr=rd(LKEY)||[];
-    arr.unshift({src:src,text:String(text||'').slice(0,120),ts:Date.now()});
-    arr=arr.slice(0,8);
-    wr(LKEY,arr);
-    render();
-  }
-  window._fdLogPub=logPub;
-  function render(){
-    var arr=rd(LKEY)||[];
-    ['pubCardN','pubCardV'].forEach(function(cid){
-      var box=document.getElementById(cid);
-      if(!box)return;
-      if(!arr.length){box.innerHTML='<div class="pub-card-empty">🕘 Пока публикаций не было — нажмите «Опубликовать», и здесь появится дата и время.</div>';return;}
-      var last=arr[0];
-      var h='<div class="pub-card"><div class="pc-top">✓ Последняя публикация</div>'
-        +'<div class="pc-dt">'+fmtTs(last.ts)+'</div>'
-        +'<div class="pc-src">Источник: '+SRC[last.src]+'</div>'
-        +(last.text?'<div class="pc-txt">«'+esc(last.text)+'»</div>':'')
-        +'<div class="pc-hint">Обновление на сайте — до 30 секунд. Только для вас в админке — гости видят лишь само уведомление.</div>';
-      if(arr.length>1){
-        h+='<div class="pub-log"><div class="pl-title">История публикаций:</div>';
-        arr.forEach(function(r,ix){
-          if(ix===0)return;
-          h+='<div class="pl-row"><b>'+fmtTs(r.ts)+'</b><span class="pl-src">'+SRC[r.src]+'</span><span>'+esc(r.text||'')+'</span></div>';
-        });
-        h+='</div>';
-      }
-      h+='</div>';
-      box.innerHTML=h;
-    });
-  }
-  /* карточка в уведомлениях — под кнопками публикации */
-  var na=document.querySelector('#notifyTab .n-actions');
-  if(na){var c1=document.createElement('div');c1.id='pubCardN';na.parentNode.insertBefore(c1,na.nextSibling);}
-  /* карточка в видео — после кнопки «Опубликовать на сайте» */
-  var vPubBtn=null;
-  document.querySelectorAll('button').forEach(function(b){if(b.textContent==='Опубликовать на сайте')vPubBtn=b;});
-  if(vPubBtn){var c2=document.createElement('div');c2.id='pubCardV';vPubBtn.parentNode.appendChild(c2);}
-  render();
-})();
-</script>
-
 </body>
 </html>
