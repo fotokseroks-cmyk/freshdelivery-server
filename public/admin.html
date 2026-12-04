@@ -1015,7 +1015,7 @@ var SITE_DEFAULTS={
     whatsapp:'+79000000000',
     telegram:'@username',
     email:'mail@example.com',
-    address:'г. Волгоград, ул. ..., д. ...',
+    address:'317 S Broadway, Los Angeles, CA 90013',
     hours:'Ежедневно с 9:00 до 22:00'
   },
   prices:{delivery:150,minOrder:500,freeFrom:1500},
@@ -1033,12 +1033,15 @@ function loadSite(){
     s=s||{};
     var d=SITE_DEFAULTS;
     var c=s.contacts||{};
-    document.getElementById('cPhone').value=c.phone||d.contacts.phone;
-    document.getElementById('cWhats').value=c.whatsapp||d.contacts.whatsapp;
-    document.getElementById('cTg').value=c.telegram||d.contacts.telegram;
-    document.getElementById('cMail').value=c.email||d.contacts.email;
-    document.getElementById('cAddr').value=c.address||d.contacts.address;
-    document.getElementById('cHours').value=c.hours||d.contacts.hours;
+    /* Пустое сохранённое поле остаётся пустым: дефолт подставляется
+       только если поле ещё НИКОГДА не сохранялось. */
+    function fv(v,def){return (v===undefined||v===null)?def:v;}
+    document.getElementById('cPhone').value=fv(c.phone,d.contacts.phone);
+    document.getElementById('cWhats').value=fv(c.whatsapp,d.contacts.whatsapp);
+    document.getElementById('cTg').value=fv(c.telegram,d.contacts.telegram);
+    document.getElementById('cMail').value=fv(c.email,d.contacts.email);
+    document.getElementById('cAddr').value=fv(c.address,d.contacts.address);
+    document.getElementById('cHours').value=fv(c.hours,d.contacts.hours);
     var p=s.prices||{};
     document.getElementById('pDelivery').value=(p.delivery===undefined?d.prices.delivery:p.delivery);
     document.getElementById('pMinOrder').value=(p.minOrder===undefined?d.prices.minOrder:p.minOrder);
