@@ -40,8 +40,8 @@
   ],
   "siteTs": 1796421005642,
   "vnotice": {
-    "active": true,
-    "text": "фильм который стоит посмотреть",
+    "active": false,
+    "text": "",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 200,
     "videoUrl": "/media/notify-video.webm?v=1796419357075",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796419714163
+    "publishedAt": 0
   },
   "videoMime": "video/webm",
   "notice": {
