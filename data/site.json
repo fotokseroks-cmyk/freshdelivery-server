@@ -38,7 +38,7 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796417778075,
+  "siteTs": 1796419209455,
   "vnotice": {
     "active": false,
     "text": "",
@@ -48,24 +48,24 @@
     "sound": false,
     "posX": 0,
     "posY": 100,
-    "videoUrl": "",
-    "videoTitle": "",
+    "videoUrl": "/media/notify-video.webm?v=1796417874595",
+    "videoTitle": "ice_video_20260809-154009.webm",
     "publishedAt": 0
   },
   "videoMime": "video/webm",
   "notice": {
     "active": true,
-    "text": "Мы скоро вернёмся",
+    "text": "Технический перерыв — скоро откроемся",
     "color": "info",
     "closeSite": true,
-    "publishedAt": 1796419178981,
+    "publishedAt": 1796419134117,
     "bgColor": "",
-    "bgImage": "",
+    "bgImage": "/media/notify-image.jpg?v=1796419124268",
     "posX": 0,
     "posY": 0,
     "musicVolume": 35,
-    "musicUrl": "",
-    "musicTitle": ""
+    "musicUrl": "/media/notify-music.mp3?v=1796419145910",
+    "musicTitle": "YUliya_Savicheva_-_Ne_zabyvajj_pomni_menya_78700286.mp3"
   },
   "bgMime": "image/jpeg",
   "closeSite": true,
