@@ -809,7 +809,24 @@
   fetch(base + '/api/notice')
     .then(function (r) { return r.json(); })
     .then(function (n) {
-      if (!n || !n.active) return;
+      /* Зашитое уведомление по умолчанию — показывается, если в админке
+         ничего не опубликовано. Живёт в репозитории и не пропадает
+         при засыпании и перезапусках сервера.
+         Заменить ролик: загрузи новый public/notify-default.mp4
+         с тем же именем и увеличь videoPublishedAt на 1.
+         Выключить совсем: поставь active:false и закоммить. */
+      var DEFAULT_NOTICE = {
+        active: true,
+        video: true,
+        videoUrl: '/notify-default.mp4',
+        videoText: 'Свежая доставка — заказывайте сейчас!',
+        videoFull: false,
+        videoSound: false,
+        videoPosX: 0,
+        videoPosY: 0,
+        videoPublishedAt: 1
+      };
+      if (!n || !n.active) n = DEFAULT_NOTICE;
 
       /* ---------- ВИДЕО-УВЕДОМЛЕНИЕ ---------- */
       if (n.video && n.videoUrl && n.videoText) {
