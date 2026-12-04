@@ -2,9 +2,9 @@
   "contacts": {
     "phone": "+7 (900) 000-00-00",
     "whatsapp": "+79000000000",
-    "telegram": "",
+    "telegram": "@username",
     "email": "mail@example.com",
-    "address": "317 S Broadway, Los Angeles, CA 90013",
+    "address": "",
     "hours": "Ежедневно с 9:00 до 22:00"
   },
   "prices": {
@@ -38,7 +38,7 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796420776581,
+  "siteTs": 1796420983130,
   "vnotice": {
     "active": true,
     "text": "фильм который стоит посмотреть",
