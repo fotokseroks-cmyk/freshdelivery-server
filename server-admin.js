@@ -15,8 +15,9 @@ const DATA_DIR = path.join(__dirname, 'data');
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 const VISITORS_FILE = path.join(DATA_DIR, 'visitors.json');
 const SITE_FILE = path.join(DATA_DIR, 'site.json');
-const BG_FILE = path.join(DATA_DIR, 'bg-upload.bin');   // загруженная картинка фона
-const AUDIO_FILE = path.join(DATA_DIR, 'bg-audio.bin'); // загруженная музыка
+const BG_FILE = path.join(DATA_DIR, 'bg-upload.bin');     // загруженная картинка фона
+const AUDIO_FILE = path.join(DATA_DIR, 'bg-audio.bin');   // загруженная музыка
+const VIDEO_FILE = path.join(DATA_DIR, 'bg-video.bin');   // загруженное видео
 
 // Сколько дней хранить логи посетителей — потом удаляются автоматически
 const RETENTION_DAYS = 30;
@@ -105,11 +106,11 @@ module.exports = function attachAdmin(app) {
   cleanupOldGuests();
   setInterval(cleanupOldGuests, 60 * 60 * 1000);
 
-  // Лимит 20 МБ — чтобы прошла картинка фона и музыка в base64
-  app.use(express.json({ limit: '20mb' }));
+  // Лимит 40 МБ — чтобы прошла картинка фона, музыка и видео в base64
+  app.use(express.json({ limit: '40mb' }));
 
   /* ---------- СЕРВЕРНЫЙ ЩИТ ----------
-     Впечатывает экран закрытия прямо в HTML ДО отправки гостю.
+     Впечатывает экран закрытия (фото или видео на весь экран) прямо в HTML ДО отправки гостю.
      Закрытый сайт виден мгновенно, без мелькания и без ожидания ответа. */
   const PUBLIC_DIR = path.join(__dirname, 'public');
   const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
@@ -126,15 +127,48 @@ module.exports = function attachAdmin(app) {
     const div = '<div id="fdSrvShield" style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;background:' + bg + '">' + escShield(n.text || '') + '</div>';
     const state = '<scr' + 'ipt>window.__FD_NOTICE_STATE=' + JSON.stringify({
       active: true, text: n.text || '', color: n.color || 'info', closeSite: true,
-      bgColor: n.bgColor || '', bgImage: n.bgImage || ''
+      bgColor: n.bgColor || '', bgImage: n.bgImage || '',
+      posX: n.posX || 0, posY: n.posY || 0
     }).replace(/</g, '\u003c') + ';</scr' + 'ipt>';
     return div + state;
+  }
+  /* Видео-щит: видео на весь экран + текст поверх */
+  function buildVideoShield(v) {
+    const vid = '<video id="fdSrvVideoShield" src="' + v.videoUrl + '" autoplay muted loop playsinline style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000"></video>';
+    const txt = '<div style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden">'
+      + '<span style="color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);transform:translate(' + (v.posX || 0) + 'px,' + (v.posY || 0) + 'px);max-width:85%">' + escShield(v.text || '') + '</span>'
+      + '</div>';
+    const state = '<scr' + 'ipt>window.__FD_NOTICE_STATE=' + JSON.stringify({
+      active: true, text: v.text || '', color: v.color || 'info', closeSite: true,
+      video: true, videoUrl: v.videoUrl || '', videoFull: true,
+      bgColor: v.bgColor || '', posX: v.posX || 0, posY: v.posY || 0
+    }).replace(/</g, '\u003c') + ';</scr' + 'ipt>';
+    return vid + txt + state;
   }
   app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     if (req.path !== '/' && req.path !== '/index.html') return next();
     const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
+    const v = site.vnotice || {};
+    /* Приоритет: активное видео на весь экран → затем фото-щит → иначе обычная страница */
+    if (v.active && v.videoUrl && v.full !== false) {
+      try {
+        if (!indexHtmlCache || Date.now() - indexCacheStamp > 10000) {
+          indexHtmlCache = fs.readFileSync(INDEX_FILE, 'utf8');
+          indexCacheStamp = Date.now();
+        }
+        let html = indexHtmlCache;
+        const payload = buildVideoShield(v);
+        const headIdx = html.indexOf('<head>');
+        html = (headIdx !== -1)
+          ? html.slice(0, headIdx + 6) + payload + html.slice(headIdx + 6)
+          : payload + html;
+        res.set('Content-Type', 'text/html; charset=utf-8');
+        res.set('Cache-Control', 'no-store');
+        return res.send(html);
+      } catch (e) { return next(); }
+    }
     if (!(n.active && site.closeSite)) return next();
     try {
       if (!indexHtmlCache || Date.now() - indexCacheStamp > 10000) {
@@ -244,10 +278,11 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Текущее уведомление + фон (цвет/картинка) + музыка — для сайта
+  // Текущее уведомление + фон (цвет/картинка) + музыка + видео — для сайта
   app.get('/api/notice', (req, res) => {
     const site = readJSON(SITE_FILE, { notice: { active: false, text: '', color: 'info', closeSite: false, publishedAt: 0 } });
     const n = site.notice || {};
+    const v = site.vnotice || {};
     res.json({
       active: !!n.active,
       text: n.text || '',
@@ -256,10 +291,22 @@ module.exports = function attachAdmin(app) {
       publishedAt: n.publishedAt || 0,
       bgColor: n.bgColor || '',
       bgImage: n.bgImage || '',
+      posX: (n.posX == null ? 0 : n.posX),
+      posY: (n.posY == null ? 0 : n.posY),
       music: !!n.musicUrl,
       musicUrl: n.musicUrl || '',
       musicTitle: n.musicTitle || '',
-      volume: (n.musicVolume == null ? 35 : n.musicVolume)
+      volume: (n.musicVolume == null ? 35 : n.musicVolume),
+      video: !!v.active,
+      videoUrl: v.videoUrl || '',
+      videoTitle: v.videoTitle || '',
+      videoText: v.text || '',
+      videoColor: v.color || 'info',
+      videoBgColor: v.bgColor || '',
+      videoFull: (v.full !== false),
+      videoPosX: (v.posX == null ? 0 : v.posX),
+      videoPosY: (v.posY == null ? 0 : v.posY),
+      videoPublishedAt: v.publishedAt || 0
     });
   });
 
@@ -291,6 +338,32 @@ module.exports = function attachAdmin(app) {
     } catch (e) {
       res.status(404).end();
     }
+  });
+
+  // Видео (публичное): отдаём загруженный ролик
+  app.get('/site-video', (req, res) => {
+    const site = readJSON(SITE_FILE, {});
+    const v = site.vnotice || {};
+    if (!v.videoUrl) return res.status(404).end();
+    try {
+      const buf = fs.readFileSync(VIDEO_FILE);
+      res.set('Content-Type', site.videoMime || 'video/mp4');
+      res.set('Cache-Control', 'no-store');
+      res.send(buf);
+    } catch (e) {
+      res.status(404).end();
+    }
+  });
+
+  // Контакты и цены для сайта гостей (обновляются сами, раз в 30 секунд на клиенте)
+  app.get('/api/site', (req, res) => {
+    const site = readJSON(SITE_FILE, {});
+    res.json({
+      contacts: site.contacts || {},
+      prices: site.prices || {},
+      items: site.items || [],
+      ts: site.siteTs || 0
+    });
   });
 
   /* ---------- АДМИНСКИЕ ЭНДПОИНТЫ (токен) ---------- */
@@ -534,12 +607,14 @@ module.exports = function attachAdmin(app) {
       active: !!n.active, text: n.text || '', color: n.color || 'info',
       full: !!site.closeSite, ts: sec(n.publishedAt),
       bgColor: n.bgColor || '', bgImage: n.bgImage || '',
+      posX: (n.posX == null ? 0 : n.posX),
+      posY: (n.posY == null ? 0 : n.posY),
       musicUrl: n.musicUrl || '', musicTitle: n.musicTitle || '',
       volume: (n.musicVolume == null ? 35 : n.musicVolume)
     });
   });
 
-  // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки)
+  // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки, позиция)
   app.post('/api/admin/notify_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -553,6 +628,8 @@ module.exports = function attachAdmin(app) {
       publishedAt: Date.now(),
       bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
       bgImage: (b.bgImage !== undefined) ? String(b.bgImage || '') : (prev.bgImage || ''),
+      posX: (b.posX !== undefined) ? (Number(b.posX) || 0) : (prev.posX || 0),
+      posY: (b.posY !== undefined) ? (Number(b.posY) || 0) : (prev.posY || 0),
       musicVolume: (b.volume !== undefined)
         ? Math.max(0, Math.min(100, Number(b.volume) || 0))
         : (prev.musicVolume == null ? 35 : prev.musicVolume),
@@ -572,10 +649,154 @@ module.exports = function attachAdmin(app) {
     site.notice = {
       active: false, text: '', color: 'info', closeSite: false, publishedAt: 0,
       bgColor: prev.bgColor || '', bgImage: prev.bgImage || '',
+      posX: prev.posX || 0, posY: prev.posY || 0,
       musicVolume: (prev.musicVolume == null ? 35 : prev.musicVolume),
       musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
     };
     site.closeSite = false;
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  /* ---------- ВИДЕО УВЕДОМЛЕНИЕ ---------- */
+
+  // Загрузка видео (base64 из админки, макс 30 МБ)
+  app.post('/api/admin/upload_video', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const body = req.body || {};
+    const d = String(body.data || '');
+    const m = /^data:(video\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(d);
+    if (!m) return res.status(400).json({ error: 'Это не видеофайл' });
+    const mime = m[1];
+    if (!/^video\/(mp4|webm|ogg|quicktime|x-m4v)$/.test(mime)) return res.status(400).json({ error: 'Только MP4, WEBM, OGG или MOV' });
+    let buf;
+    try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return res.status(400).json({ error: 'Повреждённые данные' }); }
+    if (buf.length > 30 * 1024 * 1024) return res.status(400).json({ error: 'Видео слишком большое (макс 30 МБ)' });
+    try {
+      fs.writeFileSync(VIDEO_FILE, buf);
+      const site = readJSON(SITE_FILE, {});
+      site.vnotice = site.vnotice || {};
+      site.vnotice.videoUrl = '/site-video?t=' + Date.now();
+      site.vnotice.videoTitle = String(body.name || 'Видео').slice(0, 60);
+      site.videoMime = mime;
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true, videoUrl: site.vnotice.videoUrl });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Убрать видео
+  app.post('/api/admin/upload_video_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    try {
+      const site = readJSON(SITE_FILE, {});
+      site.vnotice = site.vnotice || {};
+      site.vnotice.videoUrl = '';
+      site.vnotice.videoTitle = '';
+      if (fs.existsSync(VIDEO_FILE)) { try { fs.unlinkSync(VIDEO_FILE); } catch (e) {} }
+      writeJSON(SITE_FILE, site);
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // Видео-уведомление: чтение
+  app.get('/api/admin/vnotify_get', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    const v = site.vnotice || {};
+    res.json({
+      active: !!v.active, text: v.text || '', color: v.color || 'info',
+      bgColor: v.bgColor || '',
+      full: (v.full !== false),
+      posX: (v.posX == null ? 0 : v.posX),
+      posY: (v.posY == null ? 0 : v.posY),
+      video: !!v.videoUrl, videoUrl: v.videoUrl || '', videoTitle: v.videoTitle || '',
+      ts: sec(v.publishedAt)
+    });
+  });
+
+  // Видео-уведомление: публикация
+  app.post('/api/admin/vnotify_set', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const b = req.body || {};
+    const site = readJSON(SITE_FILE, {});
+    const prev = site.vnotice || {};
+    if (!prev.videoUrl) return res.status(400).json({ error: 'Сначала загрузите видео' });
+    site.vnotice = {
+      active: true,
+      text: String(b.text || ''),
+      color: b.color || 'info',
+      bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
+      full: (b.full !== undefined) ? !!b.full : (prev.full !== false),
+      posX: (b.posX !== undefined) ? (Number(b.posX) || 0) : (prev.posX || 0),
+      posY: (b.posY !== undefined) ? (Number(b.posY) || 0) : (prev.posY || 0),
+      videoUrl: prev.videoUrl,
+      videoTitle: prev.videoTitle || '',
+      publishedAt: Date.now()
+    };
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  // Видео-уведомление: снятие (само видео сохраняем на будущее)
+  app.post('/api/admin/vnotify_clear', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    const prev = site.vnotice || {};
+    site.vnotice = {
+      active: false, text: '', color: 'info', bgColor: prev.bgColor || '',
+      full: (prev.full !== false),
+      posX: prev.posX || 0, posY: prev.posY || 0,
+      videoUrl: prev.videoUrl || '', videoTitle: prev.videoTitle || '',
+      publishedAt: 0
+    };
+    writeJSON(SITE_FILE, site);
+    res.json({ ok: true });
+  });
+
+  /* ---------- РЕДАКТИРОВАНИЕ САЙТА: контакты и цены ---------- */
+
+  // Чтение текущих контактов и цен
+  app.get('/api/admin/site_get', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const site = readJSON(SITE_FILE, {});
+    res.json({
+      contacts: site.contacts || {},
+      prices: site.prices || {},
+      items: site.items || [],
+      ts: sec(site.siteTs || 0)
+    });
+  });
+
+  // Сохранение контактов и цен
+  app.post('/api/admin/site_set', (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
+    const b = req.body || {};
+    const site = readJSON(SITE_FILE, {});
+    const contacts = b.contacts || {};
+    const prices = b.prices || {};
+    const items = Array.isArray(b.items) ? b.items : [];
+    site.contacts = {
+      phone: String(contacts.phone || '').slice(0, 60),
+      whatsapp: String(contacts.whatsapp || '').slice(0, 60),
+      telegram: String(contacts.telegram || '').slice(0, 120),
+      email: String(contacts.email || '').slice(0, 120),
+      address: String(contacts.address || '').slice(0, 200),
+      hours: String(contacts.hours || '').slice(0, 120)
+    };
+    site.prices = {
+      delivery: Math.max(0, Number(prices.delivery) || 0),
+      minOrder: Math.max(0, Number(prices.minOrder) || 0),
+      freeFrom: Math.max(0, Number(prices.freeFrom) || 0)
+    };
+    site.items = items.slice(0, 200).map(it => ({
+      name: String((it && it.name) || '').slice(0, 120),
+      price: Math.max(0, Number((it && it.price) || 0))
+    })).filter(it => it.name);
+    site.siteTs = Date.now();
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
   });
@@ -588,6 +809,8 @@ module.exports = function attachAdmin(app) {
       active: !!n.active, text: n.text || '', color: n.color || 'info',
       closeSite: !!site.closeSite, publishedAt: n.publishedAt || 0,
       bgColor: n.bgColor || '', bgImage: n.bgImage || '',
+      posX: (n.posX == null ? 0 : n.posX),
+      posY: (n.posY == null ? 0 : n.posY),
       musicUrl: n.musicUrl || '', musicTitle: n.musicTitle || '',
       volume: (n.musicVolume == null ? 35 : n.musicVolume)
     });
@@ -602,6 +825,8 @@ module.exports = function attachAdmin(app) {
       closeSite: !!b.closeSite, publishedAt: Date.now(),
       bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
       bgImage: (b.bgImage !== undefined) ? String(b.bgImage || '') : (prev.bgImage || ''),
+      posX: (b.posX !== undefined) ? (Number(b.posX) || 0) : (prev.posX || 0),
+      posY: (b.posY !== undefined) ? (Number(b.posY) || 0) : (prev.posY || 0),
       musicVolume: (b.volume !== undefined)
         ? Math.max(0, Math.min(100, Number(b.volume) || 0))
         : (prev.musicVolume == null ? 35 : prev.musicVolume),
@@ -618,6 +843,7 @@ module.exports = function attachAdmin(app) {
     site.notice = {
       active: false, text: '', color: 'info', closeSite: false, publishedAt: 0,
       bgColor: prev.bgColor || '', bgImage: prev.bgImage || '',
+      posX: prev.posX || 0, posY: prev.posY || 0,
       musicVolume: (prev.musicVolume == null ? 35 : prev.musicVolume),
       musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
     };
