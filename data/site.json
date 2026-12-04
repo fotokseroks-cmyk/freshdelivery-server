@@ -40,17 +40,17 @@
   ],
   "siteTs": 1796419402757,
   "vnotice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": ".",
     "color": "info",
     "bgColor": "",
     "full": true,
-    "sound": false,
+    "sound": true,
     "posX": 0,
     "posY": 100,
     "videoUrl": "/media/notify-video.webm?v=1796419357075",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 0
+    "publishedAt": 1796419419014
   },
   "videoMime": "video/webm",
   "notice": {
