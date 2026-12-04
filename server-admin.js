@@ -132,9 +132,13 @@ module.exports = function attachAdmin(app) {
     }).replace(/</g, '\u003c') + ';</scr' + 'ipt>';
     return div + state;
   }
-  /* Видео-щит: видео на весь экран + текст поверх */
+  /* Видео-щит: видео на весь экран + текст поверх.
+     Звук: если v.sound выключен — видео всегда беззвучное.
+     Если включён — браузер может сдержать автозапуск со звуком,
+     тогда звук включится после первого касания гостя. */
   function buildVideoShield(v) {
-    const vid = '<video id="fdSrvVideoShield" src="' + v.videoUrl + '" autoplay muted loop playsinline style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000"></video>';
+    const vid = '<video id="fdSrvVideoShield" src="' + v.videoUrl + '" autoplay muted loop playsinline style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000"></video>'
+      + (v.sound ? '<scr' + 'ipt>var __fdU=function(){var v=document.getElementById("fdSrvVideoShield");if(v&&!v.__fdSnd){v.__fdSnd=1;v.muted=false;v.play().catch(function(){})}};["click","touchstart","keydown"].forEach(function(e){document.addEventListener(e,__fdU,{once:true})});</scr' + 'ipt>' : '');
     const txt = '<div style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden">'
       + '<span style="color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);transform:translate(' + (v.posX || 0) + 'px,' + (v.posY || 0) + 'px);max-width:85%">' + escShield(v.text || '') + '</span>'
       + '</div>';
@@ -304,6 +308,7 @@ module.exports = function attachAdmin(app) {
       videoColor: v.color || 'info',
       videoBgColor: v.bgColor || '',
       videoFull: (v.full !== false),
+      videoSound: !!v.sound,
       videoPosX: (v.posX == null ? 0 : v.posX),
       videoPosY: (v.posY == null ? 0 : v.posY),
       videoPublishedAt: v.publishedAt || 0
@@ -711,6 +716,7 @@ module.exports = function attachAdmin(app) {
       active: !!v.active, text: v.text || '', color: v.color || 'info',
       bgColor: v.bgColor || '',
       full: (v.full !== false),
+      sound: !!v.sound,
       posX: (v.posX == null ? 0 : v.posX),
       posY: (v.posY == null ? 0 : v.posY),
       video: !!v.videoUrl, videoUrl: v.videoUrl || '', videoTitle: v.videoTitle || '',
@@ -731,6 +737,7 @@ module.exports = function attachAdmin(app) {
       color: b.color || 'info',
       bgColor: (b.bgColor !== undefined) ? String(b.bgColor || '') : (prev.bgColor || ''),
       full: (b.full !== undefined) ? !!b.full : (prev.full !== false),
+      sound: (b.sound !== undefined) ? !!b.sound : !!prev.sound,
       posX: (b.posX !== undefined) ? (Number(b.posX) || 0) : (prev.posX || 0),
       posY: (b.posY !== undefined) ? (Number(b.posY) || 0) : (prev.posY || 0),
       videoUrl: prev.videoUrl,
@@ -749,6 +756,7 @@ module.exports = function attachAdmin(app) {
     site.vnotice = {
       active: false, text: '', color: 'info', bgColor: prev.bgColor || '',
       full: (prev.full !== false),
+      sound: !!prev.sound,
       posX: prev.posX || 0, posY: prev.posY || 0,
       videoUrl: prev.videoUrl || '', videoTitle: prev.videoTitle || '',
       publishedAt: 0
