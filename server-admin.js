@@ -1,11 +1,21 @@
 /* server-admin.js — подключение: в файле server.js добавьте строку
      require('./server-admin')(app);
-   (после создания app и до app.listen). */
+   (после создания app и до app.listen).
+
+   NEW: зашивание навсегда. Публикация рекламы (картинка, музыка, видео,
+   текст уведомления) и любые настройки сайта теперь коммитятся сервером
+   в репозиторий GitHub — значит, переживают засыпание и любые
+   перезапуски сервера. Для работы нужны переменные окружения
+   (Render → Environment): GH_TOKEN, GH_REPO и, при желании, GH_BRANCH.
+   Без них зашивание выключено и всё работает как раньше. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+
+// — Зашивание в GitHub: публикация = коммит в репозиторий —
+const gh = require('./github-sync');
 
 // — Определение оператора и типа сети для гостей админки (пункт 22) —
 const { enrichGuests, enrichIpMap } = require('./operator-enrich');
@@ -27,6 +37,28 @@ function readJSON(file, fallback) {
 }
 function writeJSON(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2));
+}
+
+// Расширение файла по MIME-типу — для зашивания медиа в репозиторий
+const EXT_MAP = {
+  image: { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' },
+  audio: { 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-m4a': 'm4a', 'audio/m4a': 'm4a', 'audio/aac': 'aac' },
+  video: { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/ogg': 'ogv', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v' }
+};
+function extOf(mime) {
+  for (const kind in EXT_MAP) if (EXT_MAP[kind][mime]) return EXT_MAP[kind][mime];
+  return '';
+}
+
+// Сохранение настроек: на диск (мгновенно) + коммит в GitHub (навсегда).
+// extraFiles — медиафайлы, которые коммитятся тем же коммитом.
+function saveSite(site, message, extraFiles) {
+  writeJSON(SITE_FILE, site);
+  if (gh.ready()) {
+    const files = [{ path: 'data/site.json', buf: Buffer.from(JSON.stringify(site, null, 2)) }]
+      .concat(extraFiles || []);
+    gh.commitFiles(files, message || 'Настройки сайта');
+  }
 }
 
 const ONLINE_WINDOW = 2 * 60 * 1000;
@@ -105,6 +137,13 @@ function findGuest(visitors, b) {
 module.exports = function attachAdmin(app) {
   cleanupOldGuests();
   setInterval(cleanupOldGuests, 60 * 60 * 1000);
+
+  if (gh.ready()) {
+    // После пересоздания диска (деплой, сон) вернуть настройки из репозитория
+    gh.restoreOnBoot(DATA_DIR);
+  } else {
+    console.log('[github-sync] зашивание выключено: задайте GH_TOKEN и GH_REPO в Render -> Environment');
+  }
 
   // Лимит 40 МБ — чтобы прошла картинка фона, музыка и видео в base64
   app.use(express.json({ limit: '40mb' }));
@@ -315,7 +354,9 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Картинка фона (публичная): отдаём загруженный файл
+  // Картинка фона (публичная): отдаём загруженный файл.
+  // После зашивания в репозиторий картинка отдаётся напрямую как статика
+  // из public/media/notify-image.* — этот маршрут остаётся для совместимости.
   app.get('/bg-image', (req, res) => {
     const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
@@ -511,7 +552,9 @@ module.exports = function attachAdmin(app) {
     }
   });
 
-  // Загрузка картинки фона (base64 из админки, макс 8 МБ)
+  // Загрузка картинки фона (base64 из админки, макс 8 МБ).
+  // Файл сразу пишется на диск (виден мгновенно) и зашивается в репозиторий
+  // как public/media/notify-image.* — после деплоя живёт вечно.
   app.post('/api/admin/upload_bg', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const d = String((req.body || {}).data || '');
@@ -524,18 +567,19 @@ module.exports = function attachAdmin(app) {
     if (buf.length > 8 * 1024 * 1024) return res.status(400).json({ error: 'Слишком большая картинка (макс 8 МБ)' });
     try {
       fs.writeFileSync(BG_FILE, buf);
+      const ext = extOf(mime) || 'jpg';
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
-      site.notice.bgImage = '/bg-image?t=' + Date.now();
+      site.notice.bgImage = '/media/notify-image.' + ext + '?v=' + Date.now();
       site.bgMime = mime;
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: зашита картинка фона', [{ path: 'public/media/notify-image.' + ext, buf: buf }]);
       res.json({ ok: true, bgImage: site.notice.bgImage });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать картинку фона
+  // Убрать картинку фона (снятие зашивается в репозиторий — навсегда)
   app.post('/api/admin/upload_bg_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
@@ -543,14 +587,14 @@ module.exports = function attachAdmin(app) {
       site.notice = site.notice || {};
       site.notice.bgImage = '';
       if (fs.existsSync(BG_FILE)) { try { fs.unlinkSync(BG_FILE); } catch (e) {} }
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: картинка фона снята');
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Загрузка музыки (base64 из админки, макс 12 МБ)
+  // Загрузка музыки (base64 из админки, макс 12 МБ) — с зашиванием в репозиторий
   app.post('/api/admin/upload_music', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const body = req.body || {};
@@ -564,19 +608,20 @@ module.exports = function attachAdmin(app) {
     if (buf.length > 12 * 1024 * 1024) return res.status(400).json({ error: 'Файл слишком большой (макс 12 МБ)' });
     try {
       fs.writeFileSync(AUDIO_FILE, buf);
+      const ext = extOf(mime) || 'mp3';
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
-      site.notice.musicUrl = '/site-music?t=' + Date.now();
+      site.notice.musicUrl = '/media/notify-music.' + ext + '?v=' + Date.now();
       site.notice.musicTitle = String(body.name || 'Музыка').slice(0, 60);
       site.audioMime = mime;
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: зашита музыка уведомления', [{ path: 'public/media/notify-music.' + ext, buf: buf }]);
       res.json({ ok: true, musicUrl: site.notice.musicUrl });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать музыку
+  // Убрать музыку (снятие зашивается в репозиторий — навсегда)
   app.post('/api/admin/music_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
@@ -585,7 +630,7 @@ module.exports = function attachAdmin(app) {
       site.notice.musicUrl = '';
       site.notice.musicTitle = '';
       if (fs.existsSync(AUDIO_FILE)) { try { fs.unlinkSync(AUDIO_FILE); } catch (e) {} }
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: музыка снята');
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -599,7 +644,7 @@ module.exports = function attachAdmin(app) {
     const site = readJSON(SITE_FILE, {});
     site.notice = site.notice || {};
     site.notice.musicVolume = v;
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: громкость музыки');
     res.json({ ok: true, volume: v });
   });
 
@@ -619,7 +664,8 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки, позиция)
+  // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки, позиция).
+  // Настройки сразу зашиваются в репозиторий — публикация становится вечной.
   app.post('/api/admin/notify_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -642,11 +688,12 @@ module.exports = function attachAdmin(app) {
       musicTitle: prev.musicTitle || ''
     };
     site.closeSite = !!b.full;
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: опубликовано уведомление');
     res.json({ ok: true });
   });
 
-  // Уведомление: снятие (настройки фона и музыки сохраняем на будущее)
+  // Уведомление: снятие (настройки фона и музыки сохраняем на будущее).
+  // Снятие тоже зашивается в репозиторий — отключение навсегда.
   app.post('/api/admin/notify_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const site = readJSON(SITE_FILE, {});
@@ -659,13 +706,15 @@ module.exports = function attachAdmin(app) {
       musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
     };
     site.closeSite = false;
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: уведомление снято');
     res.json({ ok: true });
   });
 
   /* ---------- ВИДЕО УВЕДОМЛЕНИЕ ---------- */
 
-  // Загрузка видео (base64 из админки, макс 30 МБ)
+  // Загрузка видео (base64 из админки, макс 30 МБ).
+  // Файл сразу пишется на диск (виден мгновенно) и зашивается в репозиторий
+  // как public/media/notify-video.* — после деплоя живёт вечно.
   app.post('/api/admin/upload_video', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const body = req.body || {};
@@ -679,19 +728,20 @@ module.exports = function attachAdmin(app) {
     if (buf.length > 30 * 1024 * 1024) return res.status(400).json({ error: 'Видео слишком большое (макс 30 МБ)' });
     try {
       fs.writeFileSync(VIDEO_FILE, buf);
+      const ext = extOf(mime) || 'mp4';
       const site = readJSON(SITE_FILE, {});
       site.vnotice = site.vnotice || {};
-      site.vnotice.videoUrl = '/site-video?t=' + Date.now();
+      site.vnotice.videoUrl = '/media/notify-video.' + ext + '?v=' + Date.now();
       site.vnotice.videoTitle = String(body.name || 'Видео').slice(0, 60);
       site.videoMime = mime;
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: зашито видео уведомления', [{ path: 'public/media/notify-video.' + ext, buf: buf }]);
       res.json({ ok: true, videoUrl: site.vnotice.videoUrl });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать видео
+  // Убрать видео (файл из репозитория не удаляем — снимается только показ)
   app.post('/api/admin/upload_video_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
@@ -700,7 +750,7 @@ module.exports = function attachAdmin(app) {
       site.vnotice.videoUrl = '';
       site.vnotice.videoTitle = '';
       if (fs.existsSync(VIDEO_FILE)) { try { fs.unlinkSync(VIDEO_FILE); } catch (e) {} }
-      writeJSON(SITE_FILE, site);
+      saveSite(site, 'Реклама: видео удалено');
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -724,7 +774,7 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Видео-уведомление: публикация
+  // Видео-уведомление: публикация — зашивается в репозиторий навсегда
   app.post('/api/admin/vnotify_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -744,11 +794,11 @@ module.exports = function attachAdmin(app) {
       videoTitle: prev.videoTitle || '',
       publishedAt: Date.now()
     };
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: опубликовано видео-уведомление');
     res.json({ ok: true });
   });
 
-  // Видео-уведомление: снятие (само видео сохраняем на будущее)
+  // Видео-уведомление: снятие (само видео сохраняем на будущее) — зашивается навсегда
   app.post('/api/admin/vnotify_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const site = readJSON(SITE_FILE, {});
@@ -761,7 +811,7 @@ module.exports = function attachAdmin(app) {
       videoUrl: prev.videoUrl || '', videoTitle: prev.videoTitle || '',
       publishedAt: 0
     };
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: видео-уведомление снято');
     res.json({ ok: true });
   });
 
@@ -779,7 +829,7 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Сохранение контактов и цен
+  // Сохранение контактов и цен — зашивается в репозиторий навсегда
   app.post('/api/admin/site_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -787,7 +837,7 @@ module.exports = function attachAdmin(app) {
     const contacts = b.contacts || {};
     const prices = b.prices || {};
     const items = Array.isArray(b.items) ? b.items : [];
-        const prevC = site.contacts || {};
+    const prevC = site.contacts || {};
     const take = (v, max, old) => (v !== undefined && String(v).trim() !== '' ? String(v).slice(0, max) : String(old || ''));
     site.contacts = {
       phone: take(contacts.phone, 60, prevC.phone),
@@ -808,7 +858,7 @@ module.exports = function attachAdmin(app) {
       price: Math.max(0, Number((it && it.price) || 0))
     })).filter(it => it.name) : (site.items || []);
     site.siteTs = Date.now();
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Сайт: контакты, цены и меню');
     res.json({ ok: true });
   });
 
@@ -844,7 +894,7 @@ module.exports = function attachAdmin(app) {
       musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
     };
     site.closeSite = !!b.closeSite;
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: опубликовано уведомление');
     res.json({ ok: true });
   });
 
@@ -859,7 +909,7 @@ module.exports = function attachAdmin(app) {
       musicUrl: prev.musicUrl || '', musicTitle: prev.musicTitle || ''
     };
     site.closeSite = false;
-    writeJSON(SITE_FILE, site);
+    saveSite(site, 'Реклама: уведомление снято');
     res.json({ ok: true });
   });
 };
