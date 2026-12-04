@@ -195,6 +195,21 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .bn-prev .bp-t{font-size:17px;font-weight:700;margin-bottom:4px}
 .bn-prev .bp-s{font-size:12.5px;opacity:.9;margin-bottom:9px}
 .bn-prev .bp-btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:600}
+
+/* --- Карточка последней публикации --- */
+.pub-card{margin-top:12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#e8f7ee,#d3f1de);border:1px solid #9fdcb4;box-shadow:0 2px 10px rgba(46,160,90,.15)}
+.pub-card .pc-top{display:flex;align-items:center;gap:8px;font-weight:800;color:#1c7c42;font-size:15px}
+.pub-card .pc-dt{font-size:21px;font-weight:800;color:#124d2b;margin-top:6px;letter-spacing:.3px}
+.pub-card .pc-src{font-size:12.5px;color:#2e7d48;margin-top:4px}
+.pub-card .pc-txt{font-size:12.5px;color:#41654e;margin-top:4px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.pub-card .pc-hint{font-size:11.5px;color:#5f8a6e;margin-top:6px}
+.pub-log{margin-top:10px;border-top:1px dashed #a5cfb3;padding-top:8px}
+.pub-log .pl-title{font-size:11.5px;font-weight:700;color:#3f7a54;margin-bottom:5px}
+.pub-log .pl-row{display:flex;gap:8px;align-items:baseline;font-size:12px;color:#3a5a46;padding:2.5px 0}
+.pub-log .pl-row b{color:#124d2b;white-space:nowrap}
+.pub-log .pl-row .pl-src{white-space:nowrap}
+.pub-card-empty{margin-top:12px;padding:10px 14px;border-radius:12px;background:#f4f6fa;border:1px dashed #c9d5e6;color:#7d90ad;font-size:12.5px}
+
 </style>
 </head>
 <body>
@@ -922,7 +937,7 @@ document.getElementById('nSet').onclick=function(){
   st.textContent='Публикуем…';
   api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0})},
-    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
+    function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');if(j.ok){try{window._fdLogPub(window._pubSrc||'notify',text);}catch(e){}}});
 };
 document.getElementById('nClear').onclick=function(){
   api('notify_clear',{method:'POST'},function(){
@@ -1166,7 +1181,7 @@ if(pass){
       var st=document.getElementById('vStatus');
       if(!(vt.value||'').trim()){if(st)st.textContent='Введите текст — и я опубликую его на сайте.';return;}
       var nt=document.getElementById('ntext');if(nt)nt.value=vt.value;
-      var b=document.getElementById('nSet');if(b)b.click();
+      var b=document.getElementById('nSet');window._pubSrc='video';if(b)b.click();window._pubSrc='notify';
       if(st)st.textContent='Публикуем текст на сайте…';
     };
   }
@@ -1241,6 +1256,64 @@ if(pass){
     rows.forEach(function(r){r.addEventListener('input',build)});
     build();
   }
+})();
+</script>
+
+
+<script>
+/* === ЖУРНАЛ ПУБЛИКАЦИЙ: карточка «Последняя публикация» с датой и временем === */
+(function(){
+  var LKEY='fd_pubLog';
+  function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function fmtTs(ts){
+    var d=new Date(ts);
+    var p=function(n){return (n<10?'0':'')+n;};
+    return p(d.getDate())+'.'+p(d.getMonth()+1)+'.'+d.getFullYear()+' в '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+  var SRC={notify:'📢 Уведомление',video:'🎬 Видео'};
+  function logPub(src,text){
+    if(src!=='video'&&src!=='notify')src='notify';
+    var arr=rd(LKEY)||[];
+    arr.unshift({src:src,text:String(text||'').slice(0,120),ts:Date.now()});
+    arr=arr.slice(0,8);
+    wr(LKEY,arr);
+    render();
+  }
+  window._fdLogPub=logPub;
+  function render(){
+    var arr=rd(LKEY)||[];
+    ['pubCardN','pubCardV'].forEach(function(cid){
+      var box=document.getElementById(cid);
+      if(!box)return;
+      if(!arr.length){box.innerHTML='<div class="pub-card-empty">🕘 Пока публикаций не было — нажмите «Опубликовать», и здесь появится дата и время.</div>';return;}
+      var last=arr[0];
+      var h='<div class="pub-card"><div class="pc-top">✓ Последняя публикация</div>'
+        +'<div class="pc-dt">'+fmtTs(last.ts)+'</div>'
+        +'<div class="pc-src">Источник: '+SRC[last.src]+'</div>'
+        +(last.text?'<div class="pc-txt">«'+esc(last.text)+'»</div>':'')
+        +'<div class="pc-hint">Обновление на сайте — до 30 секунд. Только для вас в админке — гости видят лишь само уведомление.</div>';
+      if(arr.length>1){
+        h+='<div class="pub-log"><div class="pl-title">История публикаций:</div>';
+        arr.forEach(function(r,ix){
+          if(ix===0)return;
+          h+='<div class="pl-row"><b>'+fmtTs(r.ts)+'</b><span class="pl-src">'+SRC[r.src]+'</span><span>'+esc(r.text||'')+'</span></div>';
+        });
+        h+='</div>';
+      }
+      h+='</div>';
+      box.innerHTML=h;
+    });
+  }
+  /* карточка в уведомлениях — под кнопками публикации */
+  var na=document.querySelector('#notifyTab .n-actions');
+  if(na){var c1=document.createElement('div');c1.id='pubCardN';na.parentNode.insertBefore(c1,na.nextSibling);}
+  /* карточка в видео — после кнопки «Опубликовать на сайте» */
+  var vPubBtn=null;
+  document.querySelectorAll('button').forEach(function(b){if(b.textContent==='Опубликовать на сайте')vPubBtn=b;});
+  if(vPubBtn){var c2=document.createElement('div');c2.id='pubCardV';vPubBtn.parentNode.appendChild(c2);}
+  render();
 })();
 </script>
 
