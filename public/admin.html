@@ -196,32 +196,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .bn-prev .bp-s{font-size:12.5px;opacity:.9;margin-bottom:9px}
 .bn-prev .bp-btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:600}
 </style>
-<style>
-.noti-layout{grid-template-columns:220px minmax(280px,1fr) 300px}
-.big-mon{height:480px}
-.prev-monitor{height:420px;max-width:720px}
-.noti-right .tpl-block{padding:12px 13px}
-.noti-right .tpl-title{font-size:13px;margin-bottom:8px}
-.noti-right textarea{min-height:86px;font-size:13.5px;padding:9px 10px}
-.noti-right .n-opt{margin-top:8px;gap:10px;font-size:13px}
-.noti-right .cbtn,.noti-right .custom-color input[type=color]{width:28px;height:28px}
-.noti-right .fold-body{padding:10px 12px}
-.noti-right .btnrow{gap:6px;margin-top:8px}
-.noti-right .btn{padding:7px 12px;font-size:13px}
-.noti-right .n-musinfo,.noti-right .n-status,.noti-right .fold-hint{font-size:11.5px}
-.noti-right .n-media{margin-top:10px;gap:8px}
-.noti-right .n-media-block{padding:10px}
-.noti-right .vrow{gap:8px;font-size:13px}
-.noti-right .chk{font-size:13px}
-.noti-right .pos-btns{gap:5px;margin-top:6px}
-.noti-right .pos-btn{padding:6px 9px;font-size:12.5px}
-.noti-right details.fold{margin-bottom:8px}
-.n-prev-text{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:left .15s,top .15s}
-.price-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-.price-row label{flex:1;font-size:13px;color:#334155;line-height:1.25}
-.price-row input{width:110px;padding:6px 8px;border:1.5px solid #dbe4f0;border-radius:8px;font-size:13px;outline:none}
-.price-row input:focus{border-color:#3b82f6}
-</style>
 </head>
 <body>
 
@@ -293,24 +267,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
         </div>
       </div>
       <details class="fold" open>
-        <summary>📍 Где будет текст на экране</summary>
-        <div class="fold-body">
-          <div class="pos-btns">
-            <button class="pos-btn sel" id="nposC">По центру</button>
-            <button class="pos-btn" id="nposT">Вверху</button>
-            <button class="pos-btn" id="nposB">Внизу</button>
-          </div>
-          <div class="pos-btns">
-            <button class="pos-btn" id="npL">← Левее</button>
-            <button class="pos-btn" id="npR">Правее →</button>
-            <button class="pos-btn" id="npU">↑ Выше</button>
-            <button class="pos-btn" id="npD">↓ Ниже</button>
-          </div>
-          <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="nTX" min="-50" max="50" value="0"><b id="nTXVal" style="min-width:44px">0%</b></div>
-          <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="nTY" min="-50" max="50" value="0"><b id="nTYVal" style="min-width:44px">0%</b></div>
-        </div>
-      </details>
-      <details class="fold">
         <summary>🖼 Фон тёмного экрана <span class="fold-hint" id="bgHint"></span></summary>
         <div class="fold-body">
           <input type="file" id="bgFile" accept="image/*" style="display:none">
@@ -384,7 +340,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
         <summary>📝 Текст поверх видео</summary>
         <div class="fold-body">
           <div class="tpl-row" id="tplRowV"></div>
-          <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…" style="width:100%;height:60px;padding:9px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px;resize:vertical;outline:none;font-family:inherit;margin-top:8px;box-sizing:border-box"></textarea>
+          <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…" style="width:100%;height:60px;padding:9px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px;resize:vertical;outline:none;font-family:inherit;margin-top:8px;box-sizing:border-box"></textarea><div class="btnrow" style="margin-top:8px"><button class="btn btn-go" id="vPub">Опубликовать на сайте</button><span class="n-hint">Текст с видео уйдёт на сайт как уведомление — гости увидят его по-настоящему</span></div>
           <div class="pos-btns">
             <button class="pos-btn sel" id="tpCenter">По центру</button>
             <button class="pos-btn" id="tpTop">Вверху</button>
@@ -481,19 +437,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
             <div class="bp-s" id="bpSub">Свежая доставка — быстро и заботливо</div>
             <button class="bp-btn" id="bpBtn" type="button">Меню и заказ</button>
           </div>
-        </div>
-      </details>
-    </div>
-    <div class="cmp-col">
-      <details class="fold" open>
-        <summary>🛒 Цены на товары</summary>
-        <div class="fold-body">
-          <div id="priceRows"></div>
-          <div class="btnrow" style="margin-top:8px">
-            <button class="btn btn-go sm" id="prSave">Сохранить цены</button>
-            <button class="btn btn-stop sm" id="prReset">Вернуть как было</button>
-          </div>
-          <div class="n-status" id="prStatus">Меняйте цену у любой позиции и жмите «Сохранить цены».</div>
         </div>
       </details>
     </div>
@@ -1205,92 +1148,101 @@ if(pass){
   });
 }
 </script>
-<script>
-(function(){
-  /* ===== Положение текста на экране уведомлений ===== */
-  var npos = {pos:'center', tx:0, ty:0};
-  try{ var s = localStorage.getItem('fd_npos'); if(s) npos = JSON.parse(s); }catch(e){}
-  function saveNPos(){ try{ localStorage.setItem('fd_npos', JSON.stringify(npos)); }catch(e){} }
-  function applyNPos(){
-    var tx = document.getElementById('nPrevText');
-    if(!tx) return;
-    var base = {center:[50,50], top:[50,15], bottom:[50,85]}[npos.pos] || [50,50];
-    var x = Math.max(2, Math.min(98, base[0] + npos.tx));
-    var y = Math.max(2, Math.min(98, base[1] + npos.ty));
-    tx.style.left = x + '%';
-    tx.style.top = y + '%';
-    var ex = document.getElementById('nTXVal'); if(ex) ex.textContent = npos.tx + '%';
-    var ey = document.getElementById('nTYVal'); if(ey) ey.textContent = npos.ty + '%';
-  }
-  var oldUpd = window.updateNPrev;
-  if(typeof oldUpd === 'function'){
-    window.updateNPrev = function(){ oldUpd(); applyNPos(); };
-  }
-  function selBtn(id, on){ var b = document.getElementById(id); if(b) b.classList.toggle('sel', !!on); }
-  function setPos(p){
-    npos.pos = p; saveNPos();
-    selBtn('nposC', p === 'center'); selBtn('nposT', p === 'top'); selBtn('nposB', p === 'bottom');
-    applyNPos();
-  }
-  function bind(id, fn){ var b = document.getElementById(id); if(b) b.onclick = fn; }
-  bind('nposC', function(){ setPos('center'); });
-  bind('nposT', function(){ setPos('top'); });
-  bind('nposB', function(){ setPos('bottom'); });
-  bind('npL', function(){ npos.tx = Math.max(-50, npos.tx - 5); saveNPos(); applyNPos(); });
-  bind('npR', function(){ npos.tx = Math.min(50, npos.tx + 5); saveNPos(); applyNPos(); });
-  bind('npU', function(){ npos.ty = Math.max(-50, npos.ty - 5); saveNPos(); applyNPos(); });
-  bind('npD', function(){ npos.ty = Math.min(50, npos.ty + 5); saveNPos(); applyNPos(); });
-  var sx = document.getElementById('nTX'), sy = document.getElementById('nTY');
-  if(sx){ sx.value = npos.tx; sx.oninput = function(){ npos.tx = +this.value; applyNPos(); }; sx.onchange = saveNPos; }
-  if(sy){ sy.value = npos.ty; sy.oninput = function(){ npos.ty = +this.value; applyNPos(); }; sy.onchange = saveNPos; }
-  selBtn('nposC', npos.pos === 'center'); selBtn('nposT', npos.pos === 'top'); selBtn('nposB', npos.pos === 'bottom');
-  applyNPos();
 
-  /* ===== Цены на товары ===== */
-  var PRICES = [
-    {n:'Гигантский Snickers', v:4250, d:4250},
-    {n:'Гигантский Mars', v:4600, d:4600},
-    {n:'Гигантский Twix', v:4900, d:4900},
-    {n:'Гигантский Nuts — пекан', v:4200, d:4200},
-    {n:'Гигантский Nuts — фундук', v:5200, d:5200},
-    {n:'Гигантский Bounty', v:4700, d:4700}
-  ];
-  try{
-    var ps = localStorage.getItem('fd_prices');
-    if(ps){ var o = JSON.parse(ps); PRICES.forEach(function(p){ if(o[p.n] !== undefined && o[p.n] !== '') p.v = +o[p.n]; }); }
-  }catch(e){}
-  var prBox = document.getElementById('priceRows');
-  function renderPrices(){
-    if(!prBox) return;
-    prBox.innerHTML = '';
-    PRICES.forEach(function(p){
-      var row = document.createElement('div'); row.className = 'price-row';
-      var l = document.createElement('label'); l.textContent = p.n;
-      var i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.value = p.v;
-      i.dataset.name = p.n;
-      row.appendChild(l); row.appendChild(i);
-      prBox.appendChild(row);
-    });
+<script>
+/* === ДОПОЛНЕНИЯ: публикация из видео, цены, крупный предпросмотр сайта === */
+(function(){
+  var NAMES=['Гигантский Snickers','Гигантский Mars','Гигантский Twix','Гигантский Nuts — пекан','Гигантский Nuts — фундук','Гигантский Bounty'];
+  var DEF=[4250,4600,4900,4200,5200,4700];
+  var PKEY='fd_prices';
+  function rd(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+  /* 1. Публикация текста с видео через работающий канал уведомлений */
+  var vt=document.getElementById('vtext');
+  if(vt&&vt.parentNode){
+    var vPub=document.createElement('button');
+    vPub.className='btn btn-go';vPub.textContent='Опубликовать на сайте';vPub.style.marginTop='8px';
+    vt.parentNode.appendChild(vPub);
+    vPub.onclick=function(){
+      var st=document.getElementById('vStatus');
+      if(!(vt.value||'').trim()){if(st)st.textContent='Введите текст — и я опубликую его на сайте.';return;}
+      var nt=document.getElementById('ntext');if(nt)nt.value=vt.value;
+      var b=document.getElementById('nSet');if(b)b.click();
+      if(st)st.textContent='Публикуем текст на сайте…';
+    };
   }
-  renderPrices();
-  var prSave = document.getElementById('prSave');
-  var prReset = document.getElementById('prReset');
-  var prStatus = document.getElementById('prStatus');
-  if(prSave) prSave.onclick = function(){
-    var o = {};
-    prBox.querySelectorAll('input').forEach(function(i){ o[i.dataset.name] = i.value; });
-    try{
-      localStorage.setItem('fd_prices', JSON.stringify(o));
-      if(prStatus) prStatus.textContent = 'Цены сохранены. ' + new Date().toLocaleTimeString();
-    }catch(e){ if(prStatus) prStatus.textContent = 'Не удалось сохранить цены в браузере.'; }
-  };
-  if(prReset) prReset.onclick = function(){
-    try{ localStorage.removeItem('fd_prices'); }catch(e){}
-    PRICES.forEach(function(p){ p.v = p.d; });
-    renderPrices();
-    if(prStatus) prStatus.textContent = 'Цены вернулись к исходным.';
-  };
+  var editTab=document.getElementById('editTab');
+  if(editTab){
+    /* 2. Блок цен по позициям меню */
+    var box=document.createElement('div');
+    box.style.cssText='margin-top:14px;padding:12px;border:1px solid #dbe4f0;border-radius:12px;background:#fff';
+    var h=document.createElement('div');h.style.cssText='font-weight:700;margin-bottom:8px';h.textContent='🛒 Цены на товары';
+    box.appendChild(h);
+    var saved=rd(PKEY)||[];var rows=[];
+    NAMES.forEach(function(nm,idx){
+      var r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:6px';
+      var lb=document.createElement('span');lb.textContent=nm;lb.style.cssText='flex:1;font-size:13px';
+      var inp=document.createElement('input');inp.type='number';inp.min='0';
+      inp.style.cssText='width:110px;padding:4px 8px;border:1px solid #ccd7e6;border-radius:8px';
+      inp.value=(typeof saved[idx]==='number'&&saved[idx]>0)?saved[idx]:DEF[idx];
+      r.appendChild(lb);r.appendChild(inp);box.appendChild(r);rows.push(inp);
+    });
+    var st=document.createElement('div');st.style.cssText='font-size:12px;color:#2e7d32;margin-top:6px';
+    var rw=document.createElement('div');rw.style.cssText='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap';
+    var sv=document.createElement('button');sv.className='btn btn-go';sv.textContent='Сохранить цены';
+    var rs=document.createElement('button');rs.className='btn btn-stop';rs.textContent='Вернуть как было';
+    rw.appendChild(sv);rw.appendChild(rs);box.appendChild(rw);box.appendChild(st);
+    sv.onclick=function(){
+      try{localStorage.setItem(PKEY,JSON.stringify(rows.map(function(r){return Number(r.value)||0})));
+      st.textContent='Цены сохранены.';}catch(e){st.textContent='Не удалось сохранить: '+e;}
+      build();
+    };
+    rs.onclick=function(){try{localStorage.removeItem(PKEY);}catch(e){}
+      rows.forEach(function(r,k){r.value=DEF[k]});st.textContent='Цены возвращены к исходным.';build();};
+    editTab.appendChild(box);
+    /* 3. Крупный предпросмотр всего сайта */
+    var wrap=document.createElement('div');
+    wrap.style.cssText='margin-top:16px;border:2px solid #d8e2f0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 24px rgba(30,40,60,.12)';
+    var cap=document.createElement('div');cap.style.cssText='padding:8px 14px;background:#eef3fa;font-weight:600;font-size:13px;border-bottom:1px solid #d8e2f0';
+    cap.textContent='🖥 Предпросмотр всего сайта — как увидит гость';wrap.appendChild(cap);
+    var pv=document.createElement('div');wrap.appendChild(pv);editTab.appendChild(wrap);
+    function el(tag,style,html){var d=document.createElement(tag);if(style)d.style.cssText=style;if(html!=null)d.innerHTML=html;return d;}
+    function esc(s){return String(s||'').replace(/[<>&]/g,function(c){return c==='<'?'&lt;':c==='>'?'&gt;':'&amp;'})}
+    function build(){
+      pv.innerHTML='';
+      var b=rd('fd_banner')||{},c=rd('fd_contacts')||{},prices=rd(PKEY)||[];
+      var head=el('div','padding:36px 20px;text-align:center;color:#fff;background:linear-gradient(135deg,#5b3a29,#8a5a3b)'+(b.img?';background:url('+b.img+') center/cover no-repeat':''));
+      head.appendChild(el('div','font-size:26px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.4)',esc(b.title||'Добро пожаловать')));
+      head.appendChild(el('div','font-size:14px;margin-top:6px;opacity:.9',esc(b.sub||'Свежая доставка — быстро и заботливо')));
+      head.appendChild(el('div','display:inline-block;margin-top:14px;padding:10px 22px;background:#2e9e4f;border-radius:10px;font-weight:700',esc(b.btn||'Меню и заказ')));
+      pv.appendChild(head);
+      var grid=el('div','display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px');
+      NAMES.forEach(function(nm,idx){
+        var card=el('div','border:1px solid #e6ecf5;border-radius:10px;padding:10px;text-align:center');
+        card.appendChild(el('div','font-size:12px;font-weight:700',esc(nm)));
+        var p=(typeof prices[idx]==='number'&&prices[idx]>0)?prices[idx]:DEF[idx];
+        card.appendChild(el('div','font-size:16px;font-weight:800;color:#2e7d32;margin-top:4px',String(p)));
+        grid.appendChild(card);
+      });
+      pv.appendChild(grid);
+      var cont=el('div','border-top:1px solid #e6ecf5;padding:14px 18px;font-size:13px;line-height:1.7');
+      cont.appendChild(el('div','font-weight:700;font-size:14px','Контакты'));
+      cont.appendChild(el('div','','🏬 Наш магазин: '+esc(c.shop||'317 S Broadway, Los Angeles, CA 90013')));
+      var br=(c.brand||'').split('\n').filter(Boolean);
+      if(br.length)cont.appendChild(el('div','','📍 Фирменные магазины: '+esc(br.join('; '))));
+      var pt=(c.partner||'').split('\n').filter(Boolean);
+      if(pt.length)cont.appendChild(el('div','','🌍 Партнёры: '+esc(pt.join('; '))));
+      cont.appendChild(el('div','','📞 Телефон: '+esc(c.phone||'+7 (000) 000-00-00')));
+      cont.appendChild(el('div','','🕐 Режим работы: '+esc(c.hours||'с 08:00 до 19:00')));
+      pv.appendChild(cont);
+    }
+    ['cShop','cBrand','cPartner','cPhone','cHours','bnTitle','bnSub','bnBtnText'].forEach(function(id){
+      var e=document.getElementById(id);if(e)e.addEventListener('input',build);
+    });
+    rows.forEach(function(r){r.addEventListener('input',build)});
+    build();
+  }
 })();
 </script>
+
 </body>
 </html>
