@@ -1008,6 +1008,23 @@ function addPriceRow(name,val){
   document.getElementById('priceRows').appendChild(row);
 }
 document.getElementById('priceAdd').onclick=function(){addPriceRow('','');};
+/* Значения по умолчанию — подставляются, если в админке ещё ничего не сохранено */
+var SITE_DEFAULTS={
+  contacts:{
+    phone:'+7 (900) 000-00-00',
+    whatsapp:'+79000000000',
+    telegram:'@username',
+    email:'mail@example.com',
+    address:'г. Волгоград, ул. ..., д. ...',
+    hours:'Ежедневно с 9:00 до 22:00'
+  },
+  prices:{delivery:150,minOrder:500,freeFrom:1500},
+  items:[
+    {name:'Плитка молочная 500 г',price:900},
+    {name:'Плитка тёмная 500 г',price:950},
+    {name:'Плитка ореховая 500 г',price:1050}
+  ]
+};
 function loadSite(){
   api('site_get',{},function(s){
     s=s||{};
