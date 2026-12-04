@@ -813,12 +813,12 @@
 
       /* ---------- ВИДЕО-УВЕДОМЛЕНИЕ ---------- */
       if (n.video && n.videoUrl && n.videoText) {
-        startMusicIfAny(n);
+                try { if (window.__fdMusic) { window.__fdMusic.pause(); window.__fdMusic.src = ''; window.__fdMusic = null; } } catch (e) {}
         try {
           var dismissedV = 0;
           try { dismissedV = parseInt(localStorage.getItem(VDISMISS_KEY) || '0', 10); } catch (e) {}
           if (dismissedV >= (n.videoPublishedAt || 0)) return;
-          var isFull = !!n.videoFull;
+                  var isFull = !!n.videoFull;
           var soundOn = !!n.videoSound; /* звук включает админ, не гость */
           function addVideo() {
             var b = document.createElement('div');
