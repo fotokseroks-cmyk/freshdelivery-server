@@ -788,7 +788,7 @@ module.exports = function attachAdmin(app) {
     const prices = b.prices || {};
     const items = Array.isArray(b.items) ? b.items : [];
         const prevC = site.contacts || {};
-    const take = (v, max, old) => (v !== undefined ? String(v || '').slice(0, max) : String(old || ''));
+    const take = (v, max, old) => (v !== undefined && String(v).trim() !== '' ? String(v).slice(0, max) : String(old || ''));
     site.contacts = {
       phone: take(contacts.phone, 60, prevC.phone),
       whatsapp: take(contacts.whatsapp, 60, prevC.whatsapp),
@@ -803,7 +803,7 @@ module.exports = function attachAdmin(app) {
       minOrder: (prices.minOrder !== undefined && prices.minOrder !== '') ? Math.max(0, Number(prices.minOrder) || 0) : (Number(prevP.minOrder) || 0),
       freeFrom: (prices.freeFrom !== undefined && prices.freeFrom !== '') ? Math.max(0, Number(prices.freeFrom) || 0) : (Number(prevP.freeFrom) || 0)
     };
-    site.items = Array.isArray(b.items) ? items.slice(0, 200).map(it => ({
+    site.items = (Array.isArray(b.items) && b.items.length) ? items.slice(0, 200).map(it => ({
       name: String((it && it.name) || '').slice(0, 120),
       price: Math.max(0, Number((it && it.price) || 0))
     })).filter(it => it.name) : (site.items || []);
