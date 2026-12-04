@@ -38,7 +38,7 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796419209455,
+  "siteTs": 1796417778075,
   "vnotice": {
     "active": false,
     "text": "",
@@ -48,8 +48,8 @@
     "sound": false,
     "posX": 0,
     "posY": 100,
-    "videoUrl": "/media/notify-video.webm?v=1796417874595",
-    "videoTitle": "ice_video_20260809-154009.webm",
+    "videoUrl": "",
+    "videoTitle": "",
     "publishedAt": 0
   },
   "videoMime": "video/webm",
@@ -60,7 +60,7 @@
     "closeSite": false,
     "publishedAt": 0,
     "bgColor": "",
-    "bgImage": "/media/notify-image.jpg?v=1796419124268",
+    "bgImage": "",
     "posX": 0,
     "posY": 0,
     "musicVolume": 35,
