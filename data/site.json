@@ -1,0 +1,42 @@
+{
+  "contacts": {
+    "phone": "+7 (900) 000-00-00",
+    "whatsapp": "+79000000000",
+    "telegram": "@username",
+    "email": "mail@example.com",
+    "address": "",
+    "hours": "Ежедневно с 9:00 до 22:00"
+  },
+  "prices": {
+    "delivery": 150,
+    "minOrder": 500,
+    "freeFrom": 1500
+  },
+  "items": [
+    {
+      "name": "Гигантский Snickers",
+      "price": 4250
+    },
+    {
+      "name": "Гигантский Mars",
+      "price": 4600
+    },
+    {
+      "name": "Гигантский Twix",
+      "price": 4900
+    },
+    {
+      "name": "Гигантский Nuts — пекан",
+      "price": 4200
+    },
+    {
+      "name": "Гигантский Nuts — фундук",
+      "price": 5200
+    },
+    {
+      "name": "Гигантский Bounty",
+      "price": 4700
+    }
+  ],
+  "siteTs": 1796417776704
+}
