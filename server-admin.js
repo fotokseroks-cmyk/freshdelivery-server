@@ -787,23 +787,26 @@ module.exports = function attachAdmin(app) {
     const contacts = b.contacts || {};
     const prices = b.prices || {};
     const items = Array.isArray(b.items) ? b.items : [];
+        const prevC = site.contacts || {};
+    const take = (v, max, old) => (v !== undefined ? String(v || '').slice(0, max) : String(old || ''));
     site.contacts = {
-      phone: String(contacts.phone || '').slice(0, 60),
-      whatsapp: String(contacts.whatsapp || '').slice(0, 60),
-      telegram: String(contacts.telegram || '').slice(0, 120),
-      email: String(contacts.email || '').slice(0, 120),
-      address: String(contacts.address || '').slice(0, 200),
-      hours: String(contacts.hours || '').slice(0, 120)
+      phone: take(contacts.phone, 60, prevC.phone),
+      whatsapp: take(contacts.whatsapp, 60, prevC.whatsapp),
+      telegram: take(contacts.telegram, 120, prevC.telegram),
+      email: take(contacts.email, 120, prevC.email),
+      address: take(contacts.address, 200, prevC.address),
+      hours: take(contacts.hours, 120, prevC.hours)
     };
+    const prevP = site.prices || {};
     site.prices = {
-      delivery: Math.max(0, Number(prices.delivery) || 0),
-      minOrder: Math.max(0, Number(prices.minOrder) || 0),
-      freeFrom: Math.max(0, Number(prices.freeFrom) || 0)
+      delivery: (prices.delivery !== undefined && prices.delivery !== '') ? Math.max(0, Number(prices.delivery) || 0) : (Number(prevP.delivery) || 0),
+      minOrder: (prices.minOrder !== undefined && prices.minOrder !== '') ? Math.max(0, Number(prices.minOrder) || 0) : (Number(prevP.minOrder) || 0),
+      freeFrom: (prices.freeFrom !== undefined && prices.freeFrom !== '') ? Math.max(0, Number(prices.freeFrom) || 0) : (Number(prevP.freeFrom) || 0)
     };
-    site.items = items.slice(0, 200).map(it => ({
+    site.items = Array.isArray(b.items) ? items.slice(0, 200).map(it => ({
       name: String((it && it.name) || '').slice(0, 120),
       price: Math.max(0, Number((it && it.price) || 0))
-    })).filter(it => it.name);
+    })).filter(it => it.name) : (site.items || []);
     site.siteTs = Date.now();
     writeJSON(SITE_FILE, site);
     res.json({ ok: true });
