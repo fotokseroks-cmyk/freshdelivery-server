@@ -132,12 +132,53 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .cont-prev{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}
 .cont-prev h4{margin:0 0 10px;font-size:15px}
 .cont-prev p{margin:6px 0;font-size:13px;color:#334155;white-space:pre-line}
-.banner-prev{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;min-height:220px;background:#1e293b;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff}
-.banner-prev-img{position:absolute;inset:0;background-size:cover;background-position:center;display:none}
-.banner-prev-txt{position:relative;padding:24px;z-index:1}
-.banner-prev-txt h3{margin:0 0 8px;font-size:26px}
-.banner-prev-txt p{margin:0 0 16px;opacity:.9}
-.banner-prev-btn{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:600;cursor:pointer}
+
+/* ---------- КОМПАКТНЫЙ РЕЖИМ ---------- */
+.notify-wrap{padding:12px 16px;max-width:1080px}
+.notify-wrap h2{font-size:16px;margin:2px 0 8px}
+.cmp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+.cmp-head .n-status{margin:0;text-align:right;flex:1;font-size:12.5px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(max-width:880px){.cmp-grid{grid-template-columns:1fr}}
+.fold{background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.fold summary{padding:9px 12px;font-size:13.5px;font-weight:700;color:#1d4ed8;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:'▾';margin-left:auto;color:#94a3b8;font-size:12px;transition:transform .15s}
+.fold:not([open]) summary::after{transform:rotate(-90deg)}
+.fold-body{padding:2px 12px 12px}
+.tpl-block.cmp{margin-bottom:0}
+#ntext{height:80px;font-size:13.5px;padding:10px}
+.n-opt.cmp-opt{margin-top:8px;gap:10px;font-size:13px}
+.cbtn{width:28px;height:28px;border-radius:8px}
+.btn.sm{padding:7px 14px;font-size:13px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.n-media-block{padding:10px 12px}
+.n-media-block .btn{padding:7px 12px;font-size:12.5px;margin:0 6px 0 0}
+.n-musinfo{margin-top:6px;font-size:12.5px}
+.n-vol{margin-top:6px;font-size:12.5px}
+.n-vol input[type=range]{max-width:180px}
+.note-sm{font-size:11.5px;margin-top:6px}
+.bg-prev img{max-height:84px}
+.n-actions{margin-top:10px}
+.chk{display:block;margin:6px 0;font-size:13.5px}
+.vrow{margin:6px 0;font-size:13px}
+.pos-btns{margin:6px 0;gap:6px}
+.pos-btn{padding:6px 10px;font-size:12.5px}
+.inp{padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px}
+.prev-monitor{height:200px;margin:8px auto 2px}
+.edit-field{margin-bottom:8px}
+.edit-field label{font-size:12.5px;margin-bottom:3px}
+.edit-field input,.edit-field textarea{padding:8px 10px;font-size:13.5px}
+.edit-field textarea{min-height:50px}
+.cont-prev{padding:12px;margin-top:0}
+.cont-prev h4{font-size:14px;margin-bottom:6px}
+.cont-prev p{margin:4px 0;font-size:12.5px}
+.bn-prev{position:relative;height:130px;border-radius:12px;background:#0f172a center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;overflow:hidden;margin-top:10px}
+.bn-prev::before{content:'';position:absolute;inset:0;background:rgba(10,15,30,.45)}
+.bn-prev>*{position:relative;margin:0}
+.bn-prev .bp-t{font-size:17px;font-weight:700;margin-bottom:4px}
+.bn-prev .bp-s{font-size:12.5px;opacity:.9;margin-bottom:9px}
+.bn-prev .bp-btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -176,178 +217,202 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
   <div class="rpanel" id="rpanel"></div>
 </main>
 <div class="notify-wrap" id="notifyTab" style="display:none">
-  <h2>Уведомление на сайте</h2>
-  <div class="tpl-block">
-    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
-    <div class="tpl-row" id="tplRow"></div>
+  <div class="cmp-head"><h2>Уведомление на сайте</h2><div class="n-status" id="nStatus"></div></div>
+  <div class="cmp-grid">
+    <div class="cmp-col">
+      <div class="tpl-block cmp">
+        <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
+        <div class="tpl-row" id="tplRow"></div>
+        <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
+        <div class="n-opt cmp-opt">
+          <b>Цвет:</b>
+          <div class="n-colors">
+            <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
+            <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
+            <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
+          </div>
+          <label class="custom-color">Свой цвет: <input type="color" id="nbgColor" value="#0f172a"></label>
+          <label><input type="checkbox" id="nfull"> Полностью закрыть сайт</label>
+        </div>
+      </div>
+    </div>
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>🖼 Фон тёмного экрана <span class="fold-hint" id="bgHint"></span></summary>
+        <div class="fold-body">
+          <input type="file" id="bgFile" accept="image/*" style="display:none">
+          <div class="btnrow">
+            <button class="btn btn-stop" id="bgBtn">Загрузить картинку</button>
+            <button class="btn btn-stop" id="bgClear">Убрать</button>
+          </div>
+          <div class="bg-prev" id="bgPrev" style="display:none"><img id="bgImg" alt=""></div>
+        </div>
+      </details>
+      <details class="fold">
+        <summary>🎵 Фоновая музыка <span class="fold-hint" id="musHint"></span></summary>
+        <div class="fold-body">
+          <input type="file" id="musFile" accept="audio/*" style="display:none">
+          <div class="btnrow">
+            <button class="btn btn-stop" id="musBtn">Загрузить музыку (MP3)</button>
+            <button class="btn btn-stop" id="musClear">Убрать</button>
+          </div>
+          <div class="n-musinfo" id="musInfo">Музыка не загружена</div>
+          <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
+          <div class="note-sm">Звук включится, когда гость впервые коснётся страницы — так устроены браузеры. Кнопок на сайте не будет.</div>
+        </div>
+      </details>
+      <details class="fold" open>
+        <summary>⏰ Часы открытия сайта</summary>
+        <div class="fold-body">
+          <label class="chk"><input type="checkbox" id="sch1En"> Включить таймер</label>
+          <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch1Dt" class="inp"></div>
+          <div class="pos-btns">
+            <button class="pos-btn" id="sch1q1">+1 час</button>
+            <button class="pos-btn" id="sch1q2">+3 часа</button>
+            <button class="pos-btn" id="sch1q3">Завтра в 10:00</button>
+            <button class="btn btn-go sm" id="sch1Set">Установить</button>
+            <button class="btn btn-stop sm" id="sch1Clear">Убрать часы</button>
+          </div>
+          <div class="n-status" id="sch1Status"></div>
+          <div class="note-sm">До назначенного времени гости увидят экран «Сайт скоро заработает» с обратным отсчётом.</div>
+        </div>
+      </details>
+    </div>
   </div>
-  <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
-  <div class="n-opt">
-    <b>Цвет:</b>
-    <div class="n-colors">
-      <button class="cbtn sel" data-c="info" style="background:#2563eb" title="Синий"></button>
-      <button class="cbtn" data-c="warn" style="background:#d97706" title="Жёлтый"></button>
-      <button class="cbtn" data-c="danger" style="background:#dc2626" title="Красный"></button>
-    </div>
-    <label class="custom-color">Свой цвет: <input type="color" id="nbgColor" value="#0f172a"></label>
-    <label><input type="checkbox" id="nfull"> Полностью закрыть сайт (тёмный экран без закрытия)</label>
-  </div>
-  <div class="n-media">
-    <div class="n-media-block">
-      <div class="n-media-title">🖼 Фон тёмного экрана</div>
-      <input type="file" id="bgFile" accept="image/*" style="display:none">
-      <button class="btn btn-stop" id="bgBtn">Загрузить картинку фона</button>
-      <button class="btn btn-stop" id="bgClear">Убрать картинку</button>
-      <div class="bg-prev" id="bgPrev" style="display:none"><img id="bgImg" alt=""></div>
-    </div>
-    <div class="n-media-block">
-      <div class="n-media-title">🎵 Фоновая музыка</div>
-      <input type="file" id="musFile" accept="audio/*" style="display:none">
-      <button class="btn btn-stop" id="musBtn">Загрузить музыку (MP3)</button>
-      <button class="btn btn-stop" id="musClear">Убрать музыку</button>
-      <div class="n-musinfo" id="musInfo">Музыка не загружена</div>
-      <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
-      <div class="note-sm">Браузеры не дают играть звук до первого касания сайта: музыка включится, когда гость впервые тапнет или кликнет по странице. Кнопок на сайте не будет — звук просто появится в фоне.</div>
-    </div>
-  </div>
-    <div class="tpl-block">
-    <div class="tpl-title">⏰ Часы открытия сайта</div>
-    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="sch1En"> Включить таймер</label>
-    <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch1Dt" style="padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px"></div>
-    <div class="pos-btns">
-      <button class="pos-btn" id="sch1q1">+1 час</button>
-      <button class="pos-btn" id="sch1q2">+3 часа</button>
-      <button class="pos-btn" id="sch1q3">Завтра в 10:00</button>
-    </div>
-    <div class="pos-btns">
-      <button class="btn btn-go" id="sch1Set">Установить</button>
-      <button class="btn btn-stop" id="sch1Clear">Убрать часы</button>
-    </div>
-    <div class="n-status" id="sch1Status"></div>
-    <div class="note-sm">До назначенного времени гости увидят тёмный экран «Сайт скоро заработает» с обратным отсчётом, а когда время наступит — сайт откроется сам.</div>
-  </div>
-<div class="n-actions">
+  <div class="n-actions">
     <button class="btn btn-go" id="nSet">Опубликовать</button>
     <button class="btn btn-stop" id="nClear">Снять уведомление</button>
   </div>
-  <div class="n-status" id="nStatus"></div>
-</div>
 </div>
 
 <div class="notify-wrap" id="videoTab" style="display:none">
-  <h2>🎬 Видео на сайте</h2>
-  <div class="n-media">
-    <div class="n-media-block">
-      <div class="n-media-title">⬆️ Загрузка видео</div>
-      <input type="file" id="vidFile" accept="video/*" style="display:none">
-      <button class="btn btn-stop" id="vidBtn">Загрузить видео</button>
-      <button class="btn btn-stop" id="vidClear">Убрать видео</button>
-      <div class="n-musinfo" id="vidInfo">Видео не загружено</div>
+  <div class="cmp-head"><h2>🎬 Видео на сайте</h2><div class="n-status" id="vStatus"></div></div>
+  <div class="cmp-grid">
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>⬆️ Загрузка и размер видео <span class="fold-hint" id="vidHint"></span></summary>
+        <div class="fold-body">
+          <input type="file" id="vidFile" accept="video/*" style="display:none">
+          <div class="btnrow">
+            <button class="btn btn-stop" id="vidBtn">Загрузить видео</button>
+            <button class="btn btn-stop" id="vidClear">Убрать видео</button>
+          </div>
+          <div class="n-musinfo" id="vidInfo">Видео не загружено</div>
+          <video id="vidPlayer" controls style="display:none;width:100%;max-height:170px;border-radius:10px;margin:8px 0 0;background:#000"></video>
+          <label class="chk"><input type="checkbox" id="vidFull" checked> На весь экран монитора</label>
+          <div id="vidSizeBox" style="display:none">
+            <div class="vrow"><span class="vlbl">Ширина:</span><input type="range" id="vidW" min="10" max="100" value="100"><b id="vidWVal" style="min-width:44px">100%</b></div>
+            <div class="vrow"><span class="vlbl">Высота:</span><input type="range" id="vidH" min="10" max="100" value="100"><b id="vidHVal" style="min-width:44px">100%</b></div>
+            <label class="chk"><input type="checkbox" id="vidCover" checked> Заполнить (обрезать края) — иначе вписать целиком</label>
+          </div>
+        </div>
+      </details>
+      <details class="fold" open>
+        <summary>📝 Текст поверх видео</summary>
+        <div class="fold-body">
+          <div class="tpl-row" id="tplRowV"></div>
+          <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…" style="width:100%;height:60px;padding:9px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:13.5px;resize:vertical;outline:none;font-family:inherit;margin-top:8px;box-sizing:border-box"></textarea>
+          <div class="pos-btns">
+            <button class="pos-btn sel" id="tpCenter">По центру</button>
+            <button class="pos-btn" id="tpTop">Вверху</button>
+            <button class="pos-btn" id="tpBottom">Внизу</button>
+          </div>
+          <div class="pos-btns">
+            <button class="pos-btn" id="tpL">← Левее</button>
+            <button class="pos-btn" id="tpR">Правее →</button>
+            <button class="pos-btn" id="tpU">↑ Выше</button>
+            <button class="pos-btn" id="tpD">↓ Ниже</button>
+          </div>
+          <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="tpX" min="-50" max="50" value="0"><b id="tpXVal" style="min-width:44px">0%</b></div>
+          <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="tpY" min="-50" max="50" value="0"><b id="tpYVal" style="min-width:44px">0%</b></div>
+        </div>
+      </details>
+    </div>
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>⏰ Часы открытия сайта</summary>
+        <div class="fold-body">
+          <label class="chk"><input type="checkbox" id="sch2En"> Включить таймер</label>
+          <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch2Dt" class="inp"></div>
+          <div class="pos-btns">
+            <button class="pos-btn" id="sch2q1">+1 час</button>
+            <button class="pos-btn" id="sch2q2">+3 часа</button>
+            <button class="pos-btn" id="sch2q3">Завтра в 10:00</button>
+            <button class="btn btn-go sm" id="sch2Set">Установить</button>
+            <button class="btn btn-stop sm" id="sch2Clear">Убрать часы</button>
+          </div>
+          <div class="n-status" id="sch2Status"></div>
+        </div>
+      </details>
+      <details class="fold" open>
+        <summary>🖥 Как увидит гость</summary>
+        <div class="fold-body">
+          <div class="prev-monitor" id="prevMon">
+            <video id="prevVid" muted loop autoplay playsinline style="display:none"></video>
+            <div class="pm-text" id="prevText"></div>
+          </div>
+          <div class="pm-caption">Мини-монитор: двигайте ползунки — картинка обновится сразу.</div>
+        </div>
+      </details>
     </div>
   </div>
-  <video id="vidPlayer" controls style="display:none;width:100%;max-height:240px;border-radius:10px;margin:10px 0;background:#000"></video>
-  <div class="tpl-block">
-    <div class="tpl-title">📐 Размер видео</div>
-    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="vidFull" checked> На весь экран монитора</label>
-    <div id="vidSizeBox" style="display:none">
-      <div class="vrow"><span class="vlbl">Ширина:</span><input type="range" id="vidW" min="10" max="100" value="100"><b id="vidWVal" style="min-width:44px">100%</b></div>
-      <div class="vrow"><span class="vlbl">Высота:</span><input type="range" id="vidH" min="10" max="100" value="100"><b id="vidHVal" style="min-width:44px">100%</b></div>
-      <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="vidCover" checked> Заполнить экран (обрезать края) — иначе вписать целиком</label>
-    </div>
-  </div>
-  <div class="tpl-block">
-    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
-    <div class="tpl-row" id="tplRowV"></div>
-  </div>
-  <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…"></textarea>
-  <div class="tpl-block">
-    <div class="tpl-title">📍 Где будет текст на экране</div>
-    <div class="pos-btns">
-      <button class="pos-btn sel" id="tpCenter">По центру</button>
-      <button class="pos-btn" id="tpTop">Вверху</button>
-      <button class="pos-btn" id="tpBottom">Внизу</button>
-    </div>
-    <div class="pos-btns">
-      <button class="pos-btn" id="tpL">← Левее</button>
-      <button class="pos-btn" id="tpR">Правее →</button>
-      <button class="pos-btn" id="tpU">↑ Выше</button>
-      <button class="pos-btn" id="tpD">↓ Ниже</button>
-    </div>
-    <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="tpX" min="-50" max="50" value="0"><b id="tpXVal" style="min-width:52px">0%</b></div>
-    <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="tpY" min="-50" max="50" value="0"><b id="tpYVal" style="min-width:52px">0%</b></div>
-  </div>
-  <div class="tpl-block">
-    <div class="tpl-title">⏰ Часы открытия сайта</div>
-    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="sch2En"> Включить таймер</label>
-    <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch2Dt" style="padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px"></div>
-    <div class="pos-btns">
-      <button class="pos-btn" id="sch2q1">+1 час</button>
-      <button class="pos-btn" id="sch2q2">+3 часа</button>
-      <button class="pos-btn" id="sch2q3">Завтра в 10:00</button>
-    </div>
-    <div class="pos-btns">
-      <button class="btn btn-go" id="sch2Set">Установить</button>
-      <button class="btn btn-stop" id="sch2Clear">Убрать часы</button>
-    </div>
-    <div class="n-status" id="sch2Status"></div>
-  </div>
-  <div class="tpl-block">
-    <div class="tpl-title">🖥 Как увидит гость</div>
-    <div class="prev-monitor" id="prevMon">
-      <video id="prevVid" muted loop autoplay playsinline style="display:none"></video>
-      <div class="pm-text" id="prevText"></div>
-    </div>
-    <div class="pm-caption">Мини-монитор: двигайте ползунки — картинка обновится сразу.</div>
-  </div>
-  <div class="n-status" id="vStatus"></div>
 </div>
 
 <div class="notify-wrap" id="editTab" style="display:none">
-  <h2>Редактирование сайта — раздел «Контакты»</h2>
-  <div class="edit-field"><label>🏬 Наш магазин (адрес)</label><input id="cShop" placeholder="317 S Broadway, Los Angeles, CA 90013"></div>
-  <div class="edit-field"><label>📍 Наши фирменные магазины</label><textarea id="cBrand" placeholder="Каждый адрес — с новой строки"></textarea></div>
-  <div class="edit-field"><label>🌍 Адреса магазинов партнёров</label><textarea id="cPartner" placeholder="Каждый адрес — с новой строки"></textarea></div>
-  <div class="edit-field"><label>📞 Телефон</label><input id="cPhone" placeholder="+7 (000) 000-00-00"></div>
-  <div class="edit-field"><label>🕐 Режим работы</label><input id="cHours" placeholder="с 08:00 до 19:00"></div>
-  <div class="pos-btns">
-    <button class="btn btn-go" id="cSave">Сохранить контакты</button>
-    <button class="btn btn-stop" id="cReset">Вернуть как было</button>
-  </div>
-  <div class="n-status" id="cStatus"></div>
-  <div class="cont-prev">
-    <h4>Предпросмотр карточки «Контакты»</h4>
-    <p><b>🏬 Наш магазин:</b> <span id="cpShop"></span></p>
-    <p><b>📍 Наши фирменные магазины:</b></p><p id="cpBrand"></p>
-    <p><b>🌍 Адреса магазинов партнёров в других странах</b></p>
-    <p id="cpPartner"></p>
-    <p><b>📞 Телефон:</b> <span id="cpPhone"></span></p>
-    <p><b>🕐 Режим работы:</b> <span id="cpHours"></span></p>
-  </div>
-
-  <h2 style="margin-top:28px">🖼 Баннер на сайте</h2>
-  <div class="edit-field"><label>Заголовок баннера</label><input id="bTitle" placeholder="Добро пожаловать"></div>
-  <div class="edit-field"><label>Подзаголовок</label><input id="bSub" placeholder="Свежая доставка — быстро и заботливо"></div>
-  <div class="edit-field"><label>Текст кнопки</label><input id="bBtn" placeholder="Меню и заказ"></div>
-  <div class="n-media-block" style="max-width:420px">
-    <div class="n-media-title">Картинка баннера</div>
-    <input type="file" id="bImgFile" accept="image/*" style="display:none">
-    <button class="btn btn-stop" id="bImgBtn">Загрузить картинку</button>
-    <button class="btn btn-stop" id="bImgClear">Убрать картинку</button>
-    <div class="n-status" id="bImgStatus"></div>
-  </div>
-  <div class="pos-btns">
-    <button class="btn btn-go" id="bSave">Сохранить баннер</button>
-    <button class="btn btn-stop" id="bReset">Вернуть как было</button>
-  </div>
-  <div class="n-status" id="bStatus"></div>
-  <div class="banner-prev" id="bPrev">
-    <div class="banner-prev-img" id="bPrevImg"></div>
-    <div class="banner-prev-txt">
-      <h3 id="bpTitle">Добро пожаловать</h3>
-      <p id="bpSub">Свежая доставка — быстро и заботливо</p>
-      <button class="banner-prev-btn" id="bpBtn">Меню и заказ</button>
+  <div class="cmp-head"><h2>Редактирование сайта</h2><div class="n-status" id="cStatus"></div></div>
+  <div class="cmp-grid">
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>🏬 Контакты</summary>
+        <div class="fold-body">
+          <div class="edit-field"><label>Наш магазин (адрес)</label><input id="cShop" placeholder="317 S Broadway, Los Angeles, CA 90013"></div>
+          <div class="edit-field"><label>Наши фирменные магазины</label><textarea id="cBrand" placeholder="Каждый адрес — с новой строки"></textarea></div>
+          <div class="edit-field"><label>Адреса магазинов партнёров</label><textarea id="cPartner" placeholder="Каждый адрес — с новой строки"></textarea></div>
+          <div class="edit-field"><label>Телефон</label><input id="cPhone" placeholder="+7 (000) 000-00-00"></div>
+          <div class="edit-field"><label>Режим работы</label><input id="cHours" placeholder="с 08:00 до 19:00"></div>
+          <div class="btnrow">
+            <button class="btn btn-go sm" id="cSave">Сохранить контакты</button>
+            <button class="btn btn-stop sm" id="cReset">Вернуть как было</button>
+          </div>
+          <div class="cont-prev">
+            <h4>Предпросмотр «Контакты»</h4>
+            <p><b>🏬 Наш магазин:</b> <span id="cpShop"></span></p>
+            <p><b>📍 Наши фирменные магазины:</b></p><p id="cpBrand"></p>
+            <p><b>🌍 Адреса магазинов партнёров в других странах</b></p>
+            <p id="cpPartner"></p>
+            <p><b>📞 Телефон:</b> <span id="cpPhone"></span></p>
+            <p><b>🕐 Режим работы:</b> <span id="cpHours"></span></p>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>🖼 Баннер на сайте</summary>
+        <div class="fold-body">
+          <div class="edit-field"><label>Заголовок баннера</label><input id="bnTitle" placeholder="Добро пожаловать"></div>
+          <div class="edit-field"><label>Подзаголовок</label><input id="bnSub" placeholder="Свежая доставка — быстро и заботливо"></div>
+          <div class="edit-field"><label>Текст кнопки</label><input id="bnBtnText" placeholder="Меню и заказ"></div>
+          <input type="file" id="bnImgFile" accept="image/*" style="display:none">
+          <div class="btnrow">
+            <button class="btn btn-stop sm" id="bnImgBtn">Картинка баннера</button>
+            <button class="btn btn-stop sm" id="bnImgClear">Убрать картинку</button>
+          </div>
+          <div class="n-musinfo" id="bnImgInfo">Картинка не выбрана — используется фоновая картинка сайта</div>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn btn-go sm" id="bnSave">Сохранить баннер</button>
+            <button class="btn btn-stop sm" id="bnReset">Вернуть как было</button>
+          </div>
+          <div class="bn-prev" id="bpPrev">
+            <div class="bp-t" id="bpTitle">Добро пожаловать</div>
+            <div class="bp-s" id="bpSub">Свежая доставка — быстро и заботливо</div>
+            <button class="bp-btn" id="bpBtn" type="button">Меню и заказ</button>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
+</div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -956,44 +1021,58 @@ document.getElementById('cReset').onclick=function(){
   document.getElementById('cStatus').textContent='Контакты возвращены к исходным.';
 };
 
-/* ---------- РЕДАКТИРОВАНИЕ САЙТА: БАННЕР ---------- */
-var B_KEY='fd_banner';
-var BANNER_DEF={title:'Добро пожаловать',sub:'Свежая доставка — быстро и заботливо',btn:'Меню и заказ',img:''};
-function bRead(){try{return JSON.parse(localStorage.getItem(B_KEY))||BANNER_DEF;}catch(e){return BANNER_DEF;}}
-var bImgData='';
+/* ---------- БАННЕР ---------- */
+var BN_KEY='fd_banner';
+var BN_DEF={title:'Добро пожаловать',sub:'Свежая доставка — быстро и заботливо',btn:'Меню и заказ',img:''};
+var bnImgData='';
+function bnRead(){try{return JSON.parse(localStorage.getItem(BN_KEY))||BN_DEF;}catch(e){return BN_DEF;}}
+function bnPreview(){
+  var t=document.getElementById('bnTitle').value.trim()||'Добро пожаловать';
+  var s=document.getElementById('bnSub').value.trim()||'Свежая доставка — быстро и заботливо';
+  var b=document.getElementById('bnBtnText').value.trim()||'Меню и заказ';
+  document.getElementById('bpTitle').textContent=t;
+  document.getElementById('bpSub').textContent=s;
+  document.getElementById('bpBtn').textContent=b;
+  document.getElementById('bpPrev').style.backgroundImage=bnImgData?('url("'+bnImgData+'")'):'none';
+}
 function loadBanner(){
-  var b=bRead();
-  document.getElementById('bTitle').value=b.title||'';
-  document.getElementById('bSub').value=b.sub||'';
-  document.getElementById('bBtn').value=b.btn||'';
-  bImgData=b.img||'';
-  if(bImgData){document.getElementById('bPrevImg').style.backgroundImage='url('+bImgData+')';document.getElementById('bPrevImg').style.display='block';}
-  else{document.getElementById('bPrevImg').style.display='none';}
-  bPreview();
+  var b=bnRead();
+  document.getElementById('bnTitle').value=b.title||'';
+  document.getElementById('bnSub').value=b.sub||'';
+  document.getElementById('bnBtnText').value=b.btn||'';
+  bnImgData=b.img||'';
+  document.getElementById('bnImgInfo').textContent=bnImgData?'Картинка загружена':'Картинка не выбрана — используется фоновая картинка сайта';
+  bnPreview();
 }
-function bPreview(){
-  document.getElementById('bpTitle').textContent=document.getElementById('bTitle').value.trim()||'Добро пожаловать';
-  document.getElementById('bpSub').textContent=document.getElementById('bSub').value.trim()||'Свежая доставка — быстро и заботливо';
-  document.getElementById('bpBtn').textContent=document.getElementById('bBtn').value.trim()||'Меню и заказ';
-}
-['bTitle','bSub','bBtn'].forEach(function(id){document.getElementById(id).oninput=bPreview;});
-document.getElementById('bImgBtn').onclick=function(){document.getElementById('bImgFile').click();};
-document.getElementById('bImgFile').onchange=function(){
-  var f=this.files[0];if(!f)return;
-  if(f.size>3*1024*1024){document.getElementById('bImgStatus').textContent='Картинка больше 3 МБ — выберите файл поменьше.';this.value='';return;}
+['bnTitle','bnSub','bnBtnText'].forEach(function(id){document.getElementById(id).oninput=bnPreview;});
+document.getElementById('bnImgBtn').onclick=function(){document.getElementById('bnImgFile').click();};
+document.getElementById('bnImgFile').onchange=function(e){
+  var f=e.target.files[0]; if(!f) return;
+  if(f.size>2*1024*1024){document.getElementById('cStatus').textContent='Картинка больше 2 МБ — выберите файл поменьше.';return;}
   var r=new FileReader();
-  r.onload=function(){bImgData=r.result;document.getElementById('bPrevImg').style.backgroundImage='url('+bImgData+')';document.getElementById('bPrevImg').style.display='block';document.getElementById('bImgStatus').textContent='Картинка загружена: '+f.name;};
+  r.onload=function(){
+    bnImgData=r.result;
+    document.getElementById('bnImgInfo').textContent='Картинка загружена';
+    bnPreview();
+  };
   r.readAsDataURL(f);
 };
-document.getElementById('bImgClear').onclick=function(){bImgData='';document.getElementById('bPrevImg').style.display='none';document.getElementById('bImgStatus').textContent='Картинка убрана — вернётся та, что на сайте.';};
-document.getElementById('bSave').onclick=function(){
-  localStorage.setItem(B_KEY,JSON.stringify({title:document.getElementById('bTitle').value.trim(),sub:document.getElementById('bSub').value.trim(),btn:document.getElementById('bBtn').value.trim(),img:bImgData}));
-  document.getElementById('bStatus').textContent='Баннер сохранён.';
+document.getElementById('bnImgClear').onclick=function(){
+  bnImgData='';
+  document.getElementById('bnImgFile').value='';
+  document.getElementById('bnImgInfo').textContent='Картинка не выбрана — используется фоновая картинка сайта';
+  bnPreview();
 };
-document.getElementById('bReset').onclick=function(){
-  localStorage.removeItem(B_KEY);bImgData='';
+document.getElementById('bnSave').onclick=function(){
+  try{
+    localStorage.setItem(BN_KEY,JSON.stringify({title:document.getElementById('bnTitle').value.trim(),sub:document.getElementById('bnSub').value.trim(),btn:document.getElementById('bnBtnText').value.trim(),img:bnImgData}));
+    document.getElementById('cStatus').textContent='Баннер сохранён.';
+  }catch(e){document.getElementById('cStatus').textContent='Браузер не сохранил картинку — попробуйте файл поменьше.';}
+};
+document.getElementById('bnReset').onclick=function(){
+  localStorage.removeItem(BN_KEY);
   loadBanner();
-  document.getElementById('bStatus').textContent='Баннер возвращён к исходному.';
+  document.getElementById('cStatus').textContent='Баннер возвращён к исходному.';
 };
 
 /* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
