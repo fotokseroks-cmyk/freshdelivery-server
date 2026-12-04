@@ -90,6 +90,22 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .tpl-row{display:flex;flex-wrap:wrap;gap:8px}
 .tpl-btn{padding:8px 12px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#334155}
 .tpl-btn:hover{border-color:#3b82f6;color:#2563eb}
+.noti-layout{display:grid;grid-template-columns:250px minmax(300px,1fr) 330px;gap:14px;align-items:start}
+@media(max-width:1150px){.noti-layout{grid-template-columns:1fr 1fr}.noti-center{grid-column:1/-1;order:-1}}
+@media(max-width:720px){.noti-layout{grid-template-columns:1fr}}
+.tpl-cards{display:flex;flex-direction:column;gap:8px}
+.tcard{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:10px 12px;border:1.5px solid #dbe4f0;background:linear-gradient(180deg,#f8fafc,#ffffff);border-radius:12px;cursor:pointer;transition:all .15s;font-family:inherit}
+.tcard:hover{border-color:#3b82f6;box-shadow:0 4px 14px rgba(37,99,235,.14);transform:translateY(-1px)}
+.tcard-ico{font-size:22px;line-height:1.2;flex:none}
+.tcard-main{display:block;min-width:0}
+.tcard-t{display:block;font-size:13.5px;font-weight:700;color:#1e293b}
+.tcard-d{display:block;font-size:12px;color:#64748b;margin-top:3px;line-height:1.35}
+.n-prev-box{display:flex;flex-direction:column}
+.big-mon{position:relative;width:100%;height:360px;border-radius:16px;overflow:hidden;background:#0b1220;display:flex;align-items:center;justify-content:center;border:1px solid #1e293b;box-shadow:inset 0 0 80px rgba(0,0,0,.55),0 10px 30px rgba(15,23,42,.25)}
+#nPrevBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
+.n-prev-text{position:relative;z-index:2;color:#fff;font-size:20px;font-weight:600;text-align:center;line-height:1.45;max-width:88%;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.n-prev-text.empty{color:#64748b;font-weight:400;font-size:15px}
+.n-prev-clock{position:absolute;z-index:2;bottom:16px;left:0;right:0;text-align:center;color:#94a3b8;font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:.5px}
 .n-opt{margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:14px}
 .n-colors{display:flex;gap:8px}
 .cbtn{width:34px;height:34px;border-radius:10px;border:2px solid transparent;cursor:pointer}
@@ -218,11 +234,26 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 </main>
 <div class="notify-wrap" id="notifyTab" style="display:none">
   <div class="cmp-head"><h2>Уведомление на сайте</h2><div class="n-status" id="nStatus"></div></div>
-  <div class="cmp-grid">
-    <div class="cmp-col">
+  <div class="noti-layout">
+    <div class="noti-col noti-left">
       <div class="tpl-block cmp">
-        <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
-        <div class="tpl-row" id="tplRow"></div>
+        <div class="tpl-title">Шаблоны — нажмите на карточку, и текст подставится</div>
+        <div class="tpl-cards" id="nTplCards"></div>
+      </div>
+    </div>
+    <div class="noti-col noti-center">
+      <div class="tpl-block cmp n-prev-box">
+        <div class="tpl-title">🖥 Как увидит гость — экран обновляется сразу</div>
+        <div class="big-mon" id="nPrevMon">
+          <img id="nPrevBg" alt="" style="display:none">
+          <div class="n-prev-text empty" id="nPrevText">Здесь появится текст уведомления</div>
+          <div class="n-prev-clock" id="nPrevClock" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+    <div class="noti-col noti-right">
+      <div class="tpl-block cmp">
+        <div class="tpl-title">Текст уведомления</div>
         <textarea id="ntext" placeholder="Текст уведомления для посетителей…"></textarea>
         <div class="n-opt cmp-opt">
           <b>Цвет:</b>
@@ -235,8 +266,6 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
           <label><input type="checkbox" id="nfull"> Полностью закрыть сайт</label>
         </div>
       </div>
-    </div>
-    <div class="cmp-col">
       <details class="fold" open>
         <summary>🖼 Фон тёмного экрана <span class="fold-hint" id="bgHint"></span></summary>
         <div class="fold-body">
@@ -741,6 +770,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(el){
     el.classList.add('sel');
     curColor=el.getAttribute('data-c');
     curBgColor='';
+    updateNPrev();
   };
 });
 document.getElementById('nbgColor').oninput=function(){
@@ -748,30 +778,61 @@ document.getElementById('nbgColor').oninput=function(){
   Array.prototype.forEach.call(document.querySelectorAll('.cbtn'),function(c){c.classList.remove('sel');});
 };
 
-/* — Шаблоны — */
-var TPL=[
-  'Технические работы ведутся на сайте. Скоро вернёмся!',
-  'Сайт временно не работает. Приносим извинения за неудобства.',
-  'Сайт обновляется. Зайдите через несколько минут.',
-  'Технический перерыв — скоро откроемся!',
-  'Плановое обслуживание сайта. Спасибо за понимание!'
+/* — Шаблоны-карточки и большой предпросмотр — */
+var NTP=[
+  {i:'🛠️',t:'Технические работы',d:'На сайте идут работы — скоро всё заработает',x:'На сайте идут технические работы. Совсем скоро всё заработает — спасибо за ожидание!'},
+  {i:'⏳',t:'Сайт временно не работает',d:'Вежливое извинение для гостей',x:'Сайт временно не работает. Приносим извинения за неудобства — вернёмся как можно скорее!'},
+  {i:'🔄',t:'Идёт обновление сайта',d:'Обновляем, чтобы стало ещё удобнее',x:'Мы обновляем сайт, чтобы он стал ещё удобнее. Загляните через несколько минут!'},
+  {i:'☕',t:'Технический перерыв',d:'Короткий перерыв — скоро откроемся',x:'У нас технический перерыв. Совсем скоро откроемся — не уходите далеко!'},
+  {i:'🧰',t:'Плановое обслуживание',d:'Спокойный официальный вариант',x:'На сайте плановое обслуживание. Всё заработает в ближайшее время — спасибо за понимание!'}
 ];
 (function(){
-  var row=document.getElementById('tplRow');
-  TPL.forEach(function(t,i){
+  var row=document.getElementById('nTplCards');
+  NTP.forEach(function(t){
     var b=document.createElement('button');
-    b.className='tpl-btn';
-    b.textContent=(i+1)+'. '+t;
-    b.onclick=function(){document.getElementById('ntext').value=t;};
+    b.className='tcard';
+    b.innerHTML='<span class="tcard-ico">'+t.i+'</span><span class="tcard-main"><span class="tcard-t">'+t.t+'</span><span class="tcard-d">'+t.d+'</span></span>';
+    b.onclick=function(){document.getElementById('ntext').value=t.x;updateNPrev();};
     row.appendChild(b);
   });
 })();
+var NCOLOR={info:'#60a5fa',warn:'#fbbf24',danger:'#f87171'};
+function updateNPrev(){
+  var mon=document.getElementById('nPrevMon');
+  if(!mon)return;
+  var tx=document.getElementById('nPrevText');
+  var bg=document.getElementById('nPrevBg');
+  var ck=document.getElementById('nPrevClock');
+  var t=document.getElementById('ntext').value.trim();
+  tx.textContent=t||'Здесь появится текст уведомления';
+  tx.className='n-prev-text'+(t?'':' empty');
+  tx.style.color=curBgColor||NCOLOR[curColor]||'#60a5fa';
+  var bgs=document.getElementById('bgImg').src;
+  if(bgs){bg.src=bgs;bg.style.display='block';}else{bg.style.display='none';}
+  mon.style.background=curBgColor?curBgColor:'#0b1220';
+  var sch=schRead();
+  if(sch.enabled&&sch.dt){
+    var d=new Date(sch.dt);
+    if(!isNaN(d)){
+      var diff=d-Date.now();
+      if(diff>0){
+        function p2(n){return (n<10?'0':'')+n;}
+        var h=Math.floor(diff/3600000),mi=Math.floor(diff/60000)%60,se=Math.floor(diff/1000)%60;
+        ck.textContent='Сайт откроется через '+(h>0?p2(h)+':':'')+p2(mi)+':'+p2(se);
+        ck.style.display='block';
+      }else{ck.textContent='Сайт открыт';ck.style.display='block';}
+    }else ck.style.display='none';
+  }else ck.style.display='none';
+}
+setInterval(updateNPrev,1000);
+document.getElementById('ntext').addEventListener('input',updateNPrev);
 
 /* — Фон: картинка — */
 function showBgPrev(src){
   var p=document.getElementById('bgPrev');
   if(src){document.getElementById('bgImg').src=src;p.style.display='block';}
   else{p.style.display='none';document.getElementById('bgImg').src='';}
+  if(typeof updateNPrev==='function')updateNPrev();
 }
 document.getElementById('bgBtn').onclick=function(){document.getElementById('bgFile').click();};
 document.getElementById('bgFile').onchange=function(){
