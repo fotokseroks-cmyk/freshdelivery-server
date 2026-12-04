@@ -7,7 +7,9 @@
    в репозиторий GitHub — значит, переживают засыпание и любые
    перезапуски сервера. Для работы нужны переменные окружения
    (Render → Environment): GH_TOKEN, GH_REPO и, при желании, GH_BRANCH.
-   Без них зашивание выключено и всё работает как раньше. */
+   Без них зашивание выключено и всё работает как раньше.
+   FIX: пустое поле в контактах записывается пустым — стёртые данные
+   больше не «воскресают» при сохранении. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
@@ -150,7 +152,7 @@ module.exports = function attachAdmin(app) {
 
   /* ---------- СЕРВЕРНЫЙ ЩИТ ----------
      Впечатывает экран закрытия (фото или видео на весь экран) прямо в HTML ДО отправки гостю.
-     Закрытый сайт виден мгновенно, без мелькания и без ожидания ответа. */
+     Закрытый сайт виден мгновенно, без мелькания и без ожидания. */
   const PUBLIC_DIR = path.join(__dirname, 'public');
   const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
   let indexHtmlCache = null, indexCacheStamp = 0;
@@ -355,8 +357,6 @@ module.exports = function attachAdmin(app) {
   });
 
   // Картинка фона (публичная): отдаём загруженный файл.
-  // После зашивания в репозиторий картинка отдаётся напрямую как статика
-  // из public/media/notify-image.* — этот маршрут остаётся для совместимости.
   app.get('/bg-image', (req, res) => {
     const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
@@ -553,8 +553,6 @@ module.exports = function attachAdmin(app) {
   });
 
   // Загрузка картинки фона (base64 из админки, макс 8 МБ).
-  // Файл сразу пишется на диск (виден мгновенно) и зашивается в репозиторий
-  // как public/media/notify-image.* — после деплоя живёт вечно.
   app.post('/api/admin/upload_bg', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const d = String((req.body || {}).data || '');
@@ -665,7 +663,6 @@ module.exports = function attachAdmin(app) {
   });
 
   // Уведомление: публикация (текст, цвет фона, картинка, громкость музыки, позиция).
-  // Настройки сразу зашиваются в репозиторий — публикация становится вечной.
   app.post('/api/admin/notify_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -693,7 +690,6 @@ module.exports = function attachAdmin(app) {
   });
 
   // Уведомление: снятие (настройки фона и музыки сохраняем на будущее).
-  // Снятие тоже зашивается в репозиторий — отключение навсегда.
   app.post('/api/admin/notify_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const site = readJSON(SITE_FILE, {});
@@ -713,8 +709,6 @@ module.exports = function attachAdmin(app) {
   /* ---------- ВИДЕО УВЕДОМЛЕНИЕ ---------- */
 
   // Загрузка видео (base64 из админки, макс 30 МБ).
-  // Файл сразу пишется на диск (виден мгновенно) и зашивается в репозиторий
-  // как public/media/notify-video.* — после деплоя живёт вечно.
   app.post('/api/admin/upload_video', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const body = req.body || {};
@@ -829,7 +823,9 @@ module.exports = function attachAdmin(app) {
     });
   });
 
-  // Сохранение контактов и цен — зашивается в репозиторий навсегда
+  // Сохранение контактов и цен — зашивается в репозиторий навсегда.
+  // FIX: пустое поле = админ намеренно стёр данные, записываем пустоту,
+  // а не старое значение. Не пришедшее поле (undefined) = оставить старое.
   app.post('/api/admin/site_set', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const b = req.body || {};
@@ -838,7 +834,7 @@ module.exports = function attachAdmin(app) {
     const prices = b.prices || {};
     const items = Array.isArray(b.items) ? b.items : [];
     const prevC = site.contacts || {};
-    const take = (v, max, old) => (v !== undefined && String(v).trim() !== '' ? String(v).slice(0, max) : String(old || ''));
+    const take = (v, max, old) => (v !== undefined ? String(v).slice(0, max) : String(old || ''));
     site.contacts = {
       phone: take(contacts.phone, 60, prevC.phone),
       whatsapp: take(contacts.whatsapp, 60, prevC.whatsapp),
@@ -848,15 +844,22 @@ module.exports = function attachAdmin(app) {
       hours: take(contacts.hours, 120, prevC.hours)
     };
     const prevP = site.prices || {};
-    site.prices = {
-      delivery: (prices.delivery !== undefined && prices.delivery !== '') ? Math.max(0, Number(prices.delivery) || 0) : (Number(prevP.delivery) || 0),
-      minOrder: (prices.minOrder !== undefined && prices.minOrder !== '') ? Math.max(0, Number(prices.minOrder) || 0) : (Number(prevP.minOrder) || 0),
-      freeFrom: (prices.freeFrom !== undefined && prices.freeFrom !== '') ? Math.max(0, Number(prices.freeFrom) || 0) : (Number(prevP.freeFrom) || 0)
+    const numOr = (v, old) => {
+      if (v === undefined || v === null || v === '') return (Number(old) || 0);
+      const n = Number(v);
+      return isNaN(n) ? (Number(old) || 0) : Math.max(0, n);
     };
-    site.items = (Array.isArray(b.items) && b.items.length) ? items.slice(0, 200).map(it => ({
-      name: String((it && it.name) || '').slice(0, 120),
-      price: Math.max(0, Number((it && it.price) || 0))
-    })).filter(it => it.name) : (site.items || []);
+    site.prices = {
+      delivery: numOr(prices.delivery, prevP.delivery),
+      minOrder: numOr(prices.minOrder, prevP.minOrder),
+      freeFrom: numOr(prices.freeFrom, prevP.freeFrom)
+    };
+    site.items = Array.isArray(items)
+      ? items.slice(0, 200).map(it => ({
+          name: String((it && it.name) || '').slice(0, 120),
+          price: Math.max(0, Number((it && it.price) || 0))
+        })).filter(it => it.name)
+      : (site.items || []);
     site.siteTs = Date.now();
     saveSite(site, 'Сайт: контакты, цены и меню');
     res.json({ ok: true });
