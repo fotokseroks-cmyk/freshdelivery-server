@@ -4,7 +4,7 @@
     "whatsapp": "+79000000000",
     "telegram": "@username",
     "email": "mail@example.com",
-    "address": "",
+    "address": "г. Волгоград, ул. ..., д. ...",
     "hours": "Ежедневно с 9:00 до 22:00"
   },
   "prices": {
@@ -38,7 +38,7 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796417778075,
+  "siteTs": 1796419401453,
   "vnotice": {
     "active": false,
     "text": "",
