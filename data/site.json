@@ -55,10 +55,10 @@
   "videoMime": "video/webm",
   "notice": {
     "active": true,
-    "text": "Извините, возникли неполадки. Мы уже чиним!",
+    "text": "Технический перерыв — скоро откроемся",
     "color": "info",
     "closeSite": true,
-    "publishedAt": 1796419002399,
+    "publishedAt": 1796419134117,
     "bgColor": "",
     "bgImage": "/media/notify-image.jpg?v=1796419124268",
     "posX": 0,
