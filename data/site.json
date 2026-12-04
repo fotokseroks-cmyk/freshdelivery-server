@@ -40,8 +40,8 @@
   ],
   "siteTs": 1796417778075,
   "vnotice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "Сайт на профилактике",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 100,
     "videoUrl": "/media/notify-video.webm?v=1796417874595",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 0
+    "publishedAt": 1796417975063
   },
   "videoMime": "video/webm",
   "notice": {
@@ -58,16 +58,15 @@
     "text": "Сайт на профилактике",
     "color": "info",
     "closeSite": true,
-    "publishedAt": 1796418083929,
+    "publishedAt": 1796418133704,
     "bgColor": "",
-    "bgImage": "/media/notify-image.jpg?v=1796418081452",
+    "bgImage": "/media/notify-image.jpg?v=1796418028283",
     "posX": 0,
     "posY": 0,
     "musicVolume": 35,
-    "musicUrl": "/media/notify-music.mp3?v=1796418044380",
-    "musicTitle": "YUliya_Savicheva_-_Ne_zabyvajj_pomni_menya_78700286.mp3"
+    "musicUrl": "",
+    "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
-  "audioMime": "audio/mpeg"
+  "closeSite": true
 }
