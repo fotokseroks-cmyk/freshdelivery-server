@@ -52,5 +52,9 @@
     "videoTitle": "ice_video_20260809-154009.webm",
     "publishedAt": 1796417975063
   },
-  "videoMime": "video/webm"
+  "videoMime": "video/webm",
+  "notice": {
+    "bgImage": "/media/notify-image.jpg?v=1796418028283"
+  },
+  "bgMime": "image/jpeg"
 }
