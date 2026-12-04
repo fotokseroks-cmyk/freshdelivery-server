@@ -40,8 +40,17 @@
   ],
   "siteTs": 1796417778075,
   "vnotice": {
+    "active": true,
+    "text": "Сайт временно не работает",
+    "color": "info",
+    "bgColor": "",
+    "full": true,
+    "sound": true,
+    "posX": 0,
+    "posY": 100,
     "videoUrl": "/media/notify-video.webm?v=1796417874595",
-    "videoTitle": "ice_video_20260809-154009.webm"
+    "videoTitle": "ice_video_20260809-154009.webm",
+    "publishedAt": 1796417898953
   },
   "videoMime": "video/webm"
 }
