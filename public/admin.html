@@ -196,6 +196,32 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .bn-prev .bp-s{font-size:12.5px;opacity:.9;margin-bottom:9px}
 .bn-prev .bp-btn{background:#2563eb;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-size:12px;font-weight:600}
 </style>
+<style>
+.noti-layout{grid-template-columns:220px minmax(280px,1fr) 300px}
+.big-mon{height:480px}
+.prev-monitor{height:420px;max-width:720px}
+.noti-right .tpl-block{padding:12px 13px}
+.noti-right .tpl-title{font-size:13px;margin-bottom:8px}
+.noti-right textarea{min-height:86px;font-size:13.5px;padding:9px 10px}
+.noti-right .n-opt{margin-top:8px;gap:10px;font-size:13px}
+.noti-right .cbtn,.noti-right .custom-color input[type=color]{width:28px;height:28px}
+.noti-right .fold-body{padding:10px 12px}
+.noti-right .btnrow{gap:6px;margin-top:8px}
+.noti-right .btn{padding:7px 12px;font-size:13px}
+.noti-right .n-musinfo,.noti-right .n-status,.noti-right .fold-hint{font-size:11.5px}
+.noti-right .n-media{margin-top:10px;gap:8px}
+.noti-right .n-media-block{padding:10px}
+.noti-right .vrow{gap:8px;font-size:13px}
+.noti-right .chk{font-size:13px}
+.noti-right .pos-btns{gap:5px;margin-top:6px}
+.noti-right .pos-btn{padding:6px 9px;font-size:12.5px}
+.noti-right details.fold{margin-bottom:8px}
+.n-prev-text{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:left .15s,top .15s}
+.price-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.price-row label{flex:1;font-size:13px;color:#334155;line-height:1.25}
+.price-row input{width:110px;padding:6px 8px;border:1.5px solid #dbe4f0;border-radius:8px;font-size:13px;outline:none}
+.price-row input:focus{border-color:#3b82f6}
+</style>
 </head>
 <body>
 
@@ -267,6 +293,24 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
         </div>
       </div>
       <details class="fold" open>
+        <summary>📍 Где будет текст на экране</summary>
+        <div class="fold-body">
+          <div class="pos-btns">
+            <button class="pos-btn sel" id="nposC">По центру</button>
+            <button class="pos-btn" id="nposT">Вверху</button>
+            <button class="pos-btn" id="nposB">Внизу</button>
+          </div>
+          <div class="pos-btns">
+            <button class="pos-btn" id="npL">← Левее</button>
+            <button class="pos-btn" id="npR">Правее →</button>
+            <button class="pos-btn" id="npU">↑ Выше</button>
+            <button class="pos-btn" id="npD">↓ Ниже</button>
+          </div>
+          <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="nTX" min="-50" max="50" value="0"><b id="nTXVal" style="min-width:44px">0%</b></div>
+          <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="nTY" min="-50" max="50" value="0"><b id="nTYVal" style="min-width:44px">0%</b></div>
+        </div>
+      </details>
+      <details class="fold">
         <summary>🖼 Фон тёмного экрана <span class="fold-hint" id="bgHint"></span></summary>
         <div class="fold-body">
           <input type="file" id="bgFile" accept="image/*" style="display:none">
@@ -437,6 +481,19 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
             <div class="bp-s" id="bpSub">Свежая доставка — быстро и заботливо</div>
             <button class="bp-btn" id="bpBtn" type="button">Меню и заказ</button>
           </div>
+        </div>
+      </details>
+    </div>
+    <div class="cmp-col">
+      <details class="fold" open>
+        <summary>🛒 Цены на товары</summary>
+        <div class="fold-body">
+          <div id="priceRows"></div>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn btn-go sm" id="prSave">Сохранить цены</button>
+            <button class="btn btn-stop sm" id="prReset">Вернуть как было</button>
+          </div>
+          <div class="n-status" id="prStatus">Меняйте цену у любой позиции и жмите «Сохранить цены».</div>
         </div>
       </details>
     </div>
@@ -1147,6 +1204,93 @@ if(pass){
     }
   });
 }
+</script>
+<script>
+(function(){
+  /* ===== Положение текста на экране уведомлений ===== */
+  var npos = {pos:'center', tx:0, ty:0};
+  try{ var s = localStorage.getItem('fd_npos'); if(s) npos = JSON.parse(s); }catch(e){}
+  function saveNPos(){ try{ localStorage.setItem('fd_npos', JSON.stringify(npos)); }catch(e){} }
+  function applyNPos(){
+    var tx = document.getElementById('nPrevText');
+    if(!tx) return;
+    var base = {center:[50,50], top:[50,15], bottom:[50,85]}[npos.pos] || [50,50];
+    var x = Math.max(2, Math.min(98, base[0] + npos.tx));
+    var y = Math.max(2, Math.min(98, base[1] + npos.ty));
+    tx.style.left = x + '%';
+    tx.style.top = y + '%';
+    var ex = document.getElementById('nTXVal'); if(ex) ex.textContent = npos.tx + '%';
+    var ey = document.getElementById('nTYVal'); if(ey) ey.textContent = npos.ty + '%';
+  }
+  var oldUpd = window.updateNPrev;
+  if(typeof oldUpd === 'function'){
+    window.updateNPrev = function(){ oldUpd(); applyNPos(); };
+  }
+  function selBtn(id, on){ var b = document.getElementById(id); if(b) b.classList.toggle('sel', !!on); }
+  function setPos(p){
+    npos.pos = p; saveNPos();
+    selBtn('nposC', p === 'center'); selBtn('nposT', p === 'top'); selBtn('nposB', p === 'bottom');
+    applyNPos();
+  }
+  function bind(id, fn){ var b = document.getElementById(id); if(b) b.onclick = fn; }
+  bind('nposC', function(){ setPos('center'); });
+  bind('nposT', function(){ setPos('top'); });
+  bind('nposB', function(){ setPos('bottom'); });
+  bind('npL', function(){ npos.tx = Math.max(-50, npos.tx - 5); saveNPos(); applyNPos(); });
+  bind('npR', function(){ npos.tx = Math.min(50, npos.tx + 5); saveNPos(); applyNPos(); });
+  bind('npU', function(){ npos.ty = Math.max(-50, npos.ty - 5); saveNPos(); applyNPos(); });
+  bind('npD', function(){ npos.ty = Math.min(50, npos.ty + 5); saveNPos(); applyNPos(); });
+  var sx = document.getElementById('nTX'), sy = document.getElementById('nTY');
+  if(sx){ sx.value = npos.tx; sx.oninput = function(){ npos.tx = +this.value; applyNPos(); }; sx.onchange = saveNPos; }
+  if(sy){ sy.value = npos.ty; sy.oninput = function(){ npos.ty = +this.value; applyNPos(); }; sy.onchange = saveNPos; }
+  selBtn('nposC', npos.pos === 'center'); selBtn('nposT', npos.pos === 'top'); selBtn('nposB', npos.pos === 'bottom');
+  applyNPos();
+
+  /* ===== Цены на товары ===== */
+  var PRICES = [
+    {n:'Гигантский Snickers', v:4250, d:4250},
+    {n:'Гигантский Mars', v:4600, d:4600},
+    {n:'Гигантский Twix', v:4900, d:4900},
+    {n:'Гигантский Nuts — пекан', v:4200, d:4200},
+    {n:'Гигантский Nuts — фундук', v:5200, d:5200},
+    {n:'Гигантский Bounty', v:4700, d:4700}
+  ];
+  try{
+    var ps = localStorage.getItem('fd_prices');
+    if(ps){ var o = JSON.parse(ps); PRICES.forEach(function(p){ if(o[p.n] !== undefined && o[p.n] !== '') p.v = +o[p.n]; }); }
+  }catch(e){}
+  var prBox = document.getElementById('priceRows');
+  function renderPrices(){
+    if(!prBox) return;
+    prBox.innerHTML = '';
+    PRICES.forEach(function(p){
+      var row = document.createElement('div'); row.className = 'price-row';
+      var l = document.createElement('label'); l.textContent = p.n;
+      var i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.value = p.v;
+      i.dataset.name = p.n;
+      row.appendChild(l); row.appendChild(i);
+      prBox.appendChild(row);
+    });
+  }
+  renderPrices();
+  var prSave = document.getElementById('prSave');
+  var prReset = document.getElementById('prReset');
+  var prStatus = document.getElementById('prStatus');
+  if(prSave) prSave.onclick = function(){
+    var o = {};
+    prBox.querySelectorAll('input').forEach(function(i){ o[i.dataset.name] = i.value; });
+    try{
+      localStorage.setItem('fd_prices', JSON.stringify(o));
+      if(prStatus) prStatus.textContent = 'Цены сохранены. ' + new Date().toLocaleTimeString();
+    }catch(e){ if(prStatus) prStatus.textContent = 'Не удалось сохранить цены в браузере.'; }
+  };
+  if(prReset) prReset.onclick = function(){
+    try{ localStorage.removeItem('fd_prices'); }catch(e){}
+    PRICES.forEach(function(p){ p.v = p.d; });
+    renderPrices();
+    if(prStatus) prStatus.textContent = 'Цены вернулись к исходным.';
+  };
+})();
 </script>
 </body>
 </html>
