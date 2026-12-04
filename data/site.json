@@ -38,19 +38,19 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796419402757,
+  "siteTs": 1796419401453,
   "vnotice": {
     "active": true,
-    "text": ".",
+    "text": "Сайт временно не работает",
     "color": "info",
     "bgColor": "",
     "full": true,
-    "sound": true,
+    "sound": false,
     "posX": 0,
     "posY": 100,
     "videoUrl": "/media/notify-video.webm?v=1796419357075",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796419419014
+    "publishedAt": 1796419458132
   },
   "videoMime": "video/webm",
   "notice": {
