@@ -45,12 +45,12 @@
     "color": "info",
     "bgColor": "",
     "full": true,
-    "sound": true,
+    "sound": false,
     "posX": 0,
     "posY": 100,
     "videoUrl": "/media/notify-video.webm?v=1796417874595",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796417934742
+    "publishedAt": 1796417965392
   },
   "videoMime": "video/webm"
 }
