@@ -293,6 +293,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
     </div>
     <label class="custom-color">Свой цвет: <input type="color" id="vnbgColor" value="#0f172a"></label>
     <label><input type="checkbox" id="vfull" checked> Видео на весь экран (закрыть сайт целиком)</label>
+    <label><input type="checkbox" id="vsound"> Видео со звуком</label>
   </div>
   <div class="n-media">
     <div class="n-media-block">
@@ -301,7 +302,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
       <button class="btn btn-stop" id="vBtn">Загрузить видео</button>
       <button class="btn btn-stop" id="vDel">Убрать видео</button>
       <div class="n-musinfo" id="vInfo">Видео не загружено</div>
-      <div class="note-sm">Видео играет в фоне без звука, по кругу — как заставка. Текст ложится поверх. Лучше всего MP4 весом до 20 МБ: тяжёлое видео долго грузится у гостей.</div>
+      <div class="note-sm">Видео играет по кругу, текст лежит поверх. Звук включается и выключается флажком «Видео со звуком» выше: выключен — видео всегда беззвучное, включён — идёт со звуком (браузер может отложить его до первого касания гостя). Лучше всего MP4 весом до 20 МБ: тяжёлое видео долго грузится у гостей.</div>
     </div>
   </div>
   <div class="n-actions">
@@ -947,6 +948,7 @@ function loadVNotify(){
   api('vnotify_get',{},function(n){
     document.getElementById('vtext').value=n.text||'';
     document.getElementById('vfull').checked=(n.full===undefined)?true:!!n.full;
+    document.getElementById('vsound').checked=!!n.sound;
     if(n.color){
       vColor=n.color;
       Array.prototype.forEach.call(document.querySelectorAll('.vcbtn'),function(c){
@@ -971,6 +973,7 @@ document.getElementById('vSet').onclick=function(){
   api('vnotify_set',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({text:text,color:vColor,bgColor:vBgColor,
       full:document.getElementById('vfull').checked,
+      sound:document.getElementById('vsound').checked,
       posX:Number(document.getElementById('vposX').value)||0,
       posY:Number(document.getElementById('vposY').value)||0})},
     function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
