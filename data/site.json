@@ -38,5 +38,10 @@
       "price": 4700
     }
   ],
-  "siteTs": 1796417778075
+  "siteTs": 1796417778075,
+  "vnotice": {
+    "videoUrl": "/media/notify-video.webm?v=1796417874595",
+    "videoTitle": "ice_video_20260809-154009.webm"
+  },
+  "videoMime": "video/webm"
 }
