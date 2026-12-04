@@ -112,22 +112,26 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .btn-go{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
 .btn-stop{background:#fff;border:1.5px solid #e2e8f0;color:#334155}
 .n-status{margin-top:12px;font-size:13px;color:#64748b}
-.bg-prev video{max-width:100%;max-height:160px;border-radius:10px;border:1px solid #e2e8f0;background:#000}
-.sched-block{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-top:14px}
-.sched-block label{font-size:14px;color:#0f172a}
-.sched-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
-.sched-row input[type=datetime-local]{padding:8px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font:inherit;color:#0f172a}
-.sched-quick{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.sched-quick .tpl-btn{font-size:12.5px}
 
-/* ---------- ПРЕДПРОСМОТР И НАСТРОЙКИ ВИДЕО/ТЕКСТА ---------- */
-.prev-frame{border-radius:12px;overflow:hidden;border:1.5px solid #dbe4f0;background:#000}
-.prev-inner{position:relative;width:100%;padding-top:56.25%;overflow:hidden}
-.prev-bg{position:absolute;inset:0;background-size:cover;background-position:center;background-color:#0f172a}
-.prev-inner video{position:absolute;left:0;top:0;transform:translate(-50%,-50%);max-width:none;max-height:none}
-.prev-text{position:absolute;max-width:86%;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.85);line-height:1.45;white-space:pre-wrap}
-.prev-note{font-size:12px;color:#64748b;margin-top:6px}
-.pos-btn.sel{background:#2563eb;color:#fff;border-color:#2563eb}
+/* ---------- вкладки видео и редактирования ---------- */
+.vrow{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px;color:#334155}
+.vrow input[type=range]{flex:1}
+.vlbl{min-width:70px;font-size:13px;color:#64748b}
+.pos-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pos-btn{padding:8px 14px;border:1.5px solid #dbe4f0;background:#f8fafc;border-radius:10px;font-size:13px;cursor:pointer;color:#334155}
+.pos-btn:hover{border-color:#3b82f6;color:#2563eb}
+.pos-btn.sel{background:#2563eb;border-color:#2563eb;color:#fff}
+.prev-monitor{width:100%;max-width:640px;height:300px;margin:14px auto 4px;border-radius:14px;border:2px solid #cbd5e1;position:relative;overflow:hidden;background:#0f172a}
+.prev-monitor .pm-text{position:absolute;color:#fff;font-size:17px;font-weight:600;text-align:center;max-width:90%;text-shadow:0 2px 8px rgba(0,0,0,.6);transform:translate(-50%,-50%);white-space:pre-line}
+.prev-monitor video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.pm-caption{font-size:12px;color:#64748b;text-align:center;margin-top:4px}
+.edit-field{margin-bottom:12px}
+.edit-field label{display:block;font-size:13px;color:#64748b;margin-bottom:4px}
+.edit-field input,.edit-field textarea{width:100%;padding:10px 12px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px;font-family:inherit;box-sizing:border-box}
+.edit-field textarea{min-height:64px;resize:vertical}
+.cont-prev{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}
+.cont-prev h4{margin:0 0 10px;font-size:15px}
+.cont-prev p{margin:6px 0;font-size:13px;color:#334155;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -149,6 +153,8 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
     <h1>Посетители — в сети</h1>
     <button class="tab active" data-tab="guests">Посетители</button>
     <button class="tab" data-tab="notify">Уведомления</button>
+    <button class="tab" data-tab="video">Видео</button>
+    <button class="tab" data-tab="edit">Редактирование сайта</button>
   </div>
   <button class="logoutBtn" id="logoutBtn">Выйти</button>
 </header>
@@ -197,75 +203,120 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
       <div class="n-vol">Громкость: <input type="range" id="nvol" min="0" max="100" value="35"> <b id="nvolVal">35%</b></div>
       <div class="note-sm">Браузеры не дают играть звук до первого касания сайта: музыка включится, когда гость впервые тапнет или кликнет по странице. Кнопок на сайте не будет — звук просто появится в фоне.</div>
     </div>
-    <div class="n-media-block">
-      <div class="n-media-title">🎬 Видео на сайте</div>
-      <input type="file" id="vidFile" accept="video/*" style="display:none">
-      <button class="btn btn-stop" id="vidBtn">Загрузить видео</button>
-      <button class="btn btn-stop" id="vidClear">Убрать видео</button>
-      <div class="n-musinfo" id="vidInfo">Видео не загружено</div>
-      <div class="bg-prev" id="vidPrev" style="display:none"><video id="vidPrevEl" controls muted loop></video></div>
-      <div class="note-sm">Видео появится на сайте как заставка тёмного экрана уведомления: без звука, по кругу, поверх него — текст уведомления. Лучше файл до 40 МБ, иначе браузер гостя может грузить его долго.</div>
+  </div>
+    <div class="tpl-block">
+    <div class="tpl-title">⏰ Часы открытия сайта</div>
+    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="sch1En"> Включить таймер</label>
+    <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch1Dt" style="padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px"></div>
+    <div class="pos-btns">
+      <button class="pos-btn" id="sch1q1">+1 час</button>
+      <button class="pos-btn" id="sch1q2">+3 часа</button>
+      <button class="pos-btn" id="sch1q3">Завтра в 10:00</button>
     </div>
+    <div class="pos-btns">
+      <button class="btn btn-go" id="sch1Set">Установить</button>
+      <button class="btn btn-stop" id="sch1Clear">Убрать часы</button>
+    </div>
+    <div class="n-status" id="sch1Status"></div>
+    <div class="note-sm">До назначенного времени гости увидят тёмный экран «Сайт скоро заработает» с обратным отсчётом, а когда время наступит — сайт откроется сам.</div>
   </div>
-
-<div class="n-media-block">
-  <div class="n-media-title">🖥 Предпросмотр — как увидит гость</div>
-  <div class="prev-frame"><div class="prev-inner" id="prevBox">
-    <div class="prev-bg" id="prevBg"></div>
-    <video id="prevVid" muted loop playsinline style="display:none"></video>
-    <div class="prev-text" id="prevText">Текст уведомления появится здесь</div>
-  </div></div>
-  <div class="prev-note">Миниатюра обновляется сразу — меняйте текст, фон, размер видео и положение надписи и смотрите, как это соберётся.</div>
-</div>
-<div class="n-media-block">
-  <div class="n-media-title">⚙️ Размер видео</div>
-  <label><input type="checkbox" id="vidFull" checked> На весь экран монитора (от края до края, без полос)</label>
-  <div id="vidSizeRow" style="display:none;margin-top:8px">
-    <div class="n-vol">Ширина: <input type="range" id="vidW" min="10" max="100" value="100"> <b id="vidWVal">100%</b></div>
-    <div class="n-vol">Высота: <input type="range" id="vidH" min="10" max="100" value="100"> <b id="vidHVal">100%</b></div>
-    <label class="n-vol">Показывать: <select id="vidFit"><option value="cover">заполнить (обрезать края)</option><option value="contain">вписать целиком</option></select></label>
-  </div>
-</div>
-<div class="n-media-block">
-  <div class="n-media-title">📍 Положение текста на экране</div>
-  <div class="sched-quick">
-    <button class="tpl-btn pos-btn sel" data-pos="center">По центру</button>
-    <button class="tpl-btn pos-btn" data-pos="top">Вверху</button>
-    <button class="tpl-btn pos-btn" data-pos="bottom">Внизу</button>
-  </div>
-  <div class="sched-quick" style="margin-top:6px">
-    <button class="tpl-btn" id="shL">← Левее</button>
-    <button class="tpl-btn" id="shR">Правее →</button>
-    <button class="tpl-btn" id="shU">↑ Выше</button>
-    <button class="tpl-btn" id="shD">↓ Ниже</button>
-  </div>
-  <div class="n-vol">Сдвиг влево/вправо: <input type="range" id="txtX" min="-50" max="50" value="0"> <b id="txtXVal">0%</b></div>
-  <div class="n-vol">Сдвиг вверх/вниз: <input type="range" id="txtY" min="-50" max="50" value="0"> <b id="txtYVal">0%</b></div>
-</div>
-
-<div class="sched-block">
-  <div class="n-media-title">⏰ Часы открытия сайта</div>
-  <label><input type="checkbox" id="schOn"> Включить таймер</label>
-  <div class="sched-row">
-    <span>Сайт откроется:</span>
-    <input type="datetime-local" id="schTime">
-    <button class="btn btn-go" id="schSet" style="padding:9px 14px;font-size:13px">Установить</button>
-    <button class="btn btn-stop" id="schClear" style="padding:9px 14px;font-size:13px">Убрать часы</button>
-  </div>
-  <div class="sched-quick">
-    <button class="tpl-btn" id="schPlus1">+1 час</button>
-    <button class="tpl-btn" id="schPlus3">+3 часа</button>
-    <button class="tpl-btn" id="schTom">Завтра в 10:00</button>
-  </div>
-  <div class="note-sm">До назначенного времени гости увидят тёмный экран «Сайт скоро заработает» с обратным отсчётом, а когда время наступит — сайт откроется сам. Часы хранятся на сервере и действуют для всех посетителей.</div>
-  <div class="n-musinfo" id="schStatus">—</div>
-</div>
-  <div class="n-actions">
+<div class="n-actions">
     <button class="btn btn-go" id="nSet">Опубликовать</button>
     <button class="btn btn-stop" id="nClear">Снять уведомление</button>
   </div>
   <div class="n-status" id="nStatus"></div>
 </div>
+</div>
+
+<div class="notify-wrap" id="videoTab" style="display:none">
+  <h2>🎬 Видео на сайте</h2>
+  <div class="n-media">
+    <div class="n-media-block">
+      <div class="n-media-title">⬆️ Загрузка видео</div>
+      <input type="file" id="vidFile" accept="video/*" style="display:none">
+      <button class="btn btn-stop" id="vidBtn">Загрузить видео</button>
+      <button class="btn btn-stop" id="vidClear">Убрать видео</button>
+      <div class="n-musinfo" id="vidInfo">Видео не загружено</div>
+    </div>
+  </div>
+  <video id="vidPlayer" controls style="display:none;width:100%;max-height:240px;border-radius:10px;margin:10px 0;background:#000"></video>
+  <div class="tpl-block">
+    <div class="tpl-title">📐 Размер видео</div>
+    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="vidFull" checked> На весь экран монитора</label>
+    <div id="vidSizeBox" style="display:none">
+      <div class="vrow"><span class="vlbl">Ширина:</span><input type="range" id="vidW" min="10" max="100" value="100"><b id="vidWVal" style="min-width:44px">100%</b></div>
+      <div class="vrow"><span class="vlbl">Высота:</span><input type="range" id="vidH" min="10" max="100" value="100"><b id="vidHVal" style="min-width:44px">100%</b></div>
+      <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="vidCover" checked> Заполнить экран (обрезать края) — иначе вписать целиком</label>
+    </div>
+  </div>
+  <div class="tpl-block">
+    <div class="tpl-title">Шаблоны — нажмите, и текст подставится в поле</div>
+    <div class="tpl-row" id="tplRowV"></div>
+  </div>
+  <textarea id="vtext" placeholder="Текст поверх видео (необязательно)…"></textarea>
+  <div class="tpl-block">
+    <div class="tpl-title">📍 Где будет текст на экране</div>
+    <div class="pos-btns">
+      <button class="pos-btn sel" id="tpCenter">По центру</button>
+      <button class="pos-btn" id="tpTop">Вверху</button>
+      <button class="pos-btn" id="tpBottom">Внизу</button>
+    </div>
+    <div class="pos-btns">
+      <button class="pos-btn" id="tpL">← Левее</button>
+      <button class="pos-btn" id="tpR">Правее →</button>
+      <button class="pos-btn" id="tpU">↑ Выше</button>
+      <button class="pos-btn" id="tpD">↓ Ниже</button>
+    </div>
+    <div class="vrow"><span class="vlbl">Сдвиг ←→:</span><input type="range" id="tpX" min="-50" max="50" value="0"><b id="tpXVal" style="min-width:52px">0%</b></div>
+    <div class="vrow"><span class="vlbl">Сдвиг ↑↓:</span><input type="range" id="tpY" min="-50" max="50" value="0"><b id="tpYVal" style="min-width:52px">0%</b></div>
+  </div>
+  <div class="tpl-block">
+    <div class="tpl-title">⏰ Часы открытия сайта</div>
+    <label style="display:block;margin:8px 0;font-size:14px"><input type="checkbox" id="sch2En"> Включить таймер</label>
+    <div class="vrow"><span class="vlbl">Сайт откроется:</span><input type="datetime-local" id="sch2Dt" style="padding:6px 10px;border:1.5px solid #dbe4f0;border-radius:10px;font-size:14px"></div>
+    <div class="pos-btns">
+      <button class="pos-btn" id="sch2q1">+1 час</button>
+      <button class="pos-btn" id="sch2q2">+3 часа</button>
+      <button class="pos-btn" id="sch2q3">Завтра в 10:00</button>
+    </div>
+    <div class="pos-btns">
+      <button class="btn btn-go" id="sch2Set">Установить</button>
+      <button class="btn btn-stop" id="sch2Clear">Убрать часы</button>
+    </div>
+    <div class="n-status" id="sch2Status"></div>
+  </div>
+  <div class="tpl-block">
+    <div class="tpl-title">🖥 Как увидит гость</div>
+    <div class="prev-monitor" id="prevMon">
+      <video id="prevVid" muted loop autoplay playsinline style="display:none"></video>
+      <div class="pm-text" id="prevText"></div>
+    </div>
+    <div class="pm-caption">Мини-монитор: двигайте ползунки — картинка обновится сразу.</div>
+  </div>
+  <div class="n-status" id="vStatus"></div>
+</div>
+
+<div class="notify-wrap" id="editTab" style="display:none">
+  <h2>Редактирование сайта — раздел «Контакты»</h2>
+  <div class="edit-field"><label>🏬 Наш магазин (адрес)</label><input id="cShop" placeholder="317 S Broadway, Los Angeles, CA 90013"></div>
+  <div class="edit-field"><label>📍 Наши фирменные магазины</label><textarea id="cBrand" placeholder="Каждый адрес — с новой строки"></textarea></div>
+  <div class="edit-field"><label>🌍 Адреса магазинов партнёров</label><textarea id="cPartner" placeholder="Каждый адрес — с новой строки"></textarea></div>
+  <div class="edit-field"><label>📞 Телефон</label><input id="cPhone" placeholder="+7 (000) 000-00-00"></div>
+  <div class="edit-field"><label>🕐 Режим работы</label><input id="cHours" placeholder="с 08:00 до 19:00"></div>
+  <div class="pos-btns">
+    <button class="btn btn-go" id="cSave">Сохранить контакты</button>
+    <button class="btn btn-stop" id="cReset">Вернуть как было</button>
+  </div>
+  <div class="n-status" id="cStatus"></div>
+  <div class="cont-prev">
+    <h4>Предпросмотр карточки «Контакты»</h4>
+    <p><b>🏬 Наш магазин:</b> <span id="cpShop"></span></p>
+    <p><b>📍 Наши фирменные магазины:</b></p><p id="cpBrand"></p>
+    <p><b>🌍 Адреса магазинов партнёров в других странах</b></p>
+    <p id="cpPartner"></p>
+    <p><b>📞 Телефон:</b> <span id="cpPhone"></span></p>
+    <p><b>🕐 Режим работы:</b> <span id="cpHours"></span></p>
+  </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -285,18 +336,6 @@ function api(path,opts,cb){
     if(r.status===401){showLogin();throw new Error('unauthorized');}
     return r.json();
   }).then(function(j){cb(j);}).catch(function(e){});
-}
-function apiSafe(path,opts,cb,errCb){
-  opts=opts||{};
-  opts.headers=Object.assign({'x-admin-pass':pass},opts.headers||{});
-  fetch(API+path,opts).then(function(r){
-    if(r.status===401){showLogin();if(errCb)errCb('нужен вход');return null;}
-    return r.json();
-  }).then(function(j){
-    if(j!=null)cb(j);
-  }).catch(function(){
-    if(errCb)errCb('сервер не знает команду '+path);
-  });
 }
 function tsStr(t){
   if(!t) return '—';
@@ -588,8 +627,12 @@ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(el){
     curTab=el.getAttribute('data-tab');
     document.getElementById('mainGuests').style.display=curTab==='guests'?'grid':'none';
     document.getElementById('notifyTab').style.display=curTab==='notify'?'block':'none';
+    document.getElementById('videoTab').style.display=curTab==='video'?'block':'none';
+    document.getElementById('editTab').style.display=curTab==='edit'?'block':'none';
     if(curTab==='notify')loadNotify();
-    else if(map)setTimeout(function(){map.invalidateSize();},60);
+    if(curTab==='video')loadVideoState();
+    if(curTab==='edit')loadContacts();
+    if(curTab!=='guests'&&map)setTimeout(function(){map.invalidateSize();},60);
   };
 });
 
@@ -694,160 +737,6 @@ document.getElementById('nvol').onchange=function(){
   });
 };
 
-/* — Видео — */
-function showVidInfo(name,src){
-  var info=document.getElementById('vidInfo');
-  var p=document.getElementById('vidPrev');
-  if(name){
-    info.textContent='Сейчас на сайте: '+name;
-    if(src){document.getElementById('vidPrevEl').src=src;p.style.display='block';}
-  }else{
-    info.textContent='Видео не загружено';
-    p.style.display='none';
-    document.getElementById('vidPrevEl').src='';
-  }
-}
-document.getElementById('vidBtn').onclick=function(){document.getElementById('vidFile').click();};
-document.getElementById('vidFile').onchange=function(){
-  var f=this.files[0];
-  if(!f)return;
-  var st=document.getElementById('nStatus');
-  if(f.size>40*1024*1024){
-    st.textContent='Видео слишком большое ('+(f.size/1048576).toFixed(1)+' МБ) — выберите файл до 40 МБ.';
-    this.value='';return;
-  }
-  st.textContent='Загружаем видео… это может занять до минуты.';
-  var r=new FileReader();
-  r.onload=function(){
-    apiSafe('upload_video',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:r.result,name:f.name})},function(j){
-      if(j.ok){st.textContent='Видео загружено. Обновление на сайте — до 30 секунд.';showVidInfo(f.name,r.result);}
-      else st.textContent='Ошибка видео: '+(j.error||'?');
-    },function(m){st.textContent='Сервер не принял видео: '+m;});
-  };
-  r.readAsDataURL(f);
-  this.value='';
-};
-document.getElementById('vidClear').onclick=function(){
-  apiSafe('video_clear',{method:'POST'},function(j){
-    if(j.ok){showVidInfo(null);document.getElementById('nStatus').textContent='Видео убрано.';}
-    else document.getElementById('nStatus').textContent='Ошибка: '+(j.error||'?');
-  },function(m){document.getElementById('nStatus').textContent='Сервер не принял сброс видео: '+m;});
-};
-
-
-/* — Предпросмотр, размер видео, положение текста — */
-var curPos='center';
-function clamp(v){v=Math.round(v);return Math.max(-50,Math.min(50,v));}
-function setLabels(){
-  document.getElementById('vidWVal').textContent=document.getElementById('vidW').value+'%';
-  document.getElementById('vidHVal').textContent=document.getElementById('vidH').value+'%';
-  document.getElementById('txtXVal').textContent=document.getElementById('txtX').value+'%';
-  document.getElementById('txtYVal').textContent=document.getElementById('txtY').value+'%';
-}
-var lastPrevVidSrc='';
-function updatePreview(){
-  setLabels();
-  var tx=document.getElementById('prevText');
-  var t=document.getElementById('ntext').value.trim();
-  tx.textContent=t||'Текст уведомления появится здесь';
-  var bg=document.getElementById('prevBg');
-  var bgPrev=document.getElementById('bgPrev');
-  var bgSrc=(bgPrev.style.display!=='none'&&document.getElementById('bgImg').src)?document.getElementById('bgImg').src:'';
-  if(bgSrc){bg.style.backgroundImage='url("'+bgSrc+'")';}
-  else{bg.style.backgroundImage='none';bg.style.backgroundColor=document.getElementById('nbgColor').value||'#0f172a';}
-  var vid=document.getElementById('prevVid');
-  var vp=document.getElementById('vidPrev');
-  var vsrc=(vp.style.display!=='none'&&document.getElementById('vidPrevEl').src)?document.getElementById('vidPrevEl').src:'';
-  if(vsrc){
-    if(vid.src!==vsrc){vid.src=vsrc;vid.play().catch(function(){});}
-    vid.style.display='block';
-    var full=document.getElementById('vidFull').checked;
-    if(full){
-      vid.style.width='100.5%';vid.style.height='100.5%';vid.style.left='50%';vid.style.top='50%';vid.style.objectFit='cover';
-    }else{
-      vid.style.width=document.getElementById('vidW').value+'%';
-      vid.style.height=document.getElementById('vidH').value+'%';
-      vid.style.objectFit=document.getElementById('vidFit').value;
-      vid.style.left='50%';vid.style.top='50%';
-    }
-  }else{vid.style.display='none';vid.removeAttribute('src');}
-  var lx=50,ly=50,tr='translate(-50%,-50%)';
-  if(curPos==='top'){ly=14;tr='translate(-50%,0)';}
-  if(curPos==='bottom'){ly=86;tr='translate(-50%,-100%)';}
-  lx+=Number(document.getElementById('txtX').value);
-  ly+=Number(document.getElementById('txtY').value);
-  tx.style.left=Math.max(4,Math.min(96,lx))+'%';
-  tx.style.top=Math.max(4,Math.min(96,ly))+'%';
-  tx.style.transform=tr;
-}
-document.getElementById('vidFull').onchange=function(){
-  document.getElementById('vidSizeRow').style.display=this.checked?'none':'block';
-  updatePreview();
-};
-['vidW','vidH','vidFit','txtX','txtY'].forEach(function(id){
-  document.getElementById(id).addEventListener('input',updatePreview);
-});
-document.getElementById('ntext').addEventListener('input',updatePreview);
-document.getElementById('nbgColor').addEventListener('input',updatePreview);
-Array.prototype.forEach.call(document.querySelectorAll('.pos-btn'),function(b){
-  b.onclick=function(){
-    curPos=this.getAttribute('data-pos');
-    Array.prototype.forEach.call(document.querySelectorAll('.pos-btn'),function(x){x.classList.remove('sel');});
-    this.classList.add('sel');
-    updatePreview();
-  };
-});
-document.getElementById('shL').onclick=function(){var e=document.getElementById('txtX');e.value=clamp(Number(e.value)-5);updatePreview();};
-document.getElementById('shR').onclick=function(){var e=document.getElementById('txtX');e.value=clamp(Number(e.value)+5);updatePreview();};
-document.getElementById('shU').onclick=function(){var e=document.getElementById('txtY');e.value=clamp(Number(e.value)-5);updatePreview();};
-document.getElementById('shD').onclick=function(){var e=document.getElementById('txtY');e.value=clamp(Number(e.value)+5);updatePreview();};
-
-/* — Часы открытия сайта — */
-function toLocalInput(d){
-  function p(n){return (n<10?'0':'')+n;}
-  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
-}
-function fillTime(d){document.getElementById('schTime').value=toLocalInput(d);}
-document.getElementById('schPlus1').onclick=function(){fillTime(new Date(Date.now()+3600000));};
-document.getElementById('schPlus3').onclick=function(){fillTime(new Date(Date.now()+3*3600000));};
-document.getElementById('schTom').onclick=function(){
-  var d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);fillTime(d);
-};
-document.getElementById('schSet').onclick=function(){
-  var on=document.getElementById('schOn').checked;
-  var v=document.getElementById('schTime').value;
-  var st=document.getElementById('schStatus');
-  if(on&&!v){st.textContent='Выберите дату и время открытия.';return;}
-  var at=0;
-  if(on){
-    at=Math.floor(new Date(v).getTime()/1000);
-    if(!at||at<Date.now()/1000){st.textContent='Это время уже прошло — выберите будущее.';return;}
-  }
-  st.textContent='Сохраняем…';
-  apiSafe('schedule_set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:on,at:at})},function(j){
-    st.textContent=j.ok?(on?('Готово: сайт откроется '+tsStr(at)):'Часы убраны.'):'Ошибка: '+(j.error||'?');
-  },function(m){st.textContent='Сервер не принял расписание: '+m;});
-};
-document.getElementById('schClear').onclick=function(){
-  document.getElementById('schOn').checked=false;
-  document.getElementById('schTime').value='';
-  apiSafe('schedule_clear',{method:'POST'},function(j){
-    document.getElementById('schStatus').textContent=j.ok?'Часы убраны.':'Ошибка: '+(j.error||'?');
-  },function(m){document.getElementById('schStatus').textContent='Сервер не принял сброс часов: '+m;});
-};
-function loadSchedule(){
-  apiSafe('schedule_get',{},function(j){
-    if(j&&j.ok){
-      document.getElementById('schOn').checked=!!j.enabled;
-      if(j.at)fillTime(new Date(j.at*1000));
-      document.getElementById('schStatus').textContent=j.enabled
-        ?('Таймер установлен: сайт откроется '+tsStr(j.at))
-        :'Таймер выключен.';
-    }else{
-      document.getElementById('schStatus').textContent='Сервер не поддерживает расписание (schedule_get).';
-    }
-  },function(m){document.getElementById('schStatus').textContent='Часы: сервер не отвечает на schedule_get. '+m;});
-}
 function loadNotify(){
   api('notify_get',{},function(n){
     document.getElementById('ntext').value=n.text||'';
@@ -863,9 +752,6 @@ function loadNotify(){
     if(n.bgImage)showBgPrev(location.origin+n.bgImage);
     if(n.musicTitle)document.getElementById('musInfo').textContent='Сейчас играет: '+n.musicTitle;
     else document.getElementById('musInfo').textContent='Музыка не загружена';
-    if(n.videoName)showVidInfo(n.videoName);
-    else showVidInfo(null);
-    loadSchedule();
     var vol=(typeof n.volume==='number')?n.volume:35;
     document.getElementById('nvol').value=vol;
     setVolLabel(vol);
@@ -878,7 +764,7 @@ document.getElementById('nSet').onclick=function(){
   if(!text){st.textContent='Введите текст уведомления.';return;}
   st.textContent='Публикуем…';
   api('notify_set',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0,vidFull:document.getElementById('vidFull').checked,vidW:Number(document.getElementById('vidW').value),vidH:Number(document.getElementById('vidH').value),vidFit:document.getElementById('vidFit').value,txtAlign:curPos,txtX:Number(document.getElementById('txtX').value),txtY:Number(document.getElementById('txtY').value)})},
+    body:JSON.stringify({text:text,color:curColor,full:document.getElementById('nfull').checked,bgColor:curBgColor,volume:Number(document.getElementById('nvol').value)||0})},
     function(j){st.textContent=j.ok?'Опубликовано! Обновление на сайте — до 30 секунд.':'Ошибка: '+(j.error||'?');});
 };
 document.getElementById('nClear').onclick=function(){
@@ -886,6 +772,157 @@ document.getElementById('nClear').onclick=function(){
     document.getElementById('ntext').value='';
     document.getElementById('nStatus').textContent='Уведомление снято.';
   });
+};
+
+
+/* ---------- ВИДЕО (локальное хранилище браузера) ---------- */
+function idbOpen(cb){
+  var rq=indexedDB.open('fd_admin_media',1);
+  rq.onupgradeneeded=function(){rq.result.createObjectStore('kv');};
+  rq.onsuccess=function(){cb(rq.result);};
+  rq.onerror=function(){cb(null);};
+}
+function idbSet(key,val,cb){idbOpen(function(db){if(!db){if(cb)cb(false);return;}var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,key);tx.oncomplete=function(){if(cb)cb(true);};tx.onerror=function(){if(cb)cb(false);};});}
+function idbGet(key,cb){idbOpen(function(db){if(!db){cb(null);return;}var tx=db.transaction('kv','readonly');var rq=tx.objectStore('kv').get(key);rq.onsuccess=function(){cb(rq.result||null);};rq.onerror=function(){cb(null);};});}
+function idbDel(key,cb){idbOpen(function(db){if(!db){if(cb)cb(false);return;}var tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete(key);tx.oncomplete=function(){if(cb)cb(true);};});}
+
+var videoState={full:true,w:100,h:100,cover:true,tx:0,ty:0,pos:'center'};
+var vidURL=null;
+
+function applyVideoUI(){
+  document.getElementById('vidFull').checked=videoState.full;
+  document.getElementById('vidSizeBox').style.display=videoState.full?'none':'block';
+  document.getElementById('vidW').value=videoState.w;
+  document.getElementById('vidH').value=videoState.h;
+  document.getElementById('vidCover').checked=videoState.cover;
+  document.getElementById('tpX').value=videoState.tx;
+  document.getElementById('tpY').value=videoState.ty;
+  document.getElementById('tpXVal').textContent=videoState.tx+'%';
+  document.getElementById('tpYVal').textContent=videoState.ty+'%';
+  var map={center:'tpCenter',top:'tpTop',bottom:'tpBottom'};
+  ['tpCenter','tpTop','tpBottom'].forEach(function(id){document.getElementById(id).classList.toggle('sel',map[videoState.pos]===id);});
+}
+function saveVideoState(){localStorage.setItem('fd_video_state',JSON.stringify(videoState));updatePreview();}
+function updatePreview(){
+  var mon=document.getElementById('prevMon');
+  var pv=document.getElementById('prevVid');
+  var txt=document.getElementById('prevText');
+  if(vidURL){pv.src=vidURL;pv.style.display='block';}else{pv.style.display='none';}
+  if(videoState.full){pv.style.width='100%';pv.style.height='100%';pv.style.objectFit=videoState.cover?'cover':'contain';}
+  else{pv.style.width=videoState.w+'%';pv.style.height=videoState.h+'%';pv.style.objectFit=videoState.cover?'cover':'contain';}
+  var base={center:[50,50],top:[50,15],bottom:[50,85]}[videoState.pos]||[50,50];
+  var x=Math.max(2,Math.min(98,base[0]+videoState.tx));
+  var y=Math.max(2,Math.min(98,base[1]+videoState.ty));
+  txt.style.left=x+'%';txt.style.top=y+'%';
+  txt.textContent=document.getElementById('vtext').value.trim();
+}
+document.getElementById('vidBtn').onclick=function(){document.getElementById('vidFile').click();};
+document.getElementById('vidFile').onchange=function(){
+  var f=this.files[0];
+  if(!f)return;
+  var st=document.getElementById('vStatus');
+  if(f.size>40*1024*1024){st.textContent='Файл больше 40 МБ — гость будет ждать загрузку слишком долго. Выберите файл поменьше.';this.value='';return;}
+  st.textContent='Сохраняем видео…';
+  idbSet('video',{blob:f,name:f.name},function(ok){
+    if(ok){st.textContent='Видео загружено и сохранено в этом браузере.';loadVideoState();}
+    else st.textContent='Не удалось сохранить видео в браузере.';
+  });
+  this.value='';
+};
+document.getElementById('vidClear').onclick=function(){
+  idbDel('video',function(){document.getElementById('vStatus').textContent='Видео убрано с сайта.';loadVideoState();});
+};
+document.getElementById('vidFull').onchange=function(){videoState.full=this.checked;saveVideoState();applyVideoUI();};
+document.getElementById('vidCover').onchange=function(){videoState.cover=this.checked;saveVideoState();};
+document.getElementById('vidW').oninput=function(){videoState.w=Number(this.value);document.getElementById('vidWVal').textContent=videoState.w+'%';saveVideoState();};
+document.getElementById('vidH').oninput=function(){videoState.h=Number(this.value);document.getElementById('vidHVal').textContent=videoState.h+'%';saveVideoState();};
+document.getElementById('tpCenter').onclick=function(){videoState.pos='center';saveVideoState();applyVideoUI();};
+document.getElementById('tpTop').onclick=function(){videoState.pos='top';saveVideoState();applyVideoUI();};
+document.getElementById('tpBottom').onclick=function(){videoState.pos='bottom';saveVideoState();applyVideoUI();};
+document.getElementById('tpL').onclick=function(){videoState.tx=Math.max(-50,videoState.tx-5);saveVideoState();applyVideoUI();};
+document.getElementById('tpR').onclick=function(){videoState.tx=Math.min(50,videoState.tx+5);saveVideoState();applyVideoUI();};
+document.getElementById('tpU').onclick=function(){videoState.ty=Math.max(-50,videoState.ty-5);saveVideoState();applyVideoUI();};
+document.getElementById('tpD').onclick=function(){videoState.ty=Math.min(50,videoState.ty+5);saveVideoState();applyVideoUI();};
+document.getElementById('tpX').oninput=function(){videoState.tx=Number(this.value);document.getElementById('tpXVal').textContent=videoState.tx+'%';saveVideoState();applyVideoUI();};
+document.getElementById('tpY').oninput=function(){videoState.ty=Number(this.value);document.getElementById('tpYVal').textContent=videoState.ty+'%';saveVideoState();applyVideoUI();};
+document.getElementById('vtext').oninput=updatePreview;
+(function(){
+  var row=document.getElementById('tplRowV');
+  TPL.forEach(function(t,i){
+    var b=document.createElement('button');
+    b.className='tpl-btn';
+    b.textContent=(i+1)+'. '+t;
+    b.onclick=function(){document.getElementById('vtext').value=t;updatePreview();};
+    row.appendChild(b);
+  });
+})();
+
+/* ---------- ЧАСЫ ОТКРЫТИЯ (синхронно в двух разделах) ---------- */
+var SCH_KEY='fd_open_schedule';
+function schRead(){try{return JSON.parse(localStorage.getItem(SCH_KEY))||{};}catch(e){return{};}}
+function schStatusText(s){
+  if(!s.enabled||!s.dt)return 'Часы не установлены.';
+  var d=new Date(s.dt);
+  if(isNaN(d))return 'Часы не установлены.';
+  return 'Таймер стоит до '+d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'. Сайт откроется сам.';
+}
+function schRender(){
+  var s=schRead();
+  [1,2].forEach(function(i){
+    document.getElementById('sch'+i+'En').checked=!!s.enabled;
+    document.getElementById('sch'+i+'Dt').value=s.dt||'';
+    document.getElementById('sch'+i+'Status').textContent=schStatusText(s);
+  });
+}
+function schSave(){var s={enabled:document.getElementById('sch1En').checked,dt:document.getElementById('sch1Dt').value};if(!s.dt)s.enabled=false;localStorage.setItem(SCH_KEY,JSON.stringify(s));schRender();}
+[1,2].forEach(function(i){
+  document.getElementById('sch'+i+'En').onchange=function(){document.getElementById('sch1En').checked=this.checked;schSave();};
+  document.getElementById('sch'+i+'Dt').onchange=function(){document.getElementById('sch1Dt').value=this.value;schSave();};
+  document.getElementById('sch'+i+'Set').onclick=function(){
+    if(!document.getElementById('sch1Dt').value){document.getElementById('sch1Status').textContent='Выберите дату и время.';return;}
+    schSave();
+  };
+  document.getElementById('sch'+i+'Clear').onclick=function(){localStorage.removeItem(SCH_KEY);schRender();};
+  document.getElementById('sch'+i+'q1').onclick=function(){var d=new Date(Date.now()+3600*1000);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
+  document.getElementById('sch'+i+'q2').onclick=function(){var d=new Date(Date.now()+3*3600*1000);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
+  document.getElementById('sch'+i+'q3').onclick=function(){var d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);document.getElementById('sch1En').checked=true;document.getElementById('sch1Dt').value=fmtLocal(d);schSave();};
+});
+function fmtLocal(d){
+  var p=function(n){return (n<10?'0':'')+n;};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+}
+schRender();
+
+/* ---------- РЕДАКТИРОВАНИЕ САЙТА: КОНТАКТЫ ---------- */
+var C_KEY='fd_contacts';
+var CONTACTS_DEF={shop:'317 S Broadway, Los Angeles, CA 90013',brand:'',partner:'',phone:'+7 (000) 000-00-00',hours:'с 08:00 до 19:00'};
+function cRead(){try{return JSON.parse(localStorage.getItem(C_KEY))||CONTACTS_DEF;}catch(e){return CONTACTS_DEF;}}
+function loadContacts(){
+  var c=cRead();
+  document.getElementById('cShop').value=c.shop||'';
+  document.getElementById('cBrand').value=c.brand||'';
+  document.getElementById('cPartner').value=c.partner||'';
+  document.getElementById('cPhone').value=c.phone||'';
+  document.getElementById('cHours').value=c.hours||'';
+  cPreview();
+}
+function cPreview(){
+  document.getElementById('cpShop').textContent=document.getElementById('cShop').value.trim()||'—';
+  document.getElementById('cpBrand').textContent=document.getElementById('cBrand').value.trim()||'—';
+  document.getElementById('cpPartner').textContent='';
+  document.getElementById('cpPhone').textContent=document.getElementById('cPhone').value.trim()||'—';
+  document.getElementById('cpHours').textContent=document.getElementById('cHours').value.trim()||'—';
+}
+['cShop','cBrand','cPartner','cPhone','cHours'].forEach(function(id){document.getElementById(id).oninput=cPreview;});
+document.getElementById('cSave').onclick=function(){
+  var c={shop:document.getElementById('cShop').value.trim(),brand:document.getElementById('cBrand').value.trim(),partner:document.getElementById('cPartner').value.trim(),phone:document.getElementById('cPhone').value.trim(),hours:document.getElementById('cHours').value.trim()};
+  localStorage.setItem(C_KEY,JSON.stringify(c));
+  document.getElementById('cStatus').textContent='Контакты сохранены.';
+};
+document.getElementById('cReset').onclick=function(){
+  localStorage.removeItem(C_KEY);
+  loadContacts();
+  document.getElementById('cStatus').textContent='Контакты возвращены к исходным.';
 };
 
 /* ---------- АВТООБНОВЛЕНИЕ И АВТОВХОД ---------- */
