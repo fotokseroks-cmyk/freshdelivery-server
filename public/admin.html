@@ -1011,23 +1011,23 @@ document.getElementById('priceAdd').onclick=function(){addPriceRow('','');};
 function loadSite(){
   api('site_get',{},function(s){
     s=s||{};
+    var d=SITE_DEFAULTS;
     var c=s.contacts||{};
-    document.getElementById('cPhone').value=c.phone||'';
-    document.getElementById('cWhats').value=c.whatsapp||'';
-    document.getElementById('cTg').value=c.telegram||'';
-    document.getElementById('cMail').value=c.email||'';
-    document.getElementById('cAddr').value=c.address||'';
-    document.getElementById('cHours').value=c.hours||'';
+    document.getElementById('cPhone').value=c.phone||d.contacts.phone;
+    document.getElementById('cWhats').value=c.whatsapp||d.contacts.whatsapp;
+    document.getElementById('cTg').value=c.telegram||d.contacts.telegram;
+    document.getElementById('cMail').value=c.email||d.contacts.email;
+    document.getElementById('cAddr').value=c.address||d.contacts.address;
+    document.getElementById('cHours').value=c.hours||d.contacts.hours;
     var p=s.prices||{};
-    document.getElementById('pDelivery').value=(p.delivery===undefined?'':p.delivery);
-    document.getElementById('pMinOrder').value=(p.minOrder===undefined?'':p.minOrder);
-    document.getElementById('pFreeFrom').value=(p.freeFrom===undefined?'':p.freeFrom);
+    document.getElementById('pDelivery').value=(p.delivery===undefined?d.prices.delivery:p.delivery);
+    document.getElementById('pMinOrder').value=(p.minOrder===undefined?d.prices.minOrder:p.minOrder);
+    document.getElementById('pFreeFrom').value=(p.freeFrom===undefined?d.prices.freeFrom:p.freeFrom);
     var rows=document.getElementById('priceRows');
     rows.innerHTML='';
-    var items=s.items||[];
-    if(items.length){items.forEach(function(it){addPriceRow(it.name,it.price);});}
-    else addPriceRow('','');
-    document.getElementById('siteStatus').textContent=s.ts?('Изменено: '+tsStr(s.ts)):'Пока не сохранялось — заполни поля и нажми «Сохранить изменения».';
+    var items=(s.items&&s.items.length)?s.items:d.items;
+    items.forEach(function(it){addPriceRow(it.name,it.price);});
+    document.getElementById('siteStatus').textContent=s.ts?('Изменено: '+tsStr(s.ts)):'Показаны значения по умолчанию — проверь и нажми «Сохранить изменения».';
   });
 }
 document.getElementById('siteSet').onclick=function(){
