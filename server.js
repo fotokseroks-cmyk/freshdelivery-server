@@ -19,7 +19,7 @@ app.disable('x-powered-by');
 /* ==================== СЕРВЕРНЫЙ ЩИТ ==================== */
 
 /* Впиши сюда свой НОВЫЙ админ-пароль (старый использовать нельзя) */
-const ADMIN_PASS = 'ВПИШИ_НОВЫЙ_ПАРОЛЬ';
+const ADMIN_PASS = '892640';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
