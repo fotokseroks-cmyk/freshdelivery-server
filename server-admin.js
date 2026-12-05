@@ -8,6 +8,10 @@
    перезапуски сервера. Для работы нужны переменные окружения
    (Render → Environment): GH_TOKEN, GH_REPO и, при желании, GH_BRANCH.
    Без них зашивание выключено и всё работает как раньше.
+   NEW: при каждой публикации нового медиа старый файл мгновенно
+   заменяется на диске и удаляется из репозитория — на сервере всегда
+   ровно одна актуальная версия (jpg, png, mp3 и т.д.), гости видят
+   новую картинку сразу, без деплоя.
    FIX: пустое поле в контактах записывается пустым — стёртые данные
    больше не «воскресают» при сохранении.
    FIX: /api/site теперь отдаёт блоки notice и vnotice — виджет на
@@ -160,6 +164,27 @@ module.exports = function attachAdmin(app) {
   const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
   let indexHtmlCache = null, indexCacheStamp = 0;
   const SHIELD_COLORS = { info: '#2563eb', warn: '#d97706', danger: '#dc2626' };
+
+  /* Мгновенное обновление медиа на диске + список старых версий
+     для удаления из репозитория. buf === null — только удалить
+     старые файлы (используется при снятии публикации). */
+  function pushMedia(ext, prefix, buf) {
+    const mdir = path.join(PUBLIC_DIR, 'media');
+    try { fs.mkdirSync(mdir, { recursive: true }); } catch (e) {}
+    const stale = [];
+    try {
+      fs.readdirSync(mdir).forEach(function (f) {
+        if (f.indexOf(prefix + '.') === 0 && f !== prefix + '.' + ext) {
+          try { fs.unlinkSync(path.join(mdir, f)); } catch (e) {}
+          stale.push({ path: 'public/media/' + f, del: true });
+        }
+      });
+    } catch (e) {}
+    if (buf) {
+      try { fs.writeFileSync(path.join(mdir, prefix + '.' + ext), buf); } catch (e) {}
+    }
+    return stale;
+  }
 
   function escShield(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -405,9 +430,6 @@ module.exports = function attachAdmin(app) {
   });
 
   // Контакты, цены И состояние объявлений — для сайта гостей.
-  // FIX: раньше здесь не было notice и vnotice, из-за чего виджет
-  // на сайте не видел опубликованные объявления и не мог сменить
-  // картинку на видео и обратно. Теперь отдаёт всё.
   app.get('/api/site', (req, res) => {
     const site = readJSON(SITE_FILE, {});
     const n = site.notice || {};
@@ -588,6 +610,8 @@ module.exports = function attachAdmin(app) {
   });
 
   // Загрузка картинки фона (base64 из админки, макс 8 МБ).
+  // Новая картинка мгновенно ложится на диск, старые версии (любых
+  // расширений) удаляются и с диска, и из репозитория.
   app.post('/api/admin/upload_bg', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     const d = String((req.body || {}).data || '');
@@ -601,26 +625,29 @@ module.exports = function attachAdmin(app) {
     try {
       fs.writeFileSync(BG_FILE, buf);
       const ext = extOf(mime) || 'jpg';
+      const stale = pushMedia(ext, 'notify-image', buf);
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
       site.notice.bgImage = '/media/notify-image.' + ext + '?v=' + Date.now();
       site.bgMime = mime;
-      saveSite(site, 'Реклама: зашита картинка фона', [{ path: 'public/media/notify-image.' + ext, buf: buf }]);
+      saveSite(site, 'Реклама: зашита картинка фона',
+        [{ path: 'public/media/notify-image.' + ext, buf: buf }].concat(stale));
       res.json({ ok: true, bgImage: site.notice.bgImage });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать картинку фона (снятие зашивается в репозиторий — навсегда)
+  // Убрать картинку фона: старые версии удаляются и из репозитория
   app.post('/api/admin/upload_bg_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
+      const stale = pushMedia('', 'notify-image', null);
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
       site.notice.bgImage = '';
       if (fs.existsSync(BG_FILE)) { try { fs.unlinkSync(BG_FILE); } catch (e) {} }
-      saveSite(site, 'Реклама: картинка фона снята');
+      saveSite(site, 'Реклама: картинка фона снята', stale);
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -642,28 +669,31 @@ module.exports = function attachAdmin(app) {
     try {
       fs.writeFileSync(AUDIO_FILE, buf);
       const ext = extOf(mime) || 'mp3';
+      const stale = pushMedia(ext, 'notify-music', buf);
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
       site.notice.musicUrl = '/media/notify-music.' + ext + '?v=' + Date.now();
       site.notice.musicTitle = String(body.name || 'Музыка').slice(0, 60);
       site.audioMime = mime;
-      saveSite(site, 'Реклама: зашита музыка уведомления', [{ path: 'public/media/notify-music.' + ext, buf: buf }]);
+      saveSite(site, 'Реклама: зашита музыка уведомления',
+        [{ path: 'public/media/notify-music.' + ext, buf: buf }].concat(stale));
       res.json({ ok: true, musicUrl: site.notice.musicUrl });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать музыку (снятие зашивается в репозиторий — навсегда)
+  // Убрать музыку: старые версии удаляются и из репозитория
   app.post('/api/admin/music_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
+      const stale = pushMedia('', 'notify-music', null);
       const site = readJSON(SITE_FILE, {});
       site.notice = site.notice || {};
       site.notice.musicUrl = '';
       site.notice.musicTitle = '';
       if (fs.existsSync(AUDIO_FILE)) { try { fs.unlinkSync(AUDIO_FILE); } catch (e) {} }
-      saveSite(site, 'Реклама: музыка снята');
+      saveSite(site, 'Реклама: музыка снята', stale);
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
@@ -758,28 +788,31 @@ module.exports = function attachAdmin(app) {
     try {
       fs.writeFileSync(VIDEO_FILE, buf);
       const ext = extOf(mime) || 'mp4';
+      const stale = pushMedia(ext, 'notify-video', buf);
       const site = readJSON(SITE_FILE, {});
       site.vnotice = site.vnotice || {};
       site.vnotice.videoUrl = '/media/notify-video.' + ext + '?v=' + Date.now();
       site.vnotice.videoTitle = String(body.name || 'Видео').slice(0, 60);
       site.videoMime = mime;
-      saveSite(site, 'Реклама: зашито видео уведомления', [{ path: 'public/media/notify-video.' + ext, buf: buf }]);
+      saveSite(site, 'Реклама: зашито видео уведомления',
+        [{ path: 'public/media/notify-video.' + ext, buf: buf }].concat(stale));
       res.json({ ok: true, videoUrl: site.vnotice.videoUrl });
     } catch (e) {
       res.status(500).json({ error: e.message });
     }
   });
 
-  // Убрать видео (файл из репозитория не удаляем — снимается только показ)
+  // Убрать видео: старые версии удаляются и из репозитория
   app.post('/api/admin/upload_video_clear', (req, res) => {
     if (!adminOk(req)) return res.status(401).json({ error: 'unauthorized' });
     try {
+      const stale = pushMedia('', 'notify-video', null);
       const site = readJSON(SITE_FILE, {});
       site.vnotice = site.vnotice || {};
       site.vnotice.videoUrl = '';
       site.vnotice.videoTitle = '';
       if (fs.existsSync(VIDEO_FILE)) { try { fs.unlinkSync(VIDEO_FILE); } catch (e) {} }
-      saveSite(site, 'Реклама: видео удалено');
+      saveSite(site, 'Реклама: видео удалено', stale);
       res.json({ ok: true });
     } catch (e) {
       res.status(500).json({ error: e.message });
