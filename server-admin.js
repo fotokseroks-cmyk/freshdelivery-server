@@ -15,8 +15,10 @@
    FIX: пустое поле в контактах записывается пустым — стёртые данные
    больше не «воскресают» при сохранении.
    FIX: /api/site теперь отдаёт блоки notice и vnotice — виджет на
-   сайте видит состояние объявлений и умеет менять картинку <-> видео.
-   NEW: журнал гостей раз в 10 минут бэкапится в репозиторий. */
+   сайте видит состояние объявлений и умеет менять картинка <-> видео.
+   NEW: журнал гостей раз в 10 минут бэкапится в репозиторий.
+   FIX: видео-щиту добавлен id="fdSrvVideoText" на текстовый слой —
+   виджет снимает его вместе со щитом после удаления объявления. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
@@ -204,11 +206,13 @@ module.exports = function attachAdmin(app) {
   /* Видео-щит: видео на весь экран + текст поверх.
      Звук: если v.sound выключен — видео всегда беззвучное.
      Если включён — браузер может сдержать автозапуск со звуком,
-     тогда звук включится после первого касания гостя. */
+     тогда звук включится после первого касания гостя.
+     FIX: текстовому слою присвоен id="fdSrvVideoText", чтобы виджет
+     мог снять его вместе со щитом после удаления объявления. */
   function buildVideoShield(v) {
     const vid = '<video id="fdSrvVideoShield" src="' + v.videoUrl + '" autoplay muted loop playsinline style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000"></video>'
       + (v.sound ? '<scr' + 'ipt>var __fdU=function(){var v=document.getElementById("fdSrvVideoShield");if(v&&!v.__fdSnd){v.__fdSnd=1;v.muted=false;v.play().catch(function(){})}};["click","touchstart","keydown"].forEach(function(e){document.addEventListener(e,__fdU,{once:true})});</scr' + 'ipt>' : '');
-    const txt = '<div style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden">'
+    const txt = '<div id="fdSrvVideoText" style="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden">'
       + '<span style="color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);transform:translate(' + (v.posX || 0) + 'px,' + (v.posY || 0) + 'px);max-width:85%">' + escShield(v.text || '') + '</span>'
       + '</div>';
     const state = '<scr' + 'ipt>window.__FD_NOTICE_STATE=' + JSON.stringify({
