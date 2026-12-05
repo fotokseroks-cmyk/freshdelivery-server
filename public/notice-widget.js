@@ -1,31 +1,27 @@
-/* notice-widget.js — версия v5. Подключение:
-     <script src="https://адрес-сервера/notice-widget.js?v=5"></script>
-   Что нового в v5 (фиксы по итогам проверки):
-     1) щит создаётся РОВНО ОДИН раз и дальше только обновляется на месте
-        (текст, фон, позиция) — дублирование текста невозможно в принципе;
-     2) при повторной публикации гости видят новый текст БЕЗ перезагрузки:
-        виджет обновляет и серверный щит (fdSrvShield), и свой;
-     3) музыка: один плеер на страницу. Касания экрана только ВОЗОБНОВЛЯЮТ
-        трек и никогда не запускают его заново. Чужие плееры, оставшиеся
-        от старых правок index.html, виджет останавливает сам — «ещё
-        одной песни» быть не может;
-     4) исправлен баг v4: видео-щит пересоздавался при каждом опросе;
-     5) встроенный плеер сайта (#bgmusic) глушится на время объявления
-        и возвращается после снятия, как и было в старом сниппете.
+/* notice-widget.js — версия v6. Подключение:
+     <script src="https://адрес-сервера/notice-widget.js?v=6"></script>
+   Что нового в v6 («умная ориентация» картинки):
+     1) вертикальная картинка показывается ЦЕЛИКОМ по центру экрана,
+        а фоном ставится она же — растянутая, размытая и затемнённая;
+     2) горизонтальная (и квадратная) картинка — как раньше: на весь
+        экран, без размытия;
+     3) текст при вертикальной картинке уходит вниз, под изображение,
+        чтобы не перекрывать постер;
+     4) щит виджета теперь единственный при закрытии сайта — серверный
+        щит убирается, чтобы стили не конфликтовали.
    Основные задачи те же:
      1) сбор данных гостя (устройство, сеть, батарея, VPN-признаки)
         и отправка на сервер (/api/track);
      2) показ уведомлений: фото-щит, баннер, видео-щит, музыка;
-     3) если сервер уже вшил щит (window.__FD_NOTICE_STATE), виджет не
-        двоит текст, а обновляет серверный щит в реальном времени;
-     4) при снятии объявления убирает ВСЁ — сайт открывается сам.
+     3) при снятии объявления убирает ВСЁ — сайт открывается сам.
 */
 
 (function () {
   'use strict';
-  if (window.__fdWidgetV4 || window.__fdWidgetV5) return;
+  if (window.__fdWidgetV6) return;
   window.__fdWidgetV4 = true;
   window.__fdWidgetV5 = true;
+  window.__fdWidgetV6 = true;
 
   var BASE = 'https://freshdelivery-server.onrender.com';
 
@@ -288,7 +284,7 @@
     } catch (e) {}
   }
 
-  /* ---------- УВЕДОМЛЕНИЯ (v5) ---------- */
+  /* ---------- УВЕДОМЛЕНИЯ (v6) ---------- */
   var curNotice = { active: false };
   var curVideo = { active: false };
   var music = null;
@@ -296,8 +292,19 @@
   var musicVolNow = -1;
   var shieldEl = null;
 
-  function serverState() {
-    try { return window.__FD_NOTICE_STATE || null; } catch (e) { return null; }
+  /* Ориентация картинки: измеряем реальные размеры и кэшируем ответ */
+  var orientCache = {};
+  function imgOrient(url, cb) {
+    if (orientCache[url]) { cb(orientCache[url]); return; }
+    var im = new Image();
+    im.onload = function () {
+      var w = im.naturalWidth || 1, h = im.naturalHeight || 1;
+      var o = (h > w * 1.05) ? 'portrait' : 'landscape';
+      orientCache[url] = o;
+      cb(o);
+    };
+    im.onerror = function () { orientCache[url] = 'landscape'; cb('landscape'); };
+    im.src = url;
   }
 
   function bgOf(n) {
@@ -308,37 +315,84 @@
   }
   function shiftOf(n) { return 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)'; }
 
-  /* --- щит: создаётся один раз, дальше обновляется на месте --- */
+  /* --- щит: создаётся один раз; внутри три слоя — размытый фон,
+         сама картинка и текст --- */
   function shield() {
     if (shieldEl && shieldEl.isConnected) return shieldEl;
     rm('fdWidgetShield');
     shieldEl = document.createElement('div');
     shieldEl.id = 'fdWidgetShield';
-    shieldEl.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden';
+    shieldEl.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden;background:#0d1117';
+
+    /* размытый слой-фон (виден только при вертикальной картинке) */
+    var blur = document.createElement('div');
+    blur.style.cssText = 'position:absolute;left:-60px;top:-60px;right:-60px;bottom:-60px;' +
+      'background-position:center;background-size:cover;background-repeat:no-repeat;' +
+      'filter:blur(26px) brightness(.55);transform:scale(1.08);display:none';
+    shieldEl.appendChild(blur);
+
+    /* сама картинка (только при вертикальной) */
+    var img = document.createElement('img');
+    img.alt = '';
+    img.style.cssText = 'position:relative;z-index:1;max-width:88%;max-height:76vh;' +
+      'border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.6);display:none';
+    shieldEl.appendChild(img);
+
+    /* текст */
     var inner = document.createElement('span');
-    inner.style.cssText = 'display:inline-block;max-width:85%;position:relative;z-index:2';
+    inner.style.cssText = 'position:relative;z-index:2;max-width:85%';
     shieldEl.appendChild(inner);
+
+    shieldEl._blur = blur;
+    shieldEl._img = img;
     shieldEl._inner = inner;
     document.body.appendChild(shieldEl);
     return shieldEl;
   }
 
-  function updateShield(n) {
-    var el = shield();
-    var bg = bgOf(n), tx = shiftOf(n), t = n.text || '';
-    if (el._bg !== bg) { el._bg = bg; el.style.background = bg; }
-    if (el._tx !== tx) { el._tx = tx; el._inner.style.transform = tx; }
+  /* Текст и сдвиг — общая часть для обоих режимов */
+  function shieldText(el, n) {
+    var tx = shiftOf(n), t = n.text || '';
+    if (el._inner._tx !== tx) { el._inner._tx = tx; el._inner.style.transform = tx; }
     if (el._inner.textContent !== t) el._inner.textContent = t;
   }
 
-  /* Живое обновление серверного щита: гость видит новую публикацию
-     без перезагрузки страницы. */
-  function updateSrvShield(n) {
-    var s = document.getElementById('fdSrvShield');
-    if (!s) return;
-    var bg = bgOf(n), t = n.text || '';
-    if (s._fdBg !== bg) { s._fdBg = bg; s.style.background = bg; }
-    if (s._fdText !== t) { s._fdText = t; s.textContent = t; }
+  /* Режим «как раньше»: фон на весь экран, картинка отдельным слоем скрыта */
+  function shieldPlain(el, n) {
+    var bg = bgOf(n);
+    if (el._bg !== bg) { el._bg = bg; el.style.background = bg; }
+    if (el._blur.style.display !== 'none') el._blur.style.display = 'none';
+    if (el._img.style.display !== 'none') el._img.style.display = 'none';
+    var i = el._inner.style;
+    if (i.position !== 'relative') { i.position = 'relative'; i.left = ''; i.right = ''; i.bottom = ''; i.maxWidth = '85%'; }
+    shieldText(el, n);
+  }
+
+  /* Умная ориентация: vertical — картинка целиком + размытый фон из неё */
+  function shieldSmart(el, n, orient) {
+    if (orient !== 'portrait') { shieldPlain(el, n); return; }
+    var url = BASE + n.bgImage;
+    el._bg = null;
+    el.style.background = '#0d1117';
+    if (el._blurBg !== url) { el._blurBg = url; el._blur.style.backgroundImage = 'url("' + url + '")'; }
+    if (el._blur.style.display !== 'block') el._blur.style.display = 'block';
+    if (el._img.getAttribute('src') !== url) el._img.setAttribute('src', url);
+    if (el._img.style.display !== 'block') el._img.style.display = 'block';
+    var i = el._inner.style;
+    if (i.position !== 'absolute') {
+      i.position = 'absolute'; i.left = '0'; i.right = '0'; i.bottom = '5%'; i.maxWidth = 'none';
+    }
+    shieldText(el, n);
+  }
+
+  function updateShield(n) {
+    var el = shield();
+    if (!n.bgImage) { shieldPlain(el, n); return; }
+    imgOrient(BASE + n.bgImage, function (o) {
+      /* щит могли снять, пока картинка измерялась */
+      if (!shieldEl || !shieldEl.isConnected) return;
+      shieldSmart(el, n, o);
+    });
   }
 
   /* Страховка: каждого нашего элемента на странице не больше одного */
@@ -528,8 +582,6 @@
   }
 
   function applyNotice() {
-    var srv = serverState();
-    var srvActive = !!(srv && srv.active);
     var photoOn = curNotice.active;
     var videoOn = curVideo.active && !!curVideo.videoUrl;
 
@@ -562,11 +614,11 @@
     }
 
     if (photoOn) {
-      var closed = !!curNotice.closeSite || srvActive;
+      var closed = !!curNotice.closeSite;
       if (closed) {
         rm('fdBanner');
-        if (srvActive) { rm('fdWidgetShield'); updateSrvShield(curNotice); }
-        else updateShield(curNotice);
+        rm('fdSrvShield'); /* щит виджета один — умная ориентация в нём */
+        updateShield(curNotice);
       } else {
         rm('fdWidgetShield'); rm('fdSrvShield');
         drawBanner(curNotice);
