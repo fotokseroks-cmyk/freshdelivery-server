@@ -40,8 +40,8 @@
   ],
   "siteTs": 1796421186514,
   "vnotice": {
-    "active": true,
-    "text": "Сайт на профилактике",
+    "active": false,
+    "text": "",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 200,
     "videoUrl": "/media/notify-video.webm?v=1796508685773",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796508690577
+    "publishedAt": 0
   },
   "videoMime": "video/webm",
   "notice": {
