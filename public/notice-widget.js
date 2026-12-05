@@ -27,7 +27,16 @@
    NEW: постоянная кнопка звука 🔊 в правом нижнем углу — включается,
    когда играет музыка уведомления, и не пропадает.
    NEW: музыка уведомления играет после первого касания гостя.
-   Гео-данные запрашиваются на русском языке (lang=ru). */
+   Гео-данные запрашиваются на русском языке (lang=ru).
+   FIX: звук больше не двоится и не множится от повторных касаний:
+   1) если сервер уже впечатал видео-щит в страницу, виджет не рисует
+      свою копию того же ролика — играет один звук, а не два;
+   2) перед удалением старых блоков медиа ставится на паузу —
+      орфанные ролики и треки больше не звучат из ниоткуда;
+   3) «размьютчики» привязаны к поколению объявления: обработчики
+      сменённого объявления не включают звук старого ролика;
+   4) музыка запускается строго один раз — повторные касания
+      (в том числе по номеру телефона) её не дублируют. */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
@@ -796,10 +805,29 @@
   function hideMusicBtn() { if (musicBtn) musicBtn.style.display = 'none'; }
 
   /* ---------- Полная уборка старого объявления ---------- */
-  /* Останавливает и удаляет музыку, видео и баннеры прошлого объявления.
-     Вызывается при каждой смене: новое не накладывается на старое,
-     после снятия объявления музыка замолкает. */
+  /* Останавливает и удаляет музыку, видео и баннеры прошлого объявления —
+     включая серверный щит (#fdSrvVideoShield / #fdSrvShield), который
+     впечатан прямо в HTML. Медиа перед удалением ставится на паузу:
+     орфанные ролики и треки больше не звучат из ниоткуда. */
   var fdGen = 0; /* поколение объявления: обработчики старого не срабатывают */
+  function pauseAndRemove(el) {
+    try {
+      if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') {
+        el.pause();
+        el.removeAttribute('src');
+        try { el.load(); } catch (e2) {}
+      }
+      var ms = el.querySelectorAll ? el.querySelectorAll('video, audio') : [];
+      for (var k = 0; k < ms.length; k++) {
+        try {
+          ms[k].pause();
+          ms[k].removeAttribute('src');
+          try { ms[k].load(); } catch (e3) {}
+        } catch (e2) {}
+      }
+    } catch (e) {}
+    try { el.remove(); } catch (e) {}
+  }
   function cleanupNotices() {
     fdGen++;
     try {
@@ -811,27 +839,44 @@
       }
     } catch (e) {}
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + ']');
-      for (var i = 0; i < olds.length; i++) olds[i].remove();
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield');
+      for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
     hideMusicBtn();
   }
   function removeOldBlocks() {
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + ']');
-      for (var i = 0; i < olds.length; i++) olds[i].remove();
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield');
+      for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
+  }
+
+  /* Сервер при отдаче страницы мог уже впечатать щит (видео или тёмный
+     экран) прямо в HTML. Если это тот же ролик/текст — виджет не рисует
+     свою копию: иначе играли бы ДВА одинаковых звука параллельно. */
+  function injectedMatches(n) {
+    try {
+      var s = window.__FD_NOTICE_STATE;
+      if (!s || !s.active) return false;
+      if (n.video && n.videoUrl && n.videoText) {
+        return !!s.video && (s.videoUrl || '') === n.videoUrl && (s.text || '') === n.videoText;
+      }
+      return !s.video && !!s.closeSite === !!n.closeSite && (s.text || '') === (n.text || '');
+    } catch (e) { return false; }
   }
 
   /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
   function startMusicIfAny(notice) {
     if (!notice || !notice.musicUrl) return;
     var myGen = fdGen;
+    var started = false;
     function play() {
+      if (started) return;                        /* уже запускали — повторный клик игнорируем */
+      started = true;
+      if (myGen !== fdGen) return;                /* объявление сменилось — музыку не включаем */
+      if (window.__fdMusic && !window.__fdMusic.paused) return; /* уже играет */
       try {
-        if (myGen !== fdGen) return; /* объявление уже сменилось — старую музыку не включаем */
-        if (window.__fdMusic) return;
         var a = document.createElement('audio');
         a.src = base + notice.musicUrl;
         a.loop = true;
@@ -839,7 +884,8 @@
         a.volume = Math.max(0, Math.min(1, (notice.volume == null ? 35 : notice.volume) / 100));
         a.style.display = 'none';
         (document.body || document.documentElement).appendChild(a);
-        a.play().catch(function () {});
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () {});
         window.__fdMusic = a;
         showMusicBtn();
       } catch (e) {}
@@ -855,11 +901,13 @@
     /* ---------- ВИДЕО-УВЕДОМЛЕНИЕ ---------- */
     if (n.video && n.videoUrl && n.videoText) {
       try {
+        if (injectedMatches(n)) return; /* сервер уже показал этот ролик — не дублируем */
         var dismissedV = 0;
         try { dismissedV = parseInt(localStorage.getItem(VDISMISS_KEY) || '0', 10); } catch (e) {}
         if (dismissedV >= (n.videoPublishedAt || 0)) return;
         var isFull = !!n.videoFull;
         var soundOn = !!n.videoSound; /* звук включает админ, не гость */
+        var myGen = fdGen; /* поколение: обработчики звука не переживают смену объявления */
         function addVideo() {
           removeOldBlocks();
           var b = document.createElement('div');
@@ -883,18 +931,22 @@
 
           /* Звук включён в админке: пробуем играть сразу со звуком.
              Если браузер запретил автозапуск со звуком — включаем звук
-             после первого касания гостя (обойти политику нельзя). */
+             после первого касания гостя (обойти политику нельзя).
+             Обработчик одноразовый и привязан к поколению объявления:
+             повторные касания и смена объявления копий звука не создают. */
           if (soundOn) {
             var p = v.play();
             if (p && p.catch) {
               p.catch(function () {
                 v.muted = true;
                 var un = function () {
-                  v.muted = false;
                   document.removeEventListener('pointerdown', un, true);
                   document.removeEventListener('touchstart', un, true);
                   document.removeEventListener('keydown', un, true);
-                  try { v.play(); } catch (e2) {}
+                  if (myGen !== fdGen) return;
+                  v.muted = false;
+                  var pr = v.play();
+                  if (pr && pr.catch) pr.catch(function () {});
                 };
                 document.addEventListener('pointerdown', un, true);
                 document.addEventListener('touchstart', un, true);
@@ -909,7 +961,7 @@
             x.setAttribute('aria-label', 'Закрыть');
             x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:14px;cursor:pointer;border-radius:50%;width:28px;height:28px;';
             x.onclick = function () {
-              b.remove();
+              pauseAndRemove(b);
               document.body.style.paddingTop = '';
               try { localStorage.setItem(VDISMISS_KEY, String(n.videoPublishedAt || Date.now())); } catch (e) {}
             };
@@ -928,6 +980,7 @@
 
     /* ---------- ФОТО-УВЕДОМЛЕНИЕ ---------- */
     if (!n.text) return;
+    if (injectedMatches(n)) return; /* сервер уже показал этот экран — не дублируем */
     startMusicIfAny(n);
     if (n.closeSite) {
       var o = document.createElement('div');
@@ -960,7 +1013,7 @@
         x.setAttribute('aria-label', 'Закрыть');
         x.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:' + c[1] + ';font-size:16px;cursor:pointer;';
         x.onclick = function () {
-          b.remove();
+          pauseAndRemove(b);
           document.body.style.paddingTop = '';
           try { localStorage.setItem(DISMISS_KEY, String(n.publishedAt || Date.now())); } catch (e) {}
         };
