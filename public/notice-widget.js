@@ -1,22 +1,18 @@
-/* notice-widget.js — УПРОЩЁННАЯ версия v3. Подключение:
-     <script src="/notice-widget.js?v=3"></script> (в <head>, без async/defer)
-   Дорисовки и перезагрузок НЕТ: объявление рисуется один раз.
-   Самозванец (вшитый сервером скрипт) скрыт CSS-правилом и не попадает
-   на страницу. Музыка сайта на паузе, пока сайт закрыт экраном. */
+/* notice-widget.js — версия v4. Подключение:
+     <script src="/notice-widget.js?v=4"></script> (в <head>, без async/defer)
+   РАЗДЕЛЕНИЕ РОЛЕЙ — двоения больше нет в принципе:
+   • Экран закрытия (фото на весь экран, видео на весь экран) рисует
+     СЕРВЕР: вшивает щит в HTML до отправки гостю. Закрытие мгновенное
+     при любом обновлении, текст ровно один.
+   • Виджет НЕ рисует полноэкранные блоки. В нём больше нет сторожей,
+     перехватов appendChild, CSS-правил и удаления вшитых скриптов —
+     дублировать некому.
+   • Виджет отвечает за: маленький баннер сверху, видео-полоску,
+     музыку уведомления, паузу музыки сайта при закрытии и снятие
+     щита у живых гостей после удаления объявления в админке. */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
-
-  /* ---------- CSS-убийца самозванца ---------- */
-  try {
-    var kill = document.createElement('style');
-    kill.id = 'fdKillImposter';
-    kill.textContent =
-      '#fdWidgetShield:not([data-fd-notice]),' +
-      '#fdSrvShield:not([data-fd-notice]),' +
-      '#fdSrvVideoShield:not([data-fd-notice]){display:none!important}';
-    (document.head || document.documentElement).appendChild(kill);
-  } catch (e) {}
 
   /* ---------- Данные об устройстве ---------- */
   var ua = navigator.userAgent || '';
@@ -704,7 +700,10 @@
 
   checkAdblock();
 
-  /* ---------- Показ уведомлений ---------- */
+  /* ---------- Показ уведомлений ----------
+     Полноэкранные экраны (фото и видео) рисует СЕРВЕР — вшитым щитом.
+     Виджет не создаёт ни одного полноэкранного блока, поэтому двоения
+     не может быть в принципе: у полноэкранного текста один автор. */
   var NCOLORS = {
     info:   ['#eff6ff', '#1d4ed8', '#3b82f6'],
     warn:   ['#fef9c3', '#854d0e', '#facc15'],
@@ -712,7 +711,6 @@
   };
   var DISMISS_KEY = 'fd_notice_dismissed';
   var VDISMISS_KEY = 'fd_vnotice_dismissed';
-  var DEFAULT_NOTICE = { active: false };
   var FD_TAG = 'data-fd-notice';
   var noticeDismissed = false;
 
@@ -728,7 +726,7 @@
     hideMusicBtn();
   }
 
-  /* ---------- Пауза музыки сайта, пока сайт закрыт экраном ---------- */
+  /* ---------- Пауза музыки сайта, пока сайт закрыт ---------- */
   var siteMediaPaused = [];
   function pauseSiteMedia() {
     try {
@@ -754,6 +752,17 @@
       } catch (e) {}
     }
   }
+  /* Пока сайт закрыт — любой новый запуск музыки сайта гасится */
+  document.addEventListener('play', function (e) {
+    try {
+      if (!window.__fdCovered) return;
+      var el = e.target;
+      if (el && el.closest && el.closest('[data-fd-notice]')) return;
+      if (el === window.__fdMusic) return;
+      el.pause();
+      siteMediaPaused.push(el);
+    } catch (err) {}
+  }, true);
 
   /* ---------- Кнопка звука ---------- */
   var musicMuted = false;
@@ -776,7 +785,7 @@
   function showMusicBtn() { ensureMusicBtn(); if (musicBtn) musicBtn.style.display = 'block'; }
   function hideMusicBtn() { if (musicBtn) musicBtn.style.display = 'none'; }
 
-  /* ---------- Уборка старых блоков ---------- */
+  /* ---------- Уборка своих маленьких блоков ---------- */
   function pauseAndRemove(el) {
     try {
       if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') {
@@ -795,85 +804,26 @@
     } catch (e) {}
     try { el.remove(); } catch (e) {}
   }
-  function cleanupNotices() {
+  function cleanupSmall() {
     stopNoticeMusic();
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
+      var olds = document.querySelectorAll('[' + FD_TAG + ']');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
   }
-  function removeOldBlocks() {
-    try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice])');
-      for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
-    } catch (e) {}
-  }
-
-  /* ---------- Страж самозванца ---------- */
-  function guardShields() {
-    try {
-      var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
-      for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
-    } catch (e) {}
-  }
-  try {
-    var realAppend = Node.prototype.appendChild;
-    Node.prototype.appendChild = function (n) {
-      try {
-        if (n && n.nodeType === 1 && !n.getAttribute('data-fd-notice')) {
-          var id = n.id || '';
-          if (id === 'fdWidgetShield' || id === 'fdSrvShield' || id === 'fdSrvVideoShield') {
-            return n;
-          }
-        }
-      } catch (e) {}
-      return realAppend.apply(this, arguments);
-    };
-  } catch (e) {}
-  try {
-    new MutationObserver(guardShields).observe(document.documentElement, { childList: true, subtree: true });
-  } catch (e) {}
-  setInterval(guardShields, 1500);
-  guardShields();
-  try {
-    Array.prototype.forEach.call(document.scripts, function (s) {
-      var t = s.textContent || '';
-      /* Удаляем только большой вшитый скрипт-самозванец. Маленькое
-         состояние __FD_NOTICE_STATE оставляем — оно нужно для
-         мгновенного закрытия. */
-      if (t.indexOf('__FD_NOTICE_STATE') > -1 && t.length > 1000) s.remove();
-    });
-  } catch (e) {}
-
-  /* ---------- Мгновенное закрытие сайта при обновлении ---------- */
-  var coverStyle = null;
-  function ensureCoverStyle() {
-    if (coverStyle) return;
-    coverStyle = document.createElement('style');
-    coverStyle.id = 'fdCoverStyle';
-    coverStyle.textContent = 'body{visibility:hidden!important}';
-    (document.head || document.documentElement).appendChild(coverStyle);
-  }
-  function removeCoverStyle() {
-    if (coverStyle) { try { coverStyle.remove(); } catch (e) {} coverStyle = null; }
+  /* Снять серверный щит (когда объявление убрали из админки,
+     а гость сидит на странице без перезагрузки) */
+  function removeServerShield() {
+    var ids = ['fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = null;
+      try { el = document.getElementById(ids[i]); } catch (e) {}
+      if (el) pauseAndRemove(el);
+    }
     try { document.documentElement.style.visibility = ''; } catch (e) {}
+    try { document.body.style.visibility = ''; } catch (e) {}
   }
-  function stateIsCover(n) {
-    return !!(n && n.active && (n.closeSite || (n.video && (n.videoFull || n.full))));
-  }
-  function instantState() {
-    try { if (window.__FD_NOTICE_STATE) return window.__FD_NOTICE_STATE; } catch (e) {}
-    try {
-      var w = JSON.parse(localStorage.getItem('fd_notice_v1') || 'null');
-      if (w && w.n) return w.n;
-      if (w && w.active !== undefined) return w;
-    } catch (e) {}
-    return null;
-  }
-  (function instantCover() {
-    if (stateIsCover(instantState())) ensureCoverStyle();
-  })();
 
   /* ---------- Музыка уведомления ---------- */
   function startMusicIfAny(notice) {
@@ -910,61 +860,20 @@
     }
   }
 
-  /* ---------- Экран закрытия (фото) ---------- */
-  function renderShield(n) {
-    removeOldBlocks();
-    var b = document.createElement('div');
-    b.setAttribute(FD_TAG, '1');
-    b.id = 'fdWidgetShield';
-    b.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden;background:' + (n.bgColor || '#0f172a');
-    b.style.visibility = 'visible';
-    var src = (n.bgImage && n.bgImage.charAt(0) === '/') ? base + n.bgImage : n.bgImage;
-    var blur = null;
-    var img = null;
-    if (src) {
-      img = document.createElement('img');
-      img.src = src;
-      img.alt = '';
-      img.style.cssText = 'position:absolute;inset:0;margin:auto;z-index:1;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block';
-      img.onload = function () {
-        try {
-          var portrait = img.naturalHeight > img.naturalWidth;
-          var screenWide = window.innerWidth > window.innerHeight;
-          if (portrait && screenWide) {
-            blur = document.createElement('div');
-            blur.style.cssText = 'position:absolute;inset:0;z-index:0;background:url("' + src + '") center/cover no-repeat;filter:blur(26px) brightness(.65);transform:scale(1.15)';
-            b.insertBefore(blur, b.firstChild);
-          }
-        } catch (e) {}
-      };
-      b.appendChild(img);
-    }
-    var t = document.createElement('div');
-    t.style.cssText = 'position:relative;z-index:2;max-width:90%;text-shadow:0 2px 8px rgba(0,0,0,.5)';
-    t.textContent = String(n.text || '');
-    t.style.transform = 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
-    b.appendChild(t);
-    document.body.appendChild(b);
-  }
-
-  /* ---------- Рендер объявления (ОДИН раз, без дорисовки) ---------- */
+  /* ---------- Рендер ТОЛЬКО маленьких блоков ---------- */
   function renderNotice(n) {
     if (!n || !n.active) return;
+    if (n.closeSite) return;            /* фото на весь экран рисует сервер */
+    if (n.video && n.videoFull) return; /* видео на весь экран рисует сервер */
 
-    /* ---------- ВИДЕО ---------- */
+    /* ---------- ВИДЕО-ПОЛОСКА (не на весь экран) ---------- */
     if (n.video && n.videoUrl && n.videoText) {
       try {
-        var isFull = !!n.videoFull;
         var soundOn = !!n.videoSound;
         function addVideo() {
-          removeOldBlocks();
           var b = document.createElement('div');
           b.setAttribute(FD_TAG, '1');
-          if (isFull) b.id = 'fdSrvVideoShield';
-          b.style.cssText = isFull
-            ? 'position:fixed;inset:0;z-index:2147483647;background:#000;'
-            : 'position:fixed;top:0;left:0;right:0;height:120px;z-index:2147483000;overflow:hidden;background:#000;';
-          if (isFull) b.style.visibility = 'visible';
+          b.style.cssText = 'position:fixed;top:0;left:0;right:0;height:120px;z-index:2147483000;overflow:hidden;background:#000;';
           var v = document.createElement('video');
           v.src = base + n.videoUrl;
           v.autoplay = true; v.loop = true; v.playsInline = true;
@@ -977,10 +886,9 @@
           t.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 40px;text-align:center;pointer-events:none;';
           var span = document.createElement('span');
           span.textContent = n.videoText;
-          span.style.cssText = 'color:#fff;font-family:sans-serif;font-size:' + (isFull ? '26px' : '15px') + ';font-weight:600;max-width:90%;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);';
+          span.style.cssText = 'color:#fff;font-family:sans-serif;font-size:15px;font-weight:600;max-width:90%;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);';
           span.style.transform = 'translate(' + (n.videoPosX || 0) + 'px,' + (n.videoPosY || 0) + 'px)';
           t.appendChild(span);
-
           if (soundOn) {
             var p = v.play();
             if (p && p.catch) {
@@ -1000,24 +908,21 @@
               });
             }
           }
-
-          if (!isFull) {
-            var x = document.createElement('button');
-            x.textContent = '✕';
-            x.setAttribute('aria-label', 'Закрыть');
-            x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:14px;cursor:pointer;border-radius:50%;width:28px;height:28px;';
-            x.onclick = function () {
-              noticeDismissed = true;
-              pauseAndRemove(b);
-              document.body.style.paddingTop = '';
-              try { localStorage.setItem(VDISMISS_KEY, String(Date.now())); } catch (e) {}
-            };
-            b.appendChild(x);
-          }
+          var x = document.createElement('button');
+          x.textContent = '✕';
+          x.setAttribute('aria-label', 'Закрыть');
+          x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:14px;cursor:pointer;border-radius:50%;width:28px;height:28px;';
+          x.onclick = function () {
+            noticeDismissed = true;
+            pauseAndRemove(b);
+            document.body.style.paddingTop = '';
+            try { localStorage.setItem(VDISMISS_KEY, String(Date.now())); } catch (e) {}
+          };
+          b.appendChild(x);
           b.appendChild(v);
           b.appendChild(t);
           document.body.appendChild(b);
-          if (!isFull) document.body.style.paddingTop = '120px';
+          document.body.style.paddingTop = '120px';
         }
         if (document.body) addVideo();
         else document.addEventListener('DOMContentLoaded', addVideo);
@@ -1025,17 +930,11 @@
       return;
     }
 
-    /* ---------- ФОТО ---------- */
+    /* ---------- МАЛЕНЬКИЙ БАННЕР (фото-уведомление без закрытия) ---------- */
     if (!n.text) return;
     startMusicIfAny(n);
-    if (n.closeSite) {
-      if (document.body) renderShield(n);
-      else document.addEventListener('DOMContentLoaded', function () { renderShield(n); });
-      return;
-    }
     var c = NCOLORS[n.color] || NCOLORS.info;
     function add() {
-      removeOldBlocks();
       var b = document.createElement('div');
       b.setAttribute(FD_TAG, '1');
       b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:' + c[0] + ';color:' + c[1] + ';border-bottom:2px solid ' + c[2] + ';' +
@@ -1063,7 +962,7 @@
     if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   }
 
-  /* ---------- Синхронизация: рисуем ТОЛЬКО при смене объявления ---------- */
+  /* ---------- Синхронизация: реакции только на смену состояния ---------- */
   function dedupeText(s) {
     s = String(s == null ? '' : s);
     var prev;
@@ -1134,7 +1033,7 @@
         videoPosY: pv.posY
       };
     }
-    return DEFAULT_NOTICE;
+    return { active: false };
   }
   function checkNotice() {
     fetch(base + '/api/site')
@@ -1142,19 +1041,42 @@
       .then(function (s) {
         var n = normalize(s);
         var sig = JSON.stringify(n);
-        if (sig === lastSig) return; /* ничего не изменилось — ничего не перерисовываем */
+        if (sig === lastSig) return; /* ничего не изменилось — ничего не трогаем */
         lastSig = sig;
         noticeDismissed = false;
         var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
-        if (covered) ensureCoverStyle(); else removeCoverStyle();
-        if (covered && !prevCovered) pauseSiteMedia();
-        if (!covered && prevCovered) resumeSiteMedia();
+        window.__fdCovered = covered;
+        if (covered) {
+          /* Сервер уже нарисовал (или нарисует) щит — виджет только
+             глушит музыку сайта и убирает свои маленькие блоки. */
+          pauseSiteMedia();
+          cleanupSmall();
+          if (!n.video) startMusicIfAny(n);
+        } else {
+          /* Объявления нет (или убрали): снять щит у живых гостей,
+             вернуть музыку сайта и показать маленький блок, если нужен */
+          removeServerShield();
+          resumeSiteMedia();
+          cleanupSmall();
+          renderNotice(n);
+        }
         prevCovered = covered;
-        cleanupNotices();
-        renderNotice(n);
       })
       .catch(function () {});
   }
+  /* При старте: если сервер уже вшил щит — сайт закрыт мгновенно,
+     музыка сайта ставится на паузу как только появится */
+  (function instantCover() {
+    try {
+      var st = window.__FD_NOTICE_STATE;
+      var cov = !!(st && st.active && (st.closeSite || (st.video && (st.videoFull || st.full))));
+      window.__fdCovered = cov;
+      if (cov) {
+        if (document.body) pauseSiteMedia();
+        else document.addEventListener('DOMContentLoaded', pauseSiteMedia);
+      }
+    } catch (e) {}
+  })();
   checkNotice();
   setInterval(checkNotice, 3000);
 })();
