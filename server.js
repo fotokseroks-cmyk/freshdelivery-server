@@ -1,11 +1,10 @@
 /* freshdelivery-server — версия на Express.
    Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v3: добавлен СЕРВЕРНЫЙ щит. Когда сайт закрыт, сервер вообще не отдаёт
-   index.html и файлы сайта — гость при любом обновлении (включая Ctrl+F5)
-   видит только страницу «Сайт на профилактике». Админка остаётся доступной.
-   Управление щитом: /api/admin/site-shield?pass=ПАРОЛЬ&mode=close|open|status
-   Для постоянного закрытия (переживает перезапуск) поставь в Render
-   переменную окружения SITE_CLOSED=1. */
+   v4: серверный щит РАБОТАЕТ ПО УМОЛЧАНИЮ — сайт закрыт сразу после
+   деплоя/перезапуска, без всяких ссылок. Открыть можно только ссылкой
+   с паролем: /api/admin/site-shield?pass=ПАРОЛЬ&mode=open
+   Переменная окружения SITE_CLOSED главнее всего: 1 — закрыт всегда,
+   0 — открыт всегда. */
 'use strict';
 const express = require('express');
 const path = require('path');
@@ -19,20 +18,21 @@ app.disable('x-powered-by');
 
 /* ==================== СЕРВЕРНЫЙ ЩИТ ==================== */
 
-/* Впиши сюда свой админ-пароль (как в админ-панели) */
-const ADMIN_PASS = 'ВПИШИ_СВОЙ_АДМИН_ПАРОЛЬ';
+/* Впиши сюда свой НОВЫЙ админ-пароль (старый использовать нельзя) */
+const ADMIN_PASS = 'ВПИШИ_НОВЫЙ_ПАРОЛЬ';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
 function siteClosed() {
   /* Переменная окружения главнее файла: SITE_CLOSED=1 — закрыт всегда,
-     SITE_CLOSED=0 — открыт всегда. Иначе смотрим файл. */
+     SITE_CLOSED=0 — открыт всегда. */
   if (process.env.SITE_CLOSED === '1') return true;
   if (process.env.SITE_CLOSED === '0') return false;
   try {
-    return JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')).closed === true;
+    const v = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')).closed;
+    return v === false ? false : true;
   } catch (e) {
-    return false; /* файла нет — сайт считается открытым */
+    return true; /* файла нет — сайт ЗАКРЫТ по умолчанию */
   }
 }
 
@@ -63,12 +63,13 @@ app.use(function shield(req, res, next) {
   res.status(503).type('html').send(MAINT_HTML);
 });
 
-/* Управление щитом из браузера (используй только для себя) */
+/* Управление щитом (для себя): mode=open — открыть сайт, mode=close — закрыть,
+   без mode — показать текущий статус. Без верного пароля не работает. */
 app.get('/api/admin/site-shield', (req, res) => {
   if (req.query.pass !== ADMIN_PASS) return res.status(403).send('Неверный пароль');
   if (req.query.mode === 'close') {
     setSiteClosed(true);
-    return res.type('html').send('Щит ВКЛЮЧЁН — сайт закрыт. Чтобы открыть: тот же адрес с mode=open');
+    return res.type('html').send('Щит ВКЛЮЧЁН — сайт закрыт');
   }
   if (req.query.mode === 'open') {
     setSiteClosed(false);
