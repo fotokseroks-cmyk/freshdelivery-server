@@ -48,17 +48,17 @@
     "sound": true,
     "posX": 0,
     "posY": 200,
-    "videoUrl": "/media/notify-video.webm?v=1796476578128",
+    "videoUrl": "/media/notify-video.webm?v=1796476713013",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796476676642
+    "publishedAt": 1796476592501
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "Извините, возникли неполадки. Мы уже чиним!",
     "color": "info",
-    "closeSite": false,
-    "publishedAt": 0,
+    "closeSite": true,
+    "publishedAt": 1796476549800,
     "bgColor": "",
     "bgImage": "",
     "posX": 0,
@@ -68,6 +68,6 @@
     "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": false,
+  "closeSite": true,
   "audioMime": "audio/mpeg"
 }
