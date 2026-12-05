@@ -54,11 +54,11 @@
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "Извините, возникли неполадки. Мы уже чиним!",
     "color": "info",
-    "closeSite": false,
-    "publishedAt": 0,
+    "closeSite": true,
+    "publishedAt": 1796483415383,
     "bgColor": "",
     "bgImage": "/media/notify-image.jpg?v=1796483401966",
     "posX": 0,
@@ -68,6 +68,6 @@
     "musicTitle": "YUliya_Savicheva_-_Ne_zabyvajj_pomni_menya_78700286.mp3"
   },
   "bgMime": "image/jpeg",
-  "closeSite": false,
+  "closeSite": true,
   "audioMime": "audio/mpeg"
 }
