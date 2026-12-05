@@ -18,7 +18,10 @@
    сайте видит состояние объявлений и умеет менять картинка <-> видео.
    NEW: журнал гостей раз в 10 минут бэкапится в репозиторий.
    FIX: видео-щиту добавлен id="fdSrvVideoText" на текстовый слой —
-   виджет снимает его вместе со щитом после удаления объявления. */
+   виджет снимает его вместе со щитом после удаления объявления.
+   FIX v2: щит вшивается в КОРНЕВОЙ index.html (единый файл сайта),
+   а перед вшиванием страница чистится: старый сниппет скрытия
+   вырезается, версия виджета принудительно ?v=4. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
@@ -163,9 +166,21 @@ module.exports = function attachAdmin(app) {
      Впечатывает экран закрытия (фото или видео на весь экран) прямо в HTML ДО отправки гостю.
      Закрытый сайт виден мгновенно, без мелькания и без ожидания. */
   const PUBLIC_DIR = path.join(__dirname, 'public');
-  const INDEX_FILE = path.join(PUBLIC_DIR, 'index.html');
+  // FIX v2: единый index.html — в корне репозитория, а не в public/
+  const INDEX_FILE = path.join(__dirname, 'index.html');
   let indexHtmlCache = null, indexCacheStamp = 0;
   const SHIELD_COLORS = { info: '#2563eb', warn: '#d97706', danger: '#dc2626' };
+
+  /* FIX v2: перед вшиванием щита страница чистится:
+     1) вырезается старый сниппет со скрытием (__FD_NOTICE_STATE), если он
+        где-то остался — именно он давал чёрный экран вместо щита;
+     2) версия виджета принудительно ?v=4 — гости всегда получают свежий. */
+  function readIndexClean() {
+    let html = fs.readFileSync(INDEX_FILE, 'utf8');
+    html = html.replace(/<script[^>]*>[\s\S]*?__FD_NOTICE_STATE[\s\S]*?<\/script>/g, '');
+    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=4');
+    return html;
+  }
 
   /* Мгновенное обновление медиа на диске + список старых версий
      для удаления из репозитория. buf === null — только удалить
@@ -232,7 +247,7 @@ module.exports = function attachAdmin(app) {
     if (v.active && v.videoUrl && v.full !== false) {
       try {
         if (!indexHtmlCache || Date.now() - indexCacheStamp > 10000) {
-          indexHtmlCache = fs.readFileSync(INDEX_FILE, 'utf8');
+          indexHtmlCache = readIndexClean();
           indexCacheStamp = Date.now();
         }
         let html = indexHtmlCache;
@@ -249,7 +264,7 @@ module.exports = function attachAdmin(app) {
     if (!(n.active && site.closeSite)) return next();
     try {
       if (!indexHtmlCache || Date.now() - indexCacheStamp > 10000) {
-        indexHtmlCache = fs.readFileSync(INDEX_FILE, 'utf8');
+        indexHtmlCache = readIndexClean();
         indexCacheStamp = Date.now();
       }
       let html = indexHtmlCache;
