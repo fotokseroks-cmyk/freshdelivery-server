@@ -296,7 +296,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
       <button class="vcbtn" data-vc="danger" style="background:#dc2626" title="Красный"></button>
     </div>
     <label class="custom-color">Свой цвет: <input type="color" id="vnbgColor" value="#0f172a"></label>
-    <label><input type="checkbox" id="vfull" checked> Видео на весь экран (закрыть сайт целиком)</label>
+    <label><input type="checkbox" id="vfull"> Видео на весь экран (закрыть сайт целиком)</label>
     <label><input type="checkbox" id="vsound"> Видео со звуком</label>
   </div>
   <div class="n-media">
@@ -967,7 +967,10 @@ document.getElementById('vDel').onclick=function(){
 function loadVNotify(){
   api('vnotify_get',{},function(n){
     document.getElementById('vtext').value=n.text||'';
-    document.getElementById('vfull').checked=(n.full===undefined)?true:!!n.full;
+    /* Исправлено: галочки всегда показывают то состояние, которое
+       вернул сервер. Если сервер ничего не вернул — обе сняты,
+       как и в фото-разделе. Больше не «воскресают» сами. */
+    document.getElementById('vfull').checked=!!n.full;
     document.getElementById('vsound').checked=!!n.sound;
     if(n.color){
       vColor=n.color;
