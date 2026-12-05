@@ -40,8 +40,8 @@
   ],
   "siteTs": 1796421186514,
   "vnotice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "Мы скоро вернёмся",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 200,
     "videoUrl": "/media/notify-video.webm?v=1796476578128",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 0
+    "publishedAt": 1796476592501
   },
   "videoMime": "video/webm",
   "notice": {
