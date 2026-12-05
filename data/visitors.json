@@ -1,6 +1,6 @@
 [
   {
-    "id": "vmxart8pvu9nazx",
+    "id": "vmxas8vuhz2vufu",
     "ids": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
@@ -9,7 +9,9 @@
       "vmxamxvi5jajyew",
       "vmxanc14d1pg1qx",
       "vmxarefmfw1a2iy",
-      "vmxart8pvu9nazx"
+      "vmxart8pvu9nazx",
+      "vmxas41bvgy1s6i",
+      "vmxas8vuhz2vufu"
     ],
     "visits": 2,
     "firstSeen": 1796482680664,
@@ -93,6 +95,14 @@
       {
         "t": 1796493123979,
         "path": "/Главная"
+      },
+      {
+        "t": 1796497382974,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796497434771,
+        "path": "/Главная"
       }
     ],
     "ips": [
@@ -140,15 +150,15 @@
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "4G / быстрый · ≈10 Мбит/с",
+    "net": "4G / быстрый · ≈5.35 Мбит/с",
     "tabActive": "Вкладка активна",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru-RU, ru, en-US, en",
-    "adblock": "Проверяем…",
+    "adblock": "Обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796496822612,
+    "lastSeen": 1796497627302,
     "connectionIp": "194.71.227.103",
     "prevIds": [
       "vmxaj2dwh23tir2",
@@ -157,7 +167,9 @@
       "vmxalxw9ygbqn1p",
       "vmxamxvi5jajyew",
       "vmxanc14d1pg1qx",
-      "vmxarefmfw1a2iy"
+      "vmxarefmfw1a2iy",
+      "vmxart8pvu9nazx",
+      "vmxas41bvgy1s6i"
     ],
     "identVia": "fp",
     "ipMismatch": true
@@ -228,11 +240,35 @@
     "ids": [
       "vmx6gwpkba1gl0b"
     ],
-    "visits": 1,
+    "visits": 2,
     "firstSeen": 1796488594444,
     "pages": [
       {
         "t": 1796488594444,
+        "path": "/Главная"
+      },
+      {
+        "t": 1796497725525,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796497728533,
+        "path": "/Контакты"
+      },
+      {
+        "t": 1796497731524,
+        "path": "/Доставка"
+      },
+      {
+        "t": 1796497739021,
+        "path": "/Меню — шторка товаров"
+      },
+      {
+        "t": 1796497742973,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796497810398,
         "path": "/Главная"
       }
     ],
@@ -261,15 +297,15 @@
     "vpn": true,
     "tzName": "Europe/Moscow",
     "tzo": 180,
-    "net": "4G / быстрый · ≈10 Мбит/с",
+    "net": "4G / быстрый · ≈5.85 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru, en",
-    "adblock": "Не обнаружен",
+    "adblock": "Обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796488613320,
+    "lastSeen": 1796497969240,
     "vpnReason": "IP принадлежит дата-центру/VPN-сервису (EDIS GmbH)",
     "connectionIp": "194.71.227.103",
     "city": "Брюссельский столичный регион",
