@@ -53,24 +53,33 @@
       {
         "t": 1796487002987,
         "path": "/Меню"
+      },
+      {
+        "t": 1796488007739,
+        "path": "/Главная"
       }
     ],
     "ips": [
-      "178.155.125.84"
+      "178.155.125.84",
+      "194.71.227.103"
     ],
     "ipLog": [
       {
         "t": 1796482680664,
         "ip": "178.155.125.84"
+      },
+      {
+        "t": 1796487970853,
+        "ip": "194.71.227.103"
       }
     ],
     "source": "Прямой заход",
-    "city": "Волгоград",
-    "region": "Волгоградская область, Российская Федерация",
-    "ip": "178.155.125.84",
-    "isp": "MTS PJSC",
-    "lat": 48.7137786,
-    "lon": 44.4976482,
+    "city": "Брюссельский столичный регион",
+    "region": "Брюссельский столичный регион, Бельгия",
+    "ip": "194.71.227.103",
+    "isp": "EDIS GmbH",
+    "lat": 50.8504459,
+    "lon": 4.3487837,
     "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
     "os": "Windows · 64-бит · x86-64 · Windows 10 · 2004",
     "browser": "Yandex 26.11.0.0",
@@ -78,30 +87,87 @@
     "lang": "ru-RU · пояс Europe/Moscow (UTC+3)",
     "battery": 100,
     "charging": true,
-    "curPath": "/Меню",
+    "curPath": "/Главная",
     "fp": "FP-GNDRF81D91J51",
     "soft": "S-15LOWOP",
-    "ipRange": "178.155.125.x",
+    "ipRange": "194.71.227.x",
     "vpn": true,
-    "vpnReason": "Часовой пояс устройства не совпадает с поясом IP",
+    "vpnReason": "IP принадлежит дата-центру/VPN-сервису (EDIS GmbH)",
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
     "net": "4G / быстрый · ≈10 Мбит/с",
-    "tabActive": "Свернул сайт / ушёл",
+    "tabActive": "Вкладка активна",
     "touch": "Без сенсора (мышь)",
-    "orient": "вертикально",
+    "orient": "горизонтально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796487460874,
-    "connectionIp": "178.155.125.84",
+    "lastSeen": 1796488125998,
+    "connectionIp": "194.71.227.103",
     "prevIds": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
       "vmxalgphe9fvkzj"
     ],
-    "identVia": "fp"
+    "identVia": "fp",
+    "ipMismatch": true
+  },
+  {
+    "id": "vmxamnbceab8j94",
+    "ids": [
+      "vmxamnbceab8j94"
+    ],
+    "visits": 1,
+    "firstSeen": 1796488126854,
+    "pages": [
+      {
+        "t": 1796488126854,
+        "path": "/Главная"
+      }
+    ],
+    "ips": [
+      "194.71.227.103"
+    ],
+    "ipLog": [
+      {
+        "t": 1796488126854,
+        "ip": "194.71.227.103"
+      }
+    ],
+    "source": "Прямой заход",
+    "lat": 50.8504459,
+    "lon": 4.3487837,
+    "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
+    "os": "Windows · 64-бит · x86-64 · Windows 10 · 2004",
+    "browser": "Opera",
+    "screen": "1920×1080",
+    "lang": "ru-RU · пояс Europe/Moscow (UTC+3)",
+    "battery": 100,
+    "charging": true,
+    "curPath": "/Главная",
+    "fp": "FP-18NTFQN2XNFYW",
+    "soft": "S-DY20J1",
+    "vpn": true,
+    "tzName": "Europe/Moscow",
+    "tzo": 180,
+    "browserCountry": "RU",
+    "net": "4G / быстрый · ≈1.7 Мбит/с",
+    "tabActive": "Свернул сайт / ушёл",
+    "touch": "Без сенсора (мышь)",
+    "orient": "горизонтально",
+    "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
+    "langs": "ru-RU, ru, en-US, en",
+    "adblock": "Не обнаружен",
+    "notifPerm": "Уведомления: не спрашивали",
+    "lastSeen": 1796488140311,
+    "vpnReason": "IP принадлежит дата-центру/VPN-сервису (EDIS GmbH)",
+    "connectionIp": "194.71.227.103",
+    "city": "Брюссельский столичный регион",
+    "region": "Брюссельский столичный регион, Бельгия",
+    "ip": "194.71.227.103",
+    "isp": "EDIS GmbH",
+    "ipRange": "194.71.227.x"
   }
 ]
