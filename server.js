@@ -1,7 +1,7 @@
 /* freshdelivery-server — версия на Express.
    Файлы: sw.js (сторож), server-admin.js (API), public/ (admin.html, notice-widget.js), index.html.
-   v6.5: раздаётся файл сторожа sw.js; страницы сайта отдаются без кэша;
-   в index.html вшит мгновенный «тёмный старт» на случай прикрытия.
+   v6.6: проверка публикации идёт по внутреннему адресу (мгновенно);
+   если проверка не прошла — сайт считается ЗАКРЫТЫМ (заглушка вместо сайта).
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
@@ -48,6 +48,10 @@ function published(j) {
   return !!(j && j.active === true && j.closeSite === true);
 }
 
+/* Спрашиваем состояние публикации у самих себя по внутреннему адресу —
+   мгновенно и не зависит от внешней сети.
+   Если ответа нет или он с ошибкой — считаем сайт ЗАКРЫТЫМ:
+   заглушка вместо сайта, никогда не наоборот. */
 function noticeActive(cb) {
   if (Date.now() - PROBE.at < 3000) return cb(PROBE.active);
   var done = false;
@@ -58,17 +62,18 @@ function noticeActive(cb) {
     PROBE.at = Date.now();
     cb(v);
   }
-  if (typeof fetch !== 'function') return finish(false);
+  if (typeof fetch !== 'function') return finish(true);
   var ctl = null;
   try { ctl = new AbortController(); } catch (e) {}
   var t = setTimeout(function () {
     try { if (ctl) ctl.abort(); } catch (e) {}
-    finish(false);
-  }, 6000);
-  fetch(BASE + '/api/notice', ctl ? { signal: ctl.signal } : {})
+    finish(true); /* нет ответа — закрываем */
+  }, 2500);
+  var url = 'http://127.0.0.1:' + PORT + '/api/notice';
+  fetch(url, ctl ? { signal: ctl.signal } : {})
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { clearTimeout(t); finish(published(j)); })
-    .catch(function () { clearTimeout(t); finish(false); });
+    .then(function (j) { clearTimeout(t); finish(j ? published(j) : true); })
+    .catch(function () { clearTimeout(t); finish(true); });
 }
 
 const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
