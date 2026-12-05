@@ -1,1082 +1,494 @@
 /* notice-widget.js — версия v4. Подключение:
-     <script src="/notice-widget.js?v=4"></script> (в <head>, без async/defer)
-   РАЗДЕЛЕНИЕ РОЛЕЙ — двоения больше нет в принципе:
-   • Экран закрытия (фото на весь экран, видео на весь экран) рисует
-     СЕРВЕР: вшивает щит в HTML до отправки гостю. Закрытие мгновенное
-     при любом обновлении, текст ровно один.
-   • Виджет НЕ рисует полноэкранные блоки. В нём больше нет сторожей,
-     перехватов appendChild, CSS-правил и удаления вшитых скриптов —
-     дублировать некому.
-   • Виджет отвечает за: маленький баннер сверху, видео-полоску,
-     музыку уведомления, паузу музыки сайта при закрытии и снятие
-     щита у живых гостей после удаления объявления в админке. */
+     <script src="https://адрес-сервера/notice-widget.js?v=4"></script>
+   Что делает:
+     1) собирает данные гостя (устройство, сеть, батарея, VPN-признаки)
+        и отправляет их на сервер (/api/track);
+     2) показывает уведомления: фото-щит, баннер, видео-щит, музыка;
+     3) главная логика v4: если сервер уже вшил щит в страницу
+        (window.__FD_NOTICE_STATE.active === true), виджет НЕ рисует свой
+        экран — текст не двоится. Виджет управляет музыкой и снимает
+        ВСЁ (серверное и своё), когда объявление убрали из админки.
+     4) страховка: если на странице остался старый сниппет со скрытием —
+        виджет возвращает видимость странице, когда объявление снято.
+*/
 (function () {
-  var base = '';
-  try { base = new URL(document.currentScript.src).origin; } catch (e) {}
+  'use strict';
+  if (window.__fdWidgetV4) return;
+  window.__fdWidgetV4 = true;
 
-  /* ---------- Данные об устройстве ---------- */
-  var ua = navigator.userAgent || '';
-  function detectOS() {
-    if (/Android/i.test(ua)) return 'Android';
-    if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
-    if (/Windows/i.test(ua)) return 'Windows';
-    if (/Mac OS X/i.test(ua)) return 'macOS';
-    if (/Linux/i.test(ua)) return 'Linux';
-    return '—';
+  var BASE = 'https://freshdelivery-server.onrender.com';
+
+  function rm(id) {
+    var el = document.getElementById(id);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
   }
-  function osVersionLabel(os, pv) {
-    var m = /^(\d+)\.(\d+)/.exec(String(pv || ''));
-    if (!m) return '';
-    var mj = +m[1], mn = +m[2];
-    if (os === 'Windows') {
-      if (mj < 10) return 'Windows 10';
-      if (mj === 10) {
-        var e10 = { 0: '2004', 1: '20H2', 2: '21H1', 3: '21H2', 4: '22H2' };
-        return e10[mn] ? 'Windows 10 · ' + e10[mn] : 'Windows 10';
-      }
-      var w11 = { 13: '21H2', 14: '22H2', 15: '23H2', 16: '24H2', 17: '25H2' };
-      return w11[mj] ? 'Windows 11 · ' + w11[mj] : 'Windows 11';
+
+  /* ---------- ГОСТЬ: ID, отпечаток, мягкий ID ---------- */
+  function genId() { return 'vmx' + Math.random().toString(36).slice(2, 16); }
+
+  var uid = '';
+  try {
+    uid = localStorage.getItem('fd_uid') || '';
+    if (!uid) { uid = genId(); localStorage.setItem('fd_uid', uid); }
+  } catch (e) { uid = genId(); }
+
+  var soft = '';
+  try {
+    soft = localStorage.getItem('fd_soft') || '';
+    if (!soft) {
+      soft = 'S-' + Math.random().toString(36).slice(2, 9).toUpperCase();
+      localStorage.setItem('fd_soft', soft);
     }
-    if (os === 'Android') {
-      var av = { 12: '12', 13: '13', 14: '14', 15: '15', 16: '16' };
-      return av[mj] ? 'Android ' + av[mj] : 'Android (версия ' + mj + ')';
-    }
-    if (os === 'macOS') {
-      var mac = { 11: 'Big Sur', 12: 'Monterey', 13: 'Ventura', 14: 'Sonoma', 15: 'Sequoia', 26: 'Tahoe' };
-      return mac[mj] ? 'macOS ' + mj + ' · ' + mac[mj] : 'macOS (версия ' + mj + ')';
-    }
-    return '';
-  }
-  var tzName = '';
-  try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-  function tzLabel() {
+  } catch (e) {}
+
+  function makeFp() {
     try {
-      var off = -new Date().getTimezoneOffset();
-      var sign = off >= 0 ? '+' : '-';
-      var a = Math.abs(off);
-      var h = Math.floor(a / 60), m = a % 60;
-      return ' · пояс ' + (tzName || '?') + ' (UTC' + sign + h + (m ? ':' + (m < 10 ? '0' + m : m) : '') + ')';
+      var parts = [
+        navigator.userAgent || '', navigator.language || '',
+        screen.width + 'x' + screen.height,
+        screen.colorDepth || 0,
+        (new Date()).getTimezoneOffset(),
+        navigator.hardwareConcurrency || 0,
+        navigator.deviceMemory || 0,
+        navigator.maxTouchPoints || 0
+      ];
+      try {
+        var c = document.createElement('canvas');
+        var ctx = c.getContext('2d');
+        ctx.textBaseline = 'top';
+        ctx.font = '14px Arial';
+        ctx.fillStyle = '#f60';
+        ctx.fillRect(0, 0, 62, 20);
+        ctx.fillStyle = '#069';
+        ctx.fillText('freshdelivery,fp<canvas>1.1', 2, 15);
+        parts.push(c.toDataURL().slice(-80));
+      } catch (e) {}
+      var s = parts.join('|'), h = 0;
+      for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      return 'FP-' + Math.abs(h).toString(36).toUpperCase() +
+        Math.abs((h % 99991) * 31).toString(36).toUpperCase();
     } catch (e) { return ''; }
   }
-  var devBase = (navigator.userAgentData && navigator.userAgentData.mobile) ? 'Мобильный' : 'Компьютер';
-  var devRealModel = '';
-  function modelLabel() {
-    var p = [devRealModel || devBase];
-    try {
-      if (navigator.hardwareConcurrency) p.push(navigator.hardwareConcurrency + ' ядер');
-      if (navigator.deviceMemory) p.push('≈' + navigator.deviceMemory + ' ГБ ОЗУ');
-    } catch (e) {}
-    return p.join(' · ');
+  var fp = makeFp();
+
+  /* ---------- СБОР ДАННЫХ ОБ УСТРОЙСТВЕ ---------- */
+  function detectOS() {
+    var ua = navigator.userAgent || '', plat = navigator.platform || '';
+    var m = ua.match(/Windows NT ([\d.]+)/);
+    if (m) {
+      var ver = ({ '10.0': '10 · 2004', '6.3': '8.1', '6.2': '8', '6.1': '7' })[m[1]] || m[1];
+      var bits = (ua.indexOf('WOW64') !== -1 || ua.indexOf('Win64') !== -1) ? '64-бит' : '32-бит';
+      return 'Windows · ' + bits + ' · Windows ' + ver;
+    }
+    if (/Android/.test(ua)) { var av = ua.match(/Android ([\d.]+)/); return 'Android' + (av ? ' · ' + av[1] : ''); }
+    if (/iPhone|iPad|iPod/.test(ua)) { var iv = ua.match(/OS (\d+_\d+)/); return 'iOS' + (iv ? ' · ' + iv[1].replace('_', '.') : ''); }
+    if (/Mac OS X/.test(ua)) { var mv = ua.match(/Mac OS X ([\d_]+)/); return 'macOS' + (mv ? ' · ' + mv[1].replace(/_/g, '.') : ''); }
+    if (/Linux/.test(plat) || /Linux/.test(ua)) return 'Linux';
+    return plat || '—';
   }
   function detectBrowser() {
-    var out = '';
-    try {
-      if (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)) {
-        var skip = ['chromium', 'not a;brand', 'not_a_brand', 'not.brand', 'not?brand'];
-        for (var i = 0; i < navigator.userAgentData.brands.length; i++) {
-          var b = navigator.userAgentData.brands[i];
-          if (skip.indexOf(b.brand.toLowerCase()) === -1) out = b.brand + ' ' + b.version;
-        }
-      }
-    } catch (e) {}
-    var marks = [
-      ['YaBrowser', 'Yandex'], ['EdgiOS/', 'Edge'], ['EdgA/', 'Edge'], ['Edg/', 'Edge'],
-      ['OPR/', 'Opera'], ['Opera Mobi', 'Opera'], ['SamsungBrowser', 'Samsung Internet'],
-      ['MiuiBrowser', 'Mi Browser'], ['HeyTapBrowser', 'OPPO Browser'],
-      ['HuaweiBrowser', 'Huawei Browser'], ['Brave', 'Brave'], ['Vivaldi', 'Vivaldi'],
-      ['FxiOS', 'Firefox'], ['Firefox/', 'Firefox'], ['CriOS', 'Chrome'],
-      ['Chrome/', 'Chrome'], ['Safari/', 'Safari']
-    ];
-    for (var j = 0; j < marks.length; j++) {
-      if (ua.indexOf(marks[j][0]) !== -1) {
-        out = marks[j][1];
-        var m = ua.match(new RegExp(marks[j][0].replace('/', '\\/') + '\\s*\\/\\s*([0-9.]+)'));
-        if (m) out = marks[j][1] + ' ' + m[1];
-        break;
-      }
+    var ua = navigator.userAgent || '';
+    function ver(re) { var m = ua.match(re); return m ? m[1] : ''; }
+    if (/YaBrowser/.test(ua)) return 'Yandex ' + ver(/YaBrowser\/([\d.]+)/);
+    if (/Edg\//.test(ua)) return 'Edge ' + ver(/Edg\/([\d.]+)/);
+    if (/OPR\/|Opera/.test(ua)) return 'Opera ' + (ver(/OPR\/([\d.]+)/) || '');
+    if (/Firefox\//.test(ua)) return 'Firefox ' + ver(/Firefox\/([\d.]+)/);
+    if (/Chrome\//.test(ua)) return 'Chrome ' + ver(/Chrome\/([\d.]+)/);
+    if (/Safari\//.test(ua)) return 'Safari ' + ver(/Version\/([\d.]+)/);
+    return '—';
+  }
+  function deviceModel() {
+    var ua = navigator.userAgent || '';
+    var touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    var cores = navigator.hardwareConcurrency || 0;
+    var mem = navigator.deviceMemory || 0;
+    var im = ua.match(/(iPhone|iPad|iPod)/);
+    if (im) return im[1] + (cores ? ' · ' + cores + ' ядер' : '');
+    var am = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\))/);
+    if (am && touch) {
+      var name = am[1].trim().replace(/\s*RU\)?$/i, '');
+      return (name || 'Смартфон') + (cores ? ' · ' + cores + ' ядер' : '');
     }
-    if (!out && /iPhone|iPad|iPod/.test(ua)) out = 'Safari';
-    return out || '—';
+    return (touch ? 'Планшет' : 'Компьютер') +
+      (cores ? ' · ' + cores + ' ядер' : '') +
+      (mem ? ' · ≈' + mem + ' ГБ ОЗУ' : '');
   }
-  function ipRangeOf(ip) {
-    var m = /^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/.exec(String(ip || ''));
-    return m ? m[1] + '.x' : '';
-  }
-
-  function netLabel() {
+  function netInfo() {
     try {
       var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (!c || !c.effectiveType) return '—';
-      var names = { 'slow-2g': 'очень медленный (2G)', '2g': '2G', '3g': '3G', '4g': '4G / быстрый' };
-      var s = names[c.effectiveType] || c.effectiveType;
-      if (c.downlink) s += ' · ≈' + c.downlink + ' Мбит/с';
-      return s;
-    } catch (e) { return '—'; }
-  }
-  function touchLabel() {
-    return (navigator.maxTouchPoints > 0) ? 'Сенсорный экран' : 'Без сенсора (мышь)';
-  }
-  function orientLabel() {
-    try {
-      if (window.matchMedia('(orientation: landscape)').matches) {
-        return (navigator.maxTouchPoints > 0) ? 'лежит боком (горизонтально)' : 'горизонтально';
-      }
-      return (navigator.maxTouchPoints > 0) ? 'стоит вертикально' : 'вертикально';
-    } catch (e) { return '—'; }
-  }
-  function gpuLabel() {
-    try {
-      var g = getWebGLInfo();
-      if (!g[1]) return '';
-      return g[0] ? g[1] + ' · ' + g[0] : g[1];
+      if (!c) return '';
+      var t = { 'slow-2g': 'очень медленный', '2g': 'медленный', '3g': '3G / средний', '4g': '4G / быстрый' }[c.effectiveType] || c.effectiveType || '';
+      var d = c.downlink ? ' · ≈' + c.downlink + ' Мбит/с' : '';
+      return t ? t + d : '';
     } catch (e) { return ''; }
   }
-  function notifLabel() {
+  function gpuInfo() {
     try {
-      if (!('Notification' in window)) return 'Уведомления: не поддерживаются';
-      if (Notification.permission === 'granted') return 'Уведомления: разрешены';
-      if (Notification.permission === 'denied') return 'Уведомления: запрещены';
-      return 'Уведомления: не спрашивали';
-    } catch (e) { return '—'; }
+      var c = document.createElement('canvas').getContext('webgl') ||
+              document.createElement('canvas').getContext('experimental-webgl');
+      if (!c) return '';
+      var e = c.getExtension('WEBGL_debug_renderer_info');
+      if (!e) return '';
+      return c.getParameter(e.UNMASKED_RENDERER_WEBGL) || '';
+    } catch (e) { return ''; }
   }
-
-  /* ---------- Компас и наклон телефона ---------- */
-  var compassDeg = null;
-  var tiltBeta = null, tiltGamma = null;
-  var motionSamples = [], motionRms = 0;
-
-  function dirName(d) {
-    var names = ['север', 'северо-восток', 'восток', 'юго-восток', 'юг', 'юго-запад', 'запад', 'северо-запад'];
-    return names[Math.round((((d % 360) + 360) % 360) / 45) % 8];
-  }
-  function compassLabel() {
-    if (compassDeg == null) return '';
-    var d = Math.round(((compassDeg % 360) + 360) % 360);
-    return 'смотрит на ' + dirName(d) + ' (' + d + '°)';
-  }
-  function tiltLabel() {
-    if (tiltBeta == null) return '';
-    var b = Math.abs(tiltBeta), g = Math.abs(tiltGamma);
-    var st;
-    if (b < 20 && g < 20) st = 'лежит плашмя';
-    else if (b > 55 || g > 55) st = 'стоит вертикально';
-    else st = 'наклонён';
-    if (motionRms > 1.2) st += ' · движется (идёт/трясёт)';
-    return st;
-  }
-  function onOrient(e) {
-    var h = null;
-    if (e.webkitCompassHeading != null && !isNaN(e.webkitCompassHeading)) {
-      h = e.webkitCompassHeading;
-    } else if (e.absolute === true && e.alpha != null) {
-      h = 360 - e.alpha;
-    }
-    if (h != null) compassDeg = h;
-    if (e.beta != null) tiltBeta = e.beta;
-    if (e.gamma != null) tiltGamma = e.gamma;
-  }
-  function startSensors() {
-    try { window.addEventListener('deviceorientationabsolute', onOrient, true); } catch (e) {}
-    try { window.addEventListener('deviceorientation', onOrient, true); } catch (e) {}
+  function adblockInfo() {
     try {
-      window.addEventListener('devicemotion', function (e) {
-        var a = e.acceleration;
-        if (a && (a.x != null || a.y != null || a.z != null)) {
-          var mag = Math.sqrt((a.x || 0) * (a.x || 0) + (a.y || 0) * (a.y || 0) + (a.z || 0) * (a.z || 0));
-          motionSamples.push(mag);
-          if (motionSamples.length > 20) motionSamples.shift();
-          var sum = 0;
-          for (var i = 0; i < motionSamples.length; i++) sum += motionSamples[i] * motionSamples[i];
-          motionRms = Math.sqrt(sum / motionSamples.length);
+      var d = document.createElement('div');
+      d.className = 'adsbox ad ads adsbygoogle pub_300x250';
+      d.style.cssText = 'position:absolute;left:-9999px;height:1px;width:1px;';
+      document.body.appendChild(d);
+      var blocked = d.offsetHeight === 0 || getComputedStyle(d).display === 'none';
+      document.body.removeChild(d);
+      return blocked ? 'Обнаружен' : 'Не обнаружен';
+    } catch (e) { return ''; }
+  }
+  function notifPerm() {
+    try {
+      if (typeof Notification === 'undefined') return '';
+      var map = { granted: 'разрешены', denied: 'запрещены', default: 'не спрашивали' };
+      return 'Уведомления: ' + (map[Notification.permission] || Notification.permission);
+    } catch (e) { return ''; }
+  }
+  function tzName() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+  }
+  function browserCountry() {
+    try {
+      var l = navigator.language || '';
+      var p = l.split('-');
+      return (p[1] || p[0] || '').toUpperCase();
+    } catch (e) { return ''; }
+  }
+  function langLine() {
+    try {
+      var off = (new Date()).getTimezoneOffset();
+      var sign = off <= 0 ? 'UTC+' : 'UTC-';
+      var tzoStr = sign + (Math.abs(off) / 60);
+      var tz = tzName();
+      return (navigator.language || '') + (tz ? ' · пояс ' + tz + ' (' + tzoStr + ')' : '');
+    } catch (e) { return navigator.language || ''; }
+  }
+  function touchInfo() {
+    var touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    return touch ? 'Сенсорный экран' : 'Без сенсора (мышь)';
+  }
+  function orientInfo() {
+    try {
+      var o = screen.orientation || {};
+      return (o.type || '').indexOf('portrait') !== -1 ? 'вертикально' : 'горизонтально';
+    } catch (e) { return ''; }
+  }
+  function webrtcInfo(cb) {
+    try {
+      var P = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+      if (!P) { cb('', ''); return; }
+      var pc = new P({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      var done = false;
+      try { pc.createDataChannel('x'); } catch (e) {}
+      pc.onicecandidate = function (ev) {
+        if (done) return;
+        if (!ev.candidate) return;
+        var m = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/.exec(ev.candidate.candidate);
+        if (m && !/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.)/.test(m[1])) {
+          done = true;
+          cb(m[1], m[1].replace(/\.\d+$/, '.x'));
+          try { pc.close(); } catch (e) {}
         }
-      }, true);
-    } catch (e) {}
+      };
+      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
+      setTimeout(function () { try { pc.close(); } catch (e) {} }, 2500);
+    } catch (e) { cb('', ''); }
   }
-  function requestIosSensors() {
+  var rtc = { ip: '', range: '' };
+  setTimeout(function () {
+    webrtcInfo(function (ip, range) { rtc.ip = ip; rtc.range = range; });
+  }, 800);
+
+  var batCache = { battery: null, charging: false };
+  function readBattery() {
     try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-        DeviceOrientationEvent.requestPermission().then(function (s) {
-          if (s === 'granted') { startSensors(); sendSoon(); }
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (b) {
+          batCache.battery = Math.round((b.level || 0) * 100);
+          batCache.charging = !!b.charging;
+          try {
+            b.addEventListener('levelchange', function () { batCache.battery = Math.round((b.level || 0) * 100); });
+            b.addEventListener('chargingchange', function () { batCache.charging = !!b.charging; });
+          } catch (e) {}
         }).catch(function () {});
       }
     } catch (e) {}
   }
-  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-    document.addEventListener('touchend', requestIosSensors, { once: true });
-  } else {
-    startSensors();
+  readBattery();
+
+  /* ---------- ТЕКУЩАЯ СТРАНИЦА ---------- */
+  var lastPath = '';
+  function pathLabel() {
+    var t = (document.title || '').split('—')[0].trim();
+    if (t && location.pathname.replace(/^\//, '') !== t) return '/' + t;
+    return location.pathname || '/';
   }
 
-  var dev = {
-    model: modelLabel(),
-    os: detectOS(),
-    browser: detectBrowser(),
-    screen: screen.width + '×' + screen.height,
-    lang: (navigator.language || '—') + tzLabel(),
-    browserCountry: (navigator.language || '').split('-')[1] || '',
-    langs: (navigator.languages || []).join(', ') || navigator.language || '—',
-    adblock: 'Проверяем…',
-    notifPerm: notifLabel(),
-    battery: null,
-    charging: false,
-    net: netLabel(),
-    tabActive: 'Вкладка активна',
-    touch: touchLabel(),
-    orient: orientLabel(),
-    gpu: gpuLabel(),
-    compass: '',
-    tilt: '',
-    vpn: false,
-    vpnReason: '',
-    webrtcLeak: '',
-    ipRange: '',
-    tzName: tzName,
-    tzo: -new Date().getTimezoneOffset()
-  };
-  function checkAdblock() {
+  function source() {
     try {
-      if (!document.body) { document.addEventListener('DOMContentLoaded', checkAdblock); return; }
-      var bait = document.createElement('div');
-      bait.className = 'adsbox ad-banner ad-unit banner-ads textads pub_300x250';
-      bait.setAttribute('id', 'ad-banner-test');
-      bait.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:120px;height:30px;font-size:1px;';
-      bait.innerHTML = '&nbsp;';
-      document.body.appendChild(bait);
-      setTimeout(function () {
-        try {
-          var hidden = bait.offsetHeight === 0 || bait.offsetParent === null;
-          var cs = getComputedStyle(bait);
-          if (cs.display === 'none' || cs.visibility === 'hidden') hidden = true;
-          dev.adblock = hidden ? 'Обнаружен' : 'Не обнаружен';
-          bait.remove();
-          if (geo.ip) sendSoon();
-        } catch (e) { dev.adblock = '—'; }
-      }, 200);
-    } catch (e) { dev.adblock = '—'; }
-  }
-  window.addEventListener('orientationchange', function () {
-    dev.orient = orientLabel();
-    setTimeout(function () { dev.orient = orientLabel(); sendSoon(); }, 300);
-  });
-  document.addEventListener('visibilitychange', function () {
-    dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
-    sendSoon();
-  });
-  try {
-    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (conn) conn.addEventListener('change', function () { dev.net = netLabel(); sendSoon(); });
-  } catch (e) {}
-  try {
-    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-      navigator.userAgentData.getHighEntropyValues(['model', 'architecture', 'bitness', 'platformVersion']).then(function (d) {
-        if (d && d.model) { devRealModel = d.model; dev.model = modelLabel(); }
-        if (d && (d.bitness || d.architecture || d.platformVersion)) {
-          var parts = [detectOS()];
-          if (d.bitness) parts.push(d.bitness + '-бит');
-          if (d.architecture) {
-            var arch = (d.architecture === 'x86' && d.bitness === '64') ? 'x86-64' : d.architecture;
-            parts.push(arch);
-          }
-          if (d.platformVersion) {
-            var vLabel = osVersionLabel(detectOS(), d.platformVersion);
-            if (vLabel) parts.push(vLabel);
-          }
-          dev.os = parts.join(' · ');
-        }
-      }).catch(function () {});
-    }
-  } catch (e) {}
-  try {
-    if (navigator.getBattery) {
-      navigator.getBattery().then(function (b) {
-        function upd() { dev.battery = Math.round(b.level * 100); dev.charging = b.charging; }
-        upd();
-        b.addEventListener('levelchange', upd);
-        b.addEventListener('chargingchange', upd);
-      });
-    }
-  } catch (e) {}
-
-  /* ---------- Отпечаток железа ---------- */
-  function getWebGLInfo() {
-    try {
-      var c = document.createElement('canvas');
-      var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
-      if (!gl) return ['', ''];
-      var ext = gl.getExtension('WEBGL_debug_renderer_info');
-      if (!ext) return ['', ''];
-      return [
-        String(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || ''),
-        String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '')
-      ];
-    } catch (e) { return ['', '']; }
-  }
-  function makeFp() {
-    var webgl = getWebGLInfo();
-    var langs = (navigator.languages || []).join(',') || navigator.language || '';
-    var parts = [
-      ua,
-      screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
-      langs,
-      tzName,
-      navigator.hardwareConcurrency || '',
-      navigator.deviceMemory || '',
-      (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
-      navigator.maxTouchPoints || 0,
-      webgl[0], webgl[1]
-    ];
-    try {
-      var c = document.createElement('canvas'); c.width = 220; c.height = 50;
-      var ctx = c.getContext('2d');
-      ctx.textBaseline = 'top';
-      ctx.font = '16px "Segoe UI", Arial';
-      ctx.fillStyle = '#f60'; ctx.fillRect(0, 0, 100, 20);
-      ctx.fillStyle = '#069'; ctx.fillText('fd-fp-✔✨', 2, 15);
-      parts.push(c.toDataURL().slice(-80));
-    } catch (e) {}
-    var s = parts.join('|'), h1 = 0, h2 = 0;
-    for (var i = 0; i < s.length; i++) {
-      h1 = (h1 * 31 + s.charCodeAt(i)) >>> 0;
-      h2 = (h2 * 33 + s.charCodeAt(i) * (i + 1)) >>> 0;
-    }
-    return 'FP-' + h1.toString(36).toUpperCase() + h2.toString(36).toUpperCase();
-  }
-  var fp = makeFp();
-
-  var audioSig = '';
-  try {
-    var AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (AudioCtx) {
-      var actx = new AudioCtx(1, 5000, 44100);
-      var osc = actx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.value = 10000;
-      var comp = actx.createDynamicsCompressor();
-      comp.threshold.value = -50; comp.knee.value = 40;
-      comp.ratio.value = 12; comp.attack.value = 0; comp.release.value = 0.25;
-      osc.connect(comp); comp.connect(actx.destination);
-      osc.start(0);
-      actx.oncomplete = function (e) {
-        try {
-          var d = e.renderedBuffer.getChannelData(0);
-          var sum = 0;
-          for (var i = 4500; i < 5000; i++) sum += Math.abs(d[i]);
-          audioSig = (sum / 500).toFixed(6);
-        } catch (err) {}
-      };
-      actx.startRendering();
-    }
-  } catch (e) {}
-  function softSignature() {
-    try {
-      var g = getWebGLInfo();
-      var parts = [
-        screen.width + 'x' + screen.height + 'x' + (screen.colorDepth || 24),
-        window.devicePixelRatio || 1,
-        navigator.hardwareConcurrency || '',
-        navigator.deviceMemory || '',
-        (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
-        detectOS(),
-        detectBrowser(),
-        tzName,
-        (navigator.languages || []).join(','),
-        navigator.maxTouchPoints || 0,
-        g[0], g[1],
-        audioSig
-      ];
-      var s = parts.join('|'), h = 0;
-      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-      return 'S-' + h.toString(36).toUpperCase();
-    } catch (e) { return ''; }
-  }
-  setTimeout(function () { if (audioSig) sendSoon(); }, 300);
-
-  /* ---------- ID гостя ---------- */
-  function setCookie(name, val) {
-    try {
-      var d = new Date(); d.setFullYear(d.getFullYear() + 1);
-      document.cookie = name + '=' + val + '; expires=' + d.toUTCString() + '; path=/; SameSite=Lax';
-    } catch (e) {}
-  }
-  function getCookie(name) {
-    try {
-      var m = new RegExp('(?:^|; )' + name + '=([^;]*)').exec(document.cookie || '');
-      return m ? m[1] : '';
-    } catch (e) { return ''; }
-  }
-  var vid = '';
-  try { vid = localStorage.getItem('fd_visitor_id') || ''; } catch (e) {}
-  vid = vid || getCookie('fd_vid');
-  if (!vid) {
-    vid = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  }
-  try { localStorage.setItem('fd_visitor_id', vid); } catch (e) {}
-  setCookie('fd_vid', vid);
-  var source = 'Прямой заход';
-  try {
-    var ref = document.referrer ? new URL(document.referrer).hostname : '';
-    if (ref && ref !== location.hostname) source = ref;
-    var utm = new URLSearchParams(location.search).get('utm_source');
-    if (utm) source = utm;
-  } catch (e) {}
-
-  /* ---------- Текущий раздел сайта ---------- */
-  var curPath = location.pathname + location.search + location.hash;
-  var lastSend = 0;
-
-  function setPath(p) {
-    p = String(p || '').trim();
-    if (p && p !== curPath) {
-      curPath = p;
-      sendSoon();
-    }
-  }
-  window.addEventListener('hashchange', function () { setPath(location.pathname + location.search + location.hash); });
-  window.addEventListener('popstate', function () { setPath(location.pathname + location.search + location.hash); });
-  ['pushState', 'replaceState'].forEach(function (fn) {
-    try {
-      var orig = history[fn];
-      history[fn] = function () {
-        var r = orig.apply(this, arguments);
-        setPath(location.pathname + location.search + location.hash);
-        return r;
-      };
-    } catch (e) {}
-  });
-
-  function currentSection() {
-    try {
-      if (document.querySelector('.work-lightbox.show')) return 'Наши работы — просмотр фото';
-      var mega = document.getElementById('fdMega');
-      if (mega && mega.classList.contains('open')) return 'Меню — шторка товаров';
-      var scr = document.getElementById('fdScreen');
-      if (scr && scr.classList.contains('open')) {
-        var tabs = [
-          ['tabMenu', 'Меню'],
-          ['tabWorks', 'Наши работы'],
-          ['tabDelivery', 'Доставка'],
-          ['tabContacts', 'Контакты']
-        ];
-        for (var i = 0; i < tabs.length; i++) {
-          var t = document.getElementById(tabs[i][0]);
-          if (t && t.classList.contains('active')) return tabs[i][1];
-        }
-        return 'Разделы сайта';
-      }
-    } catch (e) {}
-    return 'Главная';
-  }
-  function watchSection() {
-    var last = '';
-    function check() {
-      var s = currentSection();
-      if (s !== last) {
-        last = s;
-        setPath('/' + s);
-      }
-    }
-    if (document.readyState !== 'loading') check();
-    else document.addEventListener('DOMContentLoaded', check);
-    setInterval(check, 1500);
-  }
-  watchSection();
-
-  document.addEventListener('click', function (e) {
-    var el = e.target && e.target.closest
-      ? e.target.closest('[data-page],[data-section],[data-tab],a[href^="#"]')
-      : null;
-    if (!el) return;
-    var p = el.getAttribute('data-page') || el.getAttribute('data-section') || el.getAttribute('data-tab') || (el.getAttribute('href') || '');
-    if (p) setPath(p.charAt(0) === '/' ? p : '/' + p.replace(/^\/+/, ''));
-  }, true);
-
-  /* ---------- Интерес к фото: правый клик и долгое нажатие ---------- */
-  var lastPhotoEvt = { key: '', t: 0 };
-
-  function photoNameFrom(el) {
-    try {
-      var lb = document.querySelector('.work-lightbox.show');
-      if (lb) {
-        var ln = lb.querySelector('.work-lb-name');
-        if (ln && ln.textContent) return ln.textContent.trim();
-      }
-      var card = el.closest ? el.closest('.work-card, .kdm-tile, .fd-prod') : null;
-      if (card) {
-        var cn = card.querySelector('.work-name, .kdm-name, .name');
-        if (cn && cn.textContent) return cn.textContent.trim();
-      }
-      var img = (el && el.tagName === 'IMG') ? el : (el && el.querySelector ? el.querySelector('img') : null);
-      if (img && img.alt) return img.alt.trim();
-    } catch (e) {}
-    return '';
+      return document.referrer ? (new URL(document.referrer)).hostname : 'Прямой заход';
+    } catch (e) { return document.referrer ? document.referrer : 'Прямой заход'; }
   }
 
-  function reportPhotoInterest(name, method) {
-    name = name || 'фото с сайта';
-    var now = Date.now();
-    if (name === lastPhotoEvt.key && now - lastPhotoEvt.t < 10000) return;
-    lastPhotoEvt = { key: name, t: now };
-    var real = curPath;
-    curPath = '/Фото: «' + name + '» — ' + method + ' (возможно сохранение)';
-    lastSend = 0;
-    sendSoon();
-    setTimeout(function () {
-      if (curPath.indexOf('/Фото:') === 0) {
-        curPath = real;
-        lastSend = 0;
-        sendSoon();
-      }
-    }, 3000);
-  }
-
-  document.addEventListener('contextmenu', function (e) {
-    var t = e.target;
-    if (!t || !t.closest) return;
-    if (!t.closest('.work-card, .kdm-tile, .fd-prod, .work-lb-photo')) return;
-    reportPhotoInterest(photoNameFrom(t), 'правый клик');
-  }, true);
-
-  var lpTimer = null, lpName = '', lpFired = false, lpX = 0, lpY = 0;
-  document.addEventListener('touchstart', function (e) {
-    try {
-      var t = e.target;
-      if (!t || !t.closest || t.tagName !== 'IMG') return;
-      if (!t.closest('.work-card, .kdm-tile, .fd-prod, .work-lb-photo')) return;
-      lpFired = false;
-      lpName = photoNameFrom(t);
-      lpX = e.touches[0].clientX;
-      lpY = e.touches[0].clientY;
-      clearTimeout(lpTimer);
-      lpTimer = setTimeout(function () {
-        lpFired = true;
-        reportPhotoInterest(lpName, 'долгое нажатие');
-      }, 550);
-    } catch (err) {}
-  }, { passive: true });
-  document.addEventListener('touchmove', function (e) {
-    try {
-      if (lpFired) return;
-      if (e.touches && e.touches[0]) {
-        var dx = Math.abs(e.touches[0].clientX - lpX);
-        var dy = Math.abs(e.touches[0].clientY - lpY);
-        if (dx > 10 || dy > 10) { clearTimeout(lpTimer); return; }
-      }
-      clearTimeout(lpTimer);
-    } catch (err) {}
-  }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(function (ev) {
-    document.addEventListener(ev, function () {
-      if (!lpFired) clearTimeout(lpTimer);
-    }, { passive: true });
-  });
-
-  /* ---------- Гео и IP ---------- */
-  var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
-  var pingsStarted = false;
-
-  function applyGeo(d) {
-    if (!d) return;
-    geo.city = d.city || '';
-    geo.region = (d.region ? d.region + ', ' : '') + (d.country || d.country_name || '');
-    geo.ip = d.ip || '';
-    geo.isp = (d.connection && (d.connection.isp || d.connection.org)) || d.org || '';
-    geo.lat = d.latitude || 0;
-    geo.lon = d.longitude || 0;
-    geo.utc = d.utc_offset || (d.timezone && d.timezone.id) || '';
-    dev.ipRange = ipRangeOf(geo.ip);
-  }
-  function startPings() {
-    if (pingsStarted) return;
-    pingsStarted = true;
-    send();
-    setInterval(send, 30000);
-  }
-
-  /* ---------- Определение VPN (4 слоя) ---------- */
-  function parseOffset(s) {
-    if (!s) return null;
-    var m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(s).trim());
-    if (m) { var v = (+m[2]) * 60 + (+m[3]); return m[1] === '-' ? -v : v; }
-    return null;
-  }
-  var DC_KEYWORDS = ['vpn', 'proxy', 'hosting', 'data center', 'datacenter', 'colocation', 'dedicated',
-    'nordvpn', 'expressvpn', 'surfshark', 'cyberghost', 'mullvad', 'proton', 'windscribe', 'torguard',
-    'purevpn', 'ivacy', 'hidemy', 'private internet access', 'privado', 'zenmate', 'vyprvpn', 'ipvanish',
-    'hola', 'outline', 'wireguard', 'openvpn', 'shadowsocks',
-    'm247', 'datacamp', 'edis', 'ovh', 'hetzner', 'digitalocean', 'linode', 'vultr', 'contabo', 'leaseweb',
-    'choopa', 'scaleway', 'gcore', 'selectel', 'ipxo', 'packethub', 'transip',
-    'amazon', 'aws', 'google cloud', 'azure', 'microsoft corporation', 'oracle cloud', 'alibaba cloud',
-    'hostinger', 'ionos', '1&1', 'veesp', 'flokinet', 'warp'];
-  function ispDatacenter() {
-    if (!geo.isp) return false;
-    var s = String(geo.isp).toLowerCase();
-    for (var i = 0; i < DC_KEYWORDS.length; i++) {
-      if (s.indexOf(DC_KEYWORDS[i]) > -1) return true;
-    }
-    return false;
-  }
-  function detectVpn() {
-    try {
-      if (ispDatacenter()) { dev.vpnReason = 'IP принадлежит дата-центру/VPN-сервису (' + geo.isp + ')'; return true; }
-      if (dev.tzName && geo.utc && geo.utc.indexOf('/') > -1 && dev.tzName !== geo.utc) { dev.vpnReason = 'Часовой пояс устройства не совпадает с поясом IP'; return true; }
-      var ipOff = parseOffset(geo.utc);
-      if (ipOff != null && Math.abs(ipOff - dev.tzo) >= 30) { dev.vpnReason = 'Смещение пояса устройства не совпадает с IP'; return true; }
-      var ruCountries = ['RU', 'BY', 'KZ', 'UA', 'LV', 'LT', 'EE', 'MD', 'KG', 'UZ', 'AM', 'GE', 'AZ'];
-      if (dev.browserCountry && geo.region) {
-        var cm = geo.region.toUpperCase().match(/,\s*([A-ZА-ЯЁ]{2,})\s*$/);
-        var cname = cm ? cm[1] : '';
-        if (dev.browserCountry.toUpperCase() === 'RU' && cname && ruCountries.indexOf(cname) === -1) { dev.vpnReason = 'Язык браузера не совпадает со страной IP'; return true; }
-      }
-      if (dev.webrtcLeak && geo.ip && dev.webrtcLeak !== geo.ip) { dev.vpnReason = 'WebRTC показал реальный IP: ' + dev.webrtcLeak; return true; }
-    } catch (e) {}
-    return false;
-  }
-
-  function checkWebRTC() {
-    try {
-      if (typeof RTCPeerConnection === 'undefined') return;
-      var pc = new RTCPeerConnection({ iceServers: [] });
-      pc.createDataChannel('x');
-      pc.onicecandidate = function (e) {
-        if (!e.candidate) { try { pc.close(); } catch (err) {} return; }
-        var cand = e.candidate.candidate || '';
-        var m = /(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/.exec(cand || e.candidate.address || '');
-        if (!m) return;
-        var ip = m[1];
-        if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|169\.254\.|0\.)/.test(ip)) return;
-        if (!geo.ip || ip !== geo.ip) {
-          if (dev.webrtcLeak !== ip) {
-            dev.webrtcLeak = ip;
-            dev.vpnReason = 'WebRTC показал реальный IP: ' + ip;
-            sendSoon();
-          }
-        }
-      };
-      pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).catch(function () {});
-      setTimeout(function () { try { pc.close(); } catch (e) {} }, 5000);
-    } catch (e) {}
-  }
-
-  function send() {
-    dev.vpn = detectVpn();
-    if (!dev.vpn) dev.vpnReason = '';
-    dev.model = modelLabel();
-    dev.net = netLabel();
-    dev.notifPerm = notifLabel();
-    dev.tabActive = (document.visibilityState === 'visible') ? 'Вкладка активна' : 'Свернул сайт / ушёл';
-    dev.orient = orientLabel();
-    dev.compass = compassLabel();
-    dev.tilt = tiltLabel();
-    fetch(base + '/api/track', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({
-        id: vid,
-        source: source,
-        curPath: curPath,
-        fp: fp,
-        soft: softSignature(),
-        ipRange: dev.ipRange || ipRangeOf(geo.ip),
-        webrtcRange: dev.webrtcLeak ? ipRangeOf(dev.webrtcLeak) : ''
-      }, dev, geo))
-    }).catch(function () {});
-  }
-  function sendSoon() {
-    var n = Date.now();
-    if (n - lastSend < 2000) return;
-    lastSend = n;
-    send();
-  }
-
-  fetch('https://ipwho.is/?lang=ru')
-    .then(function (r) { return r.json(); })
-    .then(function (d) { applyGeo(d && d.success !== false ? d : null); checkWebRTC(); startPings(); })
-    .catch(function () {
-      fetch('https://ipapi.co/json/')
-        .then(function (r) { return r.json(); })
-        .then(function (d) { applyGeo(d); checkWebRTC(); startPings(); })
-        .catch(function () { checkWebRTC(); startPings(); });
-    });
-
-  checkAdblock();
-
-  /* ---------- Показ уведомлений ----------
-     Полноэкранные экраны (фото и видео) рисует СЕРВЕР — вшитым щитом.
-     Виджет не создаёт ни одного полноэкранного блока, поэтому двоения
-     не может быть в принципе: у полноэкранного текста один автор. */
-  var NCOLORS = {
-    info:   ['#eff6ff', '#1d4ed8', '#3b82f6'],
-    warn:   ['#fef9c3', '#854d0e', '#facc15'],
-    danger: ['#fee2e2', '#b91c1c', '#ef4444']
-  };
-  var DISMISS_KEY = 'fd_notice_dismissed';
-  var VDISMISS_KEY = 'fd_vnotice_dismissed';
-  var FD_TAG = 'data-fd-notice';
-  var noticeDismissed = false;
-
-  function stopNoticeMusic() {
-    try {
-      if (window.__fdMusic) {
-        window.__fdMusic.pause();
-        window.__fdMusic.src = '';
-        window.__fdMusic.remove();
-        window.__fdMusic = null;
-      }
-    } catch (e) {}
-    hideMusicBtn();
-  }
-
-  /* ---------- Пауза музыки сайта, пока сайт закрыт ---------- */
-  var siteMediaPaused = [];
-  function pauseSiteMedia() {
-    try {
-      var list = document.querySelectorAll('audio, video');
-      for (var i = 0; i < list.length; i++) {
-        var el = list[i];
-        if (el.closest && el.closest('[data-fd-notice]')) continue;
-        if (el === window.__fdMusic) continue;
-        if (el.paused) continue;
-        el.pause();
-        siteMediaPaused.push(el);
-      }
-    } catch (e) {}
-  }
-  function resumeSiteMedia() {
-    var list = siteMediaPaused;
-    siteMediaPaused = [];
-    for (var i = 0; i < list.length; i++) {
-      try {
-        if (!list[i].isConnected) continue;
-        var pr = list[i].play();
-        if (pr && pr.catch) pr.catch(function () {});
-      } catch (e) {}
-    }
-  }
-  /* Пока сайт закрыт — любой новый запуск музыки сайта гасится */
-  document.addEventListener('play', function (e) {
-    try {
-      if (!window.__fdCovered) return;
-      var el = e.target;
-      if (el && el.closest && el.closest('[data-fd-notice]')) return;
-      if (el === window.__fdMusic) return;
-      el.pause();
-      siteMediaPaused.push(el);
-    } catch (err) {}
-  }, true);
-
-  /* ---------- Кнопка звука ---------- */
-  var musicMuted = false;
-  var musicBtn = null;
-  function ensureMusicBtn() {
-    if (musicBtn || !document.body) return;
-    musicBtn = document.createElement('button');
-    musicBtn.type = 'button';
-    musicBtn.setAttribute('aria-label', 'Включить или выключить музыку');
-    musicBtn.textContent = '🔊';
-    musicBtn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483646;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,20,20,.75);color:#fff;font-size:20px;line-height:44px;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);display:none;';
-    musicBtn.style.visibility = 'visible';
-    musicBtn.onclick = function () {
-      musicMuted = !musicMuted;
-      musicBtn.textContent = musicMuted ? '🔇' : '🔊';
-      try { if (window.__fdMusic) window.__fdMusic.muted = musicMuted; } catch (e) {}
+  function buildBody() {
+    return {
+      id: uid, fp: fp, soft: soft,
+      source: source(),
+      model: deviceModel(),
+      os: detectOS(),
+      browser: detectBrowser(),
+      screen: screen.width + '\u00d7' + screen.height,
+      lang: langLine(),
+      battery: batCache.battery,
+      charging: batCache.charging,
+      curPath: pathLabel(),
+      net: netInfo(),
+      tabActive: document.visibilityState === 'visible' ? 'Вкладка активна' : 'Свернул сайт / ушёл',
+      touch: touchInfo(),
+      orient: orientInfo(),
+      gpu: gpuInfo(),
+      langs: (navigator.languages || [navigator.language]).join(', '),
+      adblock: adblockInfo(),
+      notifPerm: notifPerm(),
+      tzName: tzName(),
+      tzo: -new Date().getTimezoneOffset(),
+      browserCountry: browserCountry(),
+      webrtcLeak: rtc.ip,
+      webrtcRange: rtc.range,
+      vpn: false,
+      compass: '',
+      tilt: ''
     };
-    document.body.appendChild(musicBtn);
   }
-  function showMusicBtn() { ensureMusicBtn(); if (musicBtn) musicBtn.style.display = 'block'; }
-  function hideMusicBtn() { if (musicBtn) musicBtn.style.display = 'none'; }
 
-  /* ---------- Уборка своих маленьких блоков ---------- */
-  function pauseAndRemove(el) {
+  function track() {
     try {
-      if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') {
-        el.pause();
-        el.removeAttribute('src');
-        try { el.load(); } catch (e2) {}
-      }
-      var ms = el.querySelectorAll ? el.querySelectorAll('video, audio') : [];
-      for (var k = 0; k < ms.length; k++) {
-        try {
-          ms[k].pause();
-          ms[k].removeAttribute('src');
-          try { ms[k].load(); } catch (e3) {}
-        } catch (e2) {}
-      }
+      fetch(BASE + '/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildBody())
+      }).catch(function () {});
     } catch (e) {}
-    try { el.remove(); } catch (e) {}
   }
-  function cleanupSmall() {
-    stopNoticeMusic();
+
+  /* ---------- УВЕДОМЛЕНИЯ ---------- */
+  var curNotice = { active: false };
+  var curVideo = { active: false };
+  var music = null;
+
+  function serverState() {
+    try { return window.__FD_NOTICE_STATE || null; } catch (e) { return null; }
+  }
+
+  var gestureDone = false;
+  function onGesture() {
+    if (gestureDone) return;
+    gestureDone = true;
+    startMusicIfNeeded();
+    unmuteVideoIfNeeded();
+  }
+  ['click', 'touchstart', 'keydown'].forEach(function (e) {
+    document.addEventListener(e, onGesture, { passive: true });
+  });
+
+  function startMusicIfNeeded() {
+    var n = curNotice;
+    if (!n.active || !n.musicUrl || (curVideo.active && curVideo.videoUrl)) { stopMusic(); return; }
+    if (!music) {
+      try {
+        music = new Audio(BASE + n.musicUrl);
+        music.loop = true;
+        music.volume = (typeof n.musicVolume === 'number' ? n.musicVolume : 35) / 100;
+      } catch (e) { music = null; }
+    }
+    if (music && music.paused) music.play().catch(function () {});
+  }
+  function stopMusic() {
+    if (music) { try { music.pause(); } catch (e) {} }
+  }
+  function unmuteVideoIfNeeded() {
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + ']');
-      for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
+      var v = document.getElementById('fdWidgetVideo');
+      if (v && curVideo.videoSound && v.muted) { v.muted = false; v.play().catch(function () {}); }
     } catch (e) {}
-    try { document.body.style.paddingTop = ''; } catch (e) {}
-  }
-  /* Снять серверный щит (когда объявление убрали из админки,
-     а гость сидит на странице без перезагрузки) */
-  function removeServerShield() {
-    var ids = ['fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText'];
-    for (var i = 0; i < ids.length; i++) {
-      var el = null;
-      try { el = document.getElementById(ids[i]); } catch (e) {}
-      if (el) pauseAndRemove(el);
-    }
-    try { document.documentElement.style.visibility = ''; } catch (e) {}
-    try { document.body.style.visibility = ''; } catch (e) {}
   }
 
-  /* ---------- Музыка уведомления ---------- */
-  function startMusicIfAny(notice) {
-    if (!notice || !notice.musicUrl) return;
-    var started = false;
-    function play() {
-      if (started) return;
-      started = true;
-      try {
-        var a = window.fdMyAudio;
-        if (!a) {
-          a = new Audio();
-          a.loop = true;
-          a.preload = 'auto';
-          window.fdMyAudio = a;
-        }
-        var url = base + notice.musicUrl;
-        var absUrl = url;
-        try { absUrl = new URL(url, location.href).href; } catch (e) {}
-        if (!a.paused && a.src === absUrl) return;
-        a.pause();
-        a.src = url;
-        a.muted = musicMuted;
-        a.volume = Math.max(0, Math.min(1, (notice.volume == null ? 35 : notice.volume) / 100));
-        var pr = a.play();
-        if (pr && pr.catch) pr.catch(function () {});
-        window.__fdMusic = a;
-        showMusicBtn();
-      } catch (e) {}
-    }
-    if (document.body) {
-      document.addEventListener('pointerdown', play, { once: true });
-      document.addEventListener('touchstart', play, { once: true });
-    }
+  function clearAll() {
+    ['fdWidgetShield', 'fdWidgetVideo', 'fdWidgetVideoBox',
+     'fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText', 'fdBanner'].forEach(rm);
+    stopMusic();
+    try {
+      document.documentElement.style.visibility = '';
+      if (document.body) document.body.style.visibility = '';
+    } catch (e) {}
   }
 
-  /* ---------- Рендер ТОЛЬКО маленьких блоков ---------- */
-  function renderNotice(n) {
-    if (!n || !n.active) return;
-    if (n.closeSite) return;            /* фото на весь экран рисует сервер */
-    if (n.video && n.videoFull) return; /* видео на весь экран рисует сервер */
+  function drawPhotoShield(n) {
+    var el = document.createElement('div');
+    el.id = 'fdWidgetShield';
+    var bg = n.bgImage
+      ? 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + BASE + n.bgImage + '") center/cover no-repeat'
+      : (n.bgColor || ({ info: '#2563eb', warn: '#d97706', danger: '#dc2626' }[n.color]) || '#2563eb');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;background:' + bg;
+    if (n.posX || n.posY) {
+      var inner = document.createElement('span');
+      inner.style.cssText = 'display:inline-block;max-width:85%;transform:translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
+      inner.textContent = n.text || '';
+      el.appendChild(inner);
+    } else {
+      el.textContent = n.text || '';
+    }
+    document.body.appendChild(el);
+  }
 
-    /* ---------- ВИДЕО-ПОЛОСКА (не на весь экран) ---------- */
-    if (n.video && n.videoUrl && n.videoText) {
-      try {
-        var soundOn = !!n.videoSound;
-        function addVideo() {
-          var b = document.createElement('div');
-          b.setAttribute(FD_TAG, '1');
-          b.style.cssText = 'position:fixed;top:0;left:0;right:0;height:120px;z-index:2147483000;overflow:hidden;background:#000;';
-          var v = document.createElement('video');
-          v.src = base + n.videoUrl;
-          v.autoplay = true; v.loop = true; v.playsInline = true;
-          v.muted = !soundOn;
-          v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
-          v.addEventListener('loadeddata', function () {
-            try { if (v.paused) v.play().catch(function () {}); } catch (e) {}
-          });
-          var t = document.createElement('div');
-          t.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 40px;text-align:center;pointer-events:none;';
-          var span = document.createElement('span');
-          span.textContent = n.videoText;
-          span.style.cssText = 'color:#fff;font-family:sans-serif;font-size:15px;font-weight:600;max-width:90%;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);';
-          span.style.transform = 'translate(' + (n.videoPosX || 0) + 'px,' + (n.videoPosY || 0) + 'px)';
-          t.appendChild(span);
-          if (soundOn) {
-            var p = v.play();
-            if (p && p.catch) {
-              p.catch(function () {
-                v.muted = true;
-                var un = function () {
-                  document.removeEventListener('pointerdown', un, true);
-                  document.removeEventListener('touchstart', un, true);
-                  document.removeEventListener('keydown', un, true);
-                  v.muted = false;
-                  var pr = v.play();
-                  if (pr && pr.catch) pr.catch(function () {});
-                };
-                document.addEventListener('pointerdown', un, true);
-                document.addEventListener('touchstart', un, true);
-                document.addEventListener('keydown', un, true);
-              });
-            }
-          }
-          var x = document.createElement('button');
-          x.textContent = '✕';
-          x.setAttribute('aria-label', 'Закрыть');
-          x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:14px;cursor:pointer;border-radius:50%;width:28px;height:28px;';
-          x.onclick = function () {
-            noticeDismissed = true;
-            pauseAndRemove(b);
-            document.body.style.paddingTop = '';
-            try { localStorage.setItem(VDISMISS_KEY, String(Date.now())); } catch (e) {}
-          };
-          b.appendChild(x);
-          b.appendChild(v);
-          b.appendChild(t);
-          document.body.appendChild(b);
-          document.body.style.paddingTop = '120px';
-        }
-        if (document.body) addVideo();
-        else document.addEventListener('DOMContentLoaded', addVideo);
-      } catch (e) {}
+  function drawBanner(n) {
+    var b = document.getElementById('fdBanner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'fdBanner';
+      b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483645;padding:12px 16px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:15px;white-space:pre-wrap';
+      document.body.appendChild(b);
+    }
+    var colors = { info: '#2563eb', warn: '#d97706', danger: '#dc2626' };
+    b.style.background = n.bgColor || colors[n.color] || colors.info;
+    if (n.bgImage) {
+      b.style.background = 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + BASE + n.bgImage + '") center/cover no-repeat';
+    }
+    b.textContent = n.text || '';
+  }
+
+  function drawVideoShield(v) {
+    var vid = document.createElement('video');
+    vid.id = 'fdWidgetVideo';
+    vid.src = BASE + v.videoUrl;
+    vid.autoplay = true; vid.loop = true;
+    vid.muted = !v.videoSound;
+    vid.setAttribute('playsinline', '');
+    vid.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000';
+    document.body.appendChild(vid);
+    vid.play().catch(function () {});
+    var wrap = document.createElement('div');
+    wrap.id = 'fdWidgetVideoText';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden';
+    var span = document.createElement('span');
+    span.style.cssText = 'color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);max-width:85%;transform:translate(' + (v.videoPosX || 0) + 'px,' + (v.videoPosY || 0) + 'px)';
+    span.textContent = v.videoText || '';
+    wrap.appendChild(span);
+    document.body.appendChild(wrap);
+  }
+
+  function drawMiniVideo(v) {
+    if (document.getElementById('fdWidgetVideoBox')) return;
+    var box = document.createElement('div');
+    box.id = 'fdWidgetVideoBox';
+    box.style.cssText = 'position:fixed;right:16px;bottom:16px;width:min(360px,60vw);z-index:2147483646;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4);background:#000';
+    var vid = document.createElement('video');
+    vid.id = 'fdWidgetVideo';
+    vid.src = BASE + v.videoUrl;
+    vid.autoplay = true; vid.loop = true;
+    vid.muted = !v.videoSound;
+    vid.setAttribute('playsinline', '');
+    vid.style.cssText = 'width:100%;display:block;object-fit:cover';
+    box.appendChild(vid);
+    if (v.videoText) {
+      var tx = document.createElement('div');
+      tx.style.cssText = 'padding:10px 12px;color:#fff;font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap';
+      tx.textContent = v.videoText;
+      box.appendChild(tx);
+    }
+    document.body.appendChild(box);
+    vid.play().catch(function () {});
+  }
+
+  function applyNotice() {
+    var srv = serverState();
+    var srvActive = !!(srv && srv.active);
+    var photoOn = curNotice.active;
+    var videoOn = curVideo.active && !!curVideo.videoUrl;
+
+    /* Ничего активно — убрать всё, включая серверный щит */
+    if (!photoOn && !videoOn) { clearAll(); return; }
+
+    /* Видео на весь экран — главнее всего */
+    if (videoOn && curVideo.videoFull) {
+      rm('fdWidgetShield'); rm('fdSrvShield'); rm('fdBanner'); rm('fdWidgetVideoBox');
+      if (!document.getElementById('fdSrvVideoShield')) drawVideoShield(curVideo);
+      stopMusic();
       return;
     }
 
-    /* ---------- МАЛЕНЬКИЙ БАННЕР (фото-уведомление без закрытия) ---------- */
-    if (!n.text) return;
-    startMusicIfAny(n);
-    var c = NCOLORS[n.color] || NCOLORS.info;
-    function add() {
-      var b = document.createElement('div');
-      b.setAttribute(FD_TAG, '1');
-      b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483000;background:' + c[0] + ';color:' + c[1] + ';border-bottom:2px solid ' + c[2] + ';' +
-        'padding:10px 44px 10px 16px;font-family:sans-serif;font-size:14px;font-weight:600;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15);';
-      var span = document.createElement('span');
-      span.textContent = n.text;
-      span.style.display = 'inline-block';
-      span.style.transform = 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
-      var x = document.createElement('button');
-      x.textContent = '✕';
-      x.setAttribute('aria-label', 'Закрыть');
-      x.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:' + c[1] + ';font-size:16px;cursor:pointer;';
-      x.onclick = function () {
-        noticeDismissed = true;
-        pauseAndRemove(b);
-        document.body.style.paddingTop = '';
-        stopNoticeMusic();
-        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
-      };
-      b.appendChild(x);
-      b.insertBefore(span, x);
-      document.body.appendChild(b);
-      document.body.style.paddingTop = '42px';
+    if (videoOn) { drawMiniVideo(curVideo); stopMusic(); }
+    else { rm('fdWidgetVideoBox'); rm('fdWidgetVideo'); rm('fdSrvVideoShield'); rm('fdSrvVideoText'); }
+
+    if (photoOn) {
+      var closed = !!curNotice.closeSite || srvActive;
+      if (closed) {
+        rm('fdBanner');
+        if (srvActive) rm('fdWidgetShield'); /* сервер уже нарисовал — не двоим */
+        else if (!document.getElementById('fdWidgetShield')) drawPhotoShield(curNotice);
+      } else {
+        rm('fdWidgetShield'); rm('fdSrvShield');
+        drawBanner(curNotice);
+      }
+      startMusicIfNeeded();
+    } else {
+      rm('fdWidgetShield'); rm('fdSrvShield'); rm('fdBanner');
     }
-    if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   }
 
-  /* ---------- Синхронизация: реакции только на смену состояния ---------- */
-  function dedupeText(s) {
-    s = String(s == null ? '' : s);
-    var prev;
-    do {
-      prev = s;
-      s = s.replace(/^([\s\S]{1,500}?)\s*(?:\1\s*)+$/, '$1');
-    } while (s !== prev);
-    return s.trim();
-  }
-  var lastSig = null;
-  var prevCovered = false;
-  var LAST_P = 'fd_last_photo_sig';
-  var LAST_V = 'fd_last_video_sig';
-  var WINNER_KEY = 'fd_notice_winner';
-  function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function toMs(t) {
-    t = Number(t) || 0;
-    if (t > 0 && t < 1e12) t = t * 1000;
-    return t;
-  }
-  function normalize(s) {
-    s = s || {};
-    var pn = (s.notice && s.notice.active) ? s.notice : null;
-    var pv = (s.vnotice && s.vnotice.active) ? s.vnotice : null;
-    var sigP = pn ? JSON.stringify([pn.text, pn.bgImage, pn.bgColor, pn.color, pn.closeSite, pn.posX, pn.posY, pn.musicUrl, pn.musicVolume, toMs(pn.publishedAt)]) : '';
-    var sigV = pv ? JSON.stringify([pv.videoUrl, pv.text, pv.full, pv.sound, pv.posX, pv.posY, toMs(pv.publishedAt)]) : '';
-    var prevP = readStr(LAST_P);
-    var prevV = readStr(LAST_V);
-    var changedP = !!pn && sigP !== prevP;
-    var changedV = !!pv && sigV !== prevV;
+  function poll() {
     try {
-      localStorage.setItem(LAST_P, sigP);
-      localStorage.setItem(LAST_V, sigV);
+      fetch(BASE + '/api/notice', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          curNotice = {
+            active: !!j.active, text: j.text || '', color: j.color || 'info',
+            closeSite: !!j.closeSite,
+            bgColor: j.bgColor || '', bgImage: j.bgImage || '',
+            posX: j.posX || 0, posY: j.posY || 0,
+            musicUrl: j.musicUrl || '', musicVolume: j.volume
+          };
+          curVideo = {
+            active: !!j.video, videoUrl: j.videoUrl || '', videoText: j.videoText || '',
+            videoSound: !!j.videoSound, videoFull: j.videoFull !== false,
+            videoPosX: j.videoPosX || 0, videoPosY: j.videoPosY || 0
+          };
+          applyNotice();
+        })
+        .catch(function () {});
     } catch (e) {}
-    var winner = null;
-    var stored = readStr(WINNER_KEY);
-    if (pn && pv) {
-      if (changedP && !changedV) winner = 'p';
-      else if (changedV && !changedP) winner = 'v';
-      else if (stored === 'p' || stored === 'v') winner = stored;
-      else winner = (toMs(pv.publishedAt) >= toMs(pn.publishedAt)) ? 'v' : 'p';
-      if (winner !== stored) { try { localStorage.setItem(WINNER_KEY, winner); } catch (e) {} }
-    } else if (pn) {
-      winner = 'p';
-      if (stored !== 'p') { try { localStorage.setItem(WINNER_KEY, 'p'); } catch (e) {} }
-    } else if (pv) {
-      winner = 'v';
-      if (stored !== 'v') { try { localStorage.setItem(WINNER_KEY, 'v'); } catch (e) {} }
-    }
-    if (winner === 'p') {
-      return {
-        active: true,
-        text: dedupeText(pn.text), color: pn.color, closeSite: pn.closeSite,
-        bgColor: pn.bgColor, bgImage: pn.bgImage,
-        posX: pn.posX, posY: pn.posY,
-        musicUrl: pn.musicUrl, volume: pn.musicVolume
-      };
-    }
-    if (winner === 'v') {
-      return {
-        active: true,
-        video: true,
-        videoUrl: pv.videoUrl,
-        videoText: dedupeText(pv.text),
-        videoFull: pv.full,
-        videoSound: pv.sound,
-        videoPosX: pv.posX,
-        videoPosY: pv.posY
-      };
-    }
-    return { active: false };
   }
-  function checkNotice() {
-    fetch(base + '/api/site')
-      .then(function (r) { return r.json(); })
-      .then(function (s) {
-        var n = normalize(s);
-        var sig = JSON.stringify(n);
-        if (sig === lastSig) return; /* ничего не изменилось — ничего не трогаем */
-        lastSig = sig;
-        noticeDismissed = false;
-        var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
-        window.__fdCovered = covered;
-        if (covered) {
-          /* Сервер уже нарисовал (или нарисует) щит — виджет только
-             глушит музыку сайта и убирает свои маленькие блоки. */
-          pauseSiteMedia();
-          cleanupSmall();
-          if (!n.video) startMusicIfAny(n);
-        } else {
-          /* Объявления нет (или убрали): снять щит у живых гостей,
-             вернуть музыку сайта и показать маленький блок, если нужен */
-          removeServerShield();
-          resumeSiteMedia();
-          cleanupSmall();
-          renderNotice(n);
-        }
-        prevCovered = covered;
-      })
-      .catch(function () {});
+
+  /* ---------- ЗАПУСК ---------- */
+  function init() {
+    setTimeout(track, 800);
+    poll();
+    setInterval(poll, 10000);
+    setInterval(track, 25000);
+    setInterval(function () {
+      var lbl = pathLabel();
+      if (lbl !== lastPath) { lastPath = lbl; track(); }
+    }, 3000);
+    document.addEventListener('visibilitychange', track);
+    ['pushState', 'replaceState'].forEach(function (m) {
+      try {
+        var orig = history[m];
+        history[m] = function () {
+          var r = orig.apply(this, arguments);
+          setTimeout(track, 300);
+          return r;
+        };
+      } catch (e) {}
+    });
+    window.addEventListener('popstate', function () { setTimeout(track, 300); });
   }
-  /* При старте: если сервер уже вшил щит — сайт закрыт мгновенно,
-     музыка сайта ставится на паузу как только появится */
-  (function instantCover() {
-    try {
-      var st = window.__FD_NOTICE_STATE;
-      var cov = !!(st && st.active && (st.closeSite || (st.video && (st.videoFull || st.full))));
-      window.__fdCovered = cov;
-      if (cov) {
-        if (document.body) pauseSiteMedia();
-        else document.addEventListener('DOMContentLoaded', pauseSiteMedia);
-      }
-    } catch (e) {}
-  })();
-  checkNotice();
-  setInterval(checkNotice, 3000);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();
