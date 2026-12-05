@@ -1110,6 +1110,17 @@ function startMusicIfAny(notice) {
      говорит, что оно активно, — виджет мягко перерисовывает его;
      не вышло — один раз перезагружает страницу гостя. Если гость
      закрыл баннер крестиком — страница не трогается. */
+  /* Разклейка: если в тексте накопились копии («Текст Текст…»
+     или «ТекстТекст») — оставляем ровно одну. */
+  function dedupeText(s) {
+    s = String(s == null ? '' : s);
+    var prev;
+    do {
+      prev = s;
+      s = s.replace(/^([\s\S]{1,500}?)\s*(?:\1\s*)+$/, '$1');
+    } while (s !== prev);
+    return s.trim();
+  }
   var lastSig = null;
   var prevCovered = false;
   var LAST_P = 'fd_last_photo_sig';
@@ -1161,7 +1172,7 @@ function startMusicIfAny(notice) {
     if (winner === 'p') {
       return {
         active: true,
-        text: pn.text, color: pn.color, closeSite: pn.closeSite,
+        text: dedupeText(pn.text), color: pn.color, closeSite: pn.closeSite,
         publishedAt: pn.publishedAt, bgColor: pn.bgColor, bgImage: pn.bgImage,
         posX: pn.posX, posY: pn.posY,
         musicUrl: pn.musicUrl, volume: pn.musicVolume
@@ -1172,7 +1183,7 @@ function startMusicIfAny(notice) {
         active: true,
         video: true,
         videoUrl: pv.videoUrl,
-        videoText: pv.text,
+        videoText: dedupeText(pv.text),
         videoFull: pv.full,
         videoSound: pv.sound,
         videoPosX: pv.posX,
