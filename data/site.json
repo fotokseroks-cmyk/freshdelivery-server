@@ -57,17 +57,17 @@
     "active": true,
     "text": "Сайт на профилактике",
     "color": "info",
-    "closeSite": false,
-    "publishedAt": 1796482161077,
+    "closeSite": true,
+    "publishedAt": 1796482192217,
     "bgColor": "",
     "bgImage": "",
     "posX": 0,
     "posY": 0,
     "musicVolume": 35,
-    "musicUrl": "/media/notify-music.mp3?v=1796482158331",
-    "musicTitle": "YUliya_Savicheva_-_Ne_zabyvajj_pomni_menya_78700286.mp3"
+    "musicUrl": "",
+    "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": false,
+  "closeSite": true,
   "audioMime": "audio/mpeg"
 }
