@@ -54,11 +54,11 @@
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": true,
-    "text": "Рекомендуем к просмотру",
+    "active": false,
+    "text": "",
     "color": "info",
-    "closeSite": true,
-    "publishedAt": 1796492634977,
+    "closeSite": false,
+    "publishedAt": 0,
     "bgColor": "",
     "bgImage": "",
     "posX": 9,
@@ -68,6 +68,6 @@
     "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
+  "closeSite": false,
   "audioMime": "audio/mpeg"
 }
