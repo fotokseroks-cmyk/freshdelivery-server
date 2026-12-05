@@ -4,7 +4,9 @@
      GH_TOKEN  — токен GitHub с правом repo (ghp_...)
      GH_REPO   — «логин/имя-репозитория», например ivan/freshdelivery
      GH_BRANCH — необязательно, по умолчанию main
-   Без них модуль спит, сервер работает как раньше (на память). */
+   Без них модуль спит, сервер работает как раньше (на память).
+   NEW: элементы с флагом del: true удаляются из репозитория —
+   так при каждой публикации старая версия медиа стирается навсегда. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -54,6 +56,11 @@ async function commitOnce(files, message) {
   const baseSha = ref.json.object.sha;
   const items = [];
   for (const f of files) {
+    if (f.del) {
+      /* Удаление файла: sha = null в дереве означает «файла больше нет» */
+      items.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
+      continue;
+    }
     const b = await ghFetch('/repos/' + REPO + '/git/blobs', {
       method: 'POST',
       body: JSON.stringify({ content: f.buf.toString('base64'), encoding: 'base64' })
