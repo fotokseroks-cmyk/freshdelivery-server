@@ -15,14 +15,12 @@
    FIX: тёмный экран показывает картинку ЦЕЛИКОМ. Размытые края — только
    если картинка вертикальная, а экран горизонтальный. Горизонтальная
    картинка — без размытого фона вовсе.
-   FIX: id своего экрана изменён (fdWidgetShield), чтобы серверный
-   скрипт не находил и не «растягивал» наш блок.
-   FIX: сторож снимает чужие серверные экраны без нашей метки.
-   FIX: СЕРВЕРНЫЙ ДУБЛЬ. Сервер вшивает в страницу свой скрипт-щит
-   с тем же id (fdWidgetShield) и каждые 15 секунд добавляет в него
-   ещё один слой текста — отсюда «бесконечное двоение». Виджет теперь
-   распознаёт самозванца (щит с нашим id без нашей метки data-fd-notice)
-   и мгновенно его снимает: и при рендере, и сторожем, и сразу при старте.
+   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН. Сервер вшивает в страницу свой скрипт-щит
+   (самозванец) с тем же id и каждые 15 секунд доливает в него слой текста —
+   отсюда «бесконечное двоение». Виджет теперь: 1) при старте удаляет
+   вшитый скрипт-самозванец и все его экраны; 2) перехватывает самозванца
+   В МОМЕНТ РОЖДЕНИЯ — чужой щит больше никогда не попадает на страницу,
+   он рисуется в отрезанную от страницы «пустоту» и гость его не видит.
    FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
    что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
    без перезагрузки гостя.
@@ -436,8 +434,6 @@
   setTimeout(function () { if (audioSig) sendSoon(); }, 300);
 
   /* ---------- ID гостя: localStorage + копия в cookie на год ---------- */
-  /* Чтение хранилища защищено — у гостя с заблокированным хранилищем
-     виджет не умолкает, а продолжает работать. */
   function setCookie(name, val) {
     try {
       var d = new Date(); d.setFullYear(d.getFullYear() + 1);
@@ -760,16 +756,10 @@
      не опубликовано — у гостя не показывается ничего, только сайт. */
   var DEFAULT_NOTICE = { active: false };
 
-  /* Все элементы уведомлений помечаются этим атрибутом, чтобы при смене
-     объявления убрать их все разом. */
   var FD_TAG = 'data-fd-notice';
 
-  /* Гость закрыл текущий баннер крестиком — сторож не перезагружает
-     страницу до следующей публикации. */
   var noticeDismissed = false;
 
-  /* Остановить и удалить музыку уведомления (используется при снятии
-     и при закрытии крестиком). */
   function stopNoticeMusic() {
     try {
       if (window.__fdMusic) {
@@ -783,20 +773,16 @@
   }
 
   /* ---------- Пауза музыки сайта, пока сайт закрыт экраном ---------- */
-  /* Пока сайт закрыт тёмным экраном или видео на весь экран, музыка
-     самого сайта ставится на паузу. Когда сайт снова открыт — музыка
-     возвращается сама, с того места, где остановилась. Музыка и видео
-     самого виджета не трогаются. */
   var siteMediaPaused = [];
   function pauseSiteMedia() {
     try {
       var list = document.querySelectorAll('audio, video');
       for (var i = 0; i < list.length; i++) {
         var el = list[i];
-        if (el.closest && el.closest('[data-fd-notice]')) continue; /* наше объявление */
-        if (el === window.__fdMusic) continue; /* музыка уведомления */
-        if (el.closest && el.closest('#fdSrvShield')) continue; /* экран объявления */
-        if (el.paused) continue; /* и так не играла — не запоминаем */
+        if (el.closest && el.closest('[data-fd-notice]')) continue;
+        if (el === window.__fdMusic) continue;
+        if (el.closest && el.closest('#fdSrvShield')) continue;
+        if (el.paused) continue;
         el.pause();
         siteMediaPaused.push(el);
       }
@@ -870,27 +856,45 @@
     } catch (e) {}
   }
 
-  /* ---------- Сторож серверного щита ---------- */
-  /* Сервер тоже вшивает экран объявления в страницу — со стилем
-     «заполнить», из-за чего картинка у гостя «растягивается».
-     Виджет следит: если появился чужой щит без нашей метки, а свой
-     уже на экране, — чужой мгновенно останавливается и удаляется. */
+  /* ---------- Самозванец: УДАЛЁН НАСОВСЕМ ---------- */
+  /* Сервер вшивает в страницу свой скрипт-щит с тем же id
+     (fdWidgetShield) и каждые 15 секунд доливает в него слой текста —
+     отсюда «бесконечное двоение». Наша защита работает в три слоя:
+     1) при старте удаляем вшитый скрипт-самозванец и все его экраны;
+     2) перехватываем самозванца В МОМЕНТ РОЖДЕНИЯ: любой чужой щит
+        (fdWidgetShield, fdSrvShield, fdSrvVideoShield без нашей метки)
+        больше не попадает на страницу — он навсегда остаётся в
+        отрезанной «пустоте», гость его не видит никогда;
+     3) сторож на всякий случай убирает всё, что успело прорваться. */
   function guardShields() {
     try {
-      /* Внимание: сервер вшивает свой щит с тем же id fdWidgetShield
-         и каждые 15 секунд доливает в него новый слой текста — отсюда
-         «бесконечное двоение». Снимаем все щиты без нашей метки,
-         включая самозванцев с нашим id. */
       var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
   }
+  /* Блокировка на рождении: самозванец создаёт щит и добавляет его
+     на страницу через appendChild — теперь такой щит молча
+     выбрасывается, не попав в DOM. Его внутренняя переменная «щит
+     создан» заполняется, поэтому он больше даже не пытается
+     рисовать заново. */
+  try {
+    var realAppend = Node.prototype.appendChild;
+    Node.prototype.appendChild = function (n) {
+      try {
+        if (n && n.nodeType === 1 && !n.getAttribute('data-fd-notice')) {
+          var id = n.id || '';
+          if (id === 'fdWidgetShield' || id === 'fdSrvShield' || id === 'fdSrvVideoShield') {
+            return n; /* молча в «пустоту»: на странице его не будет */
+          }
+        }
+      } catch (e) {}
+      return realAppend.apply(this, arguments);
+    };
+  } catch (e) {}
   try {
     new MutationObserver(guardShields).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
   setInterval(guardShields, 1500);
-  /* Зачистка сразу при старте: снимаем самозванца и удаляем вшитый
-     серверный скрипт-щит, не дожидаясь загрузки данных с сервера */
   guardShields();
   try {
     Array.prototype.forEach.call(document.scripts, function (s) {
@@ -908,8 +912,6 @@ function startMusicIfAny(notice) {
     started = true;
     if (myGen !== fdGen) return;
     try {
-      /* Один общий звук на всю страницу: если аудио уже создано
-         другим скриптом — используем его, а не плодим копии. */
       var a = window.fdMyAudio;
       if (!a) {
         a = new Audio();
@@ -920,7 +922,7 @@ function startMusicIfAny(notice) {
       var url = base + notice.musicUrl;
       var absUrl = url;
       try { absUrl = new URL(url, location.href).href; } catch (e) {}
-      if (!a.paused && a.src === absUrl) return; /* уже играет эта песня */
+      if (!a.paused && a.src === absUrl) return;
       a.pause();
       a.src = url;
       a.muted = musicMuted;
@@ -938,7 +940,6 @@ function startMusicIfAny(notice) {
 }
 
   function renderShield(n) {
-    /* Перед рисованием сносим старые экраны: наш и чужие серверные */
     removeOldBlocks();
     var expected = String(n.text || '');
     var b = document.createElement('div');
@@ -972,9 +973,6 @@ function startMusicIfAny(notice) {
     t.style.transform = 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
     b.appendChild(t);
     document.body.appendChild(b);
-    /* Сторож чистоты: следит и за новыми элементами, и за самим
-       текстом. Если чужой скрипт дописал копию в текстовый узел или
-       подменил надпись — возвращаем ровно опубликованный текст. */
     try {
       new MutationObserver(function () {
         var keep = [t];
@@ -1018,7 +1016,6 @@ function startMusicIfAny(notice) {
           v.autoplay = true; v.loop = true; v.playsInline = true;
           v.muted = !soundOn;
           v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
-          /* Подхват: как только первый кадр прогрузился — видео стартует */
           v.addEventListener('loadeddata', function () {
             try { if (myGen === fdGen && v.paused) v.play().catch(function () {}); } catch (e) {}
           });
@@ -1102,7 +1099,6 @@ function startMusicIfAny(notice) {
         noticeDismissed = true;
         pauseAndRemove(b);
         document.body.style.paddingTop = '';
-        /* Крестик глушит и музыку уведомления — она не играет в фоне */
         stopNoticeMusic();
         try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
       };
@@ -1115,19 +1111,6 @@ function startMusicIfAny(notice) {
   }
 
   /* ---------- Автосинхронизация: раз в 3 секунды ---------- */
-  /* ЗАМЕНА В ЛЮБУЮ СТОРОНУ: если активны сразу фото и видео,
-     показывается ТО, ЧТО ОПУБЛИКОВАНО ПОСЛЕДНИМ. Виджет запоминает
-     содержимое каждого объявления и закрепляет выбор: объявление
-     не откатывается на предыдущее через несколько опросов, пока ты
-     не опубликуешь новое. Работает даже если сервер не хранит дату.
-     МУЗЫКА САЙТА: пока сайт закрыт экраном — на паузе, сайт открыт
-     снова — вернулась сама.
-     СТРАХОВКА: если экран объявления пропал, хотя сервер всё ещё
-     говорит, что оно активно, — виджет мягко перерисовывает его;
-     не вышло — один раз перезагружает страницу гостя. Если гость
-     закрыл баннер крестиком — страница не трогается. */
-  /* Разклейка: если в тексте накопились копии («Текст Текст…»
-     или «ТекстТекст») — оставляем ровно одну. */
   function dedupeText(s) {
     s = String(s == null ? '' : s);
     var prev;
@@ -1146,12 +1129,9 @@ function startMusicIfAny(notice) {
   function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function toMs(t) {
     t = Number(t) || 0;
-    if (t > 0 && t < 1e12) t = t * 1000; /* секунды -> миллисекунды */
+    if (t > 0 && t < 1e12) t = t * 1000;
     return t;
   }
-  /* normalize возвращает то, что нужно показать сейчас, и заодно
-     запоминает содержимое каждого объявления и закреплённый выбор,
-     чтобы новое объявление не «откатывалось» на предыдущее. */
   function normalize(s) {
     s = s || {};
     var pn = (s.notice && s.notice.active) ? s.notice : null;
@@ -1160,17 +1140,13 @@ function startMusicIfAny(notice) {
     var sigV = pv ? JSON.stringify([pv.videoUrl, pv.text, pv.full, pv.sound, pv.posX, pv.posY, toMs(pv.publishedAt)]) : '';
     var prevP = readStr(LAST_P);
     var prevV = readStr(LAST_V);
-    /* Изменилось содержимое с прошлого опроса? Пустая строка в памяти
-       означает, что раньше этот тип был снят — появление считается
-       изменением. */
     var changedP = !!pn && sigP !== prevP;
     var changedV = !!pv && sigV !== prevV;
     try {
       localStorage.setItem(LAST_P, sigP);
       localStorage.setItem(LAST_V, sigV);
     } catch (e) {}
-    /* Выбираем победителя и закрепляем выбор */
-    var winner = null; /* 'p' — фото, 'v' — видео */
+    var winner = null;
     var stored = readStr(WINNER_KEY);
     if (pn && pv) {
       if (changedP && !changedV) winner = 'p';
@@ -1209,9 +1185,6 @@ function startMusicIfAny(notice) {
     }
     return DEFAULT_NOTICE;
   }
-  /* Принудительная перезагрузка — один раз на каждое новое объявление,
-     чтобы не зациклиться: после перезагрузки та же сигнатура больше
-     не вызывает повторный reload. */
   function forceReload(sig) {
     try {
       if (sessionStorage.getItem('fd_reload_sig') === sig) return;
@@ -1219,28 +1192,19 @@ function startMusicIfAny(notice) {
     } catch (e) {}
     try { location.reload(); } catch (e) {}
   }
-  /* Проверка: на экране реально есть нужный блок? */
   function blockOnScreen(n) {
     if (n.video) return !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
     if (n.closeSite) return !!document.getElementById('fdWidgetShield');
     return !!document.querySelector('[data-fd-notice]');
   }
-  /* Сторож: через 8 секунд после смены проверяем, что на экране
-     реально есть нужный блок. Пропал, хотя сервер всё ещё говорит,
-     что объявление активно, — мягко перерисовываем; не вышло —
-     перезагружаем страницу гостя один раз. Когда публиковать нечего,
-     объявление не показывается вовсе или гость сам закрыл баннер —
-     страница не трогается. */
   function armWatchdog(n, sig) {
     if (!n || !n.active) return;
-    if (n.video && (!n.videoUrl || !n.videoText)) return; /* нечего показывать — не трогаем */
+    if (n.video && (!n.videoUrl || !n.videoText)) return;
     if (!n.video && !n.closeSite && !n.text) return;
     setTimeout(function () {
-      if (sig !== lastSig) return; /* уже применилось что-то новее */
-      if (noticeDismissed) return; /* гость сам закрыл — не трогаем */
+      if (sig !== lastSig) return;
+      if (noticeDismissed) return;
       if (blockOnScreen(n)) return;
-      /* Экран пропал, хотя объявление всё ещё активно: возвращаем
-         его без перезагрузки. */
       try {
         renderNotice(n);
       } catch (e) {
@@ -1262,9 +1226,6 @@ function startMusicIfAny(notice) {
         if (sig === lastSig) return;
         lastSig = sig;
         noticeDismissed = false;
-        /* Музыка сайта глушится, только когда сайт реально закрыт:
-           тёмный экран или видео на весь экран. Сайт снова открыт —
-           музыка вернулась. */
         var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
         if (covered && !prevCovered) pauseSiteMedia();
         if (!covered && prevCovered) resumeSiteMedia();
