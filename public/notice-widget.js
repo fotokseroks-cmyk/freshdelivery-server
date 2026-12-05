@@ -18,6 +18,11 @@
    FIX: id своего экрана изменён (fdWidgetShield), чтобы серверный
    скрипт не находил и не «растягивал» наш блок.
    FIX: сторож снимает чужие серверные экраны без нашей метки.
+   FIX: СЕРВЕРНЫЙ ДУБЛЬ. Сервер вшивает в страницу свой скрипт-щит
+   с тем же id (fdWidgetShield) и каждые 15 секунд добавляет в него
+   ещё один слой текста — отсюда «бесконечное двоение». Виджет теперь
+   распознаёт самозванца (щит с нашим id без нашей метки data-fd-notice)
+   и мгновенно его снимает: и при рендере, и сторожем.
    FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
    что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
    без перезагрузки гостя.
@@ -853,14 +858,14 @@
     fdGen++;
     stopNoticeMusic();
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield');
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield, #fdWidgetShield');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
   }
   function removeOldBlocks() {
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield');
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield, #fdWidgetShield');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
   }
@@ -873,7 +878,11 @@
   function guardShields() {
     try {
       if (!document.querySelector('[data-fd-notice]')) return; /* своего ещё нет — ждём */
-      var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice])');
+      /* Внимание: сервер вшивает свой щит с тем же id fdWidgetShield
+         и каждые 15 секунд доливает в него новый слой текста — отсюда
+         «бесконечное двоение». Снимаем все щиты без нашей метки,
+         включая самозванцев с нашим id. */
+      var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
   }
