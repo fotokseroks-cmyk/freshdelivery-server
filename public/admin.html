@@ -123,7 +123,10 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
 .pv-dot{width:10px;height:10px;border-radius:50%}
 .pv-url{flex:1;background:#fff;border-radius:7px;font-size:11.5px;color:#64748b;padding:4px 10px}
 .preview-box{position:relative;height:300px;background:#0f172a;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.preview-box img.pv-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+/* Умный показ, как на сайте: горизонтальная картинка заливает экран,
+   вертикальная — кадр целиком, края закрывает размытая копия */
+.preview-box .pv-bgblur{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(22px) brightness(.65);transform:scale(1.12);display:none}
+.preview-box img.pv-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
 .pv-overlay{position:absolute;inset:0;background:rgba(15,23,42,.55);display:none;z-index:1}
 .pv-text{position:relative;z-index:2;color:#fff;font-size:20px;font-weight:600;text-align:center;max-width:85%;padding:10px;text-shadow:0 2px 8px rgba(0,0,0,.5);white-space:pre-wrap}
 .pv-empty{color:#94a3b8;font-size:13px;z-index:1;text-align:center}
@@ -197,6 +200,7 @@ aside{background:#f8fafc;padding:16px 14px;overflow-y:auto;border-right:1px soli
         <span class="pv-url">freshdelivery — как это увидит гость</span>
       </div>
       <div class="preview-box" id="pvBox">
+        <div id="pvBgBlur" class="pv-bgblur"></div>
         <img id="pvBgImg" class="pv-bg" alt="">
         <div id="pvOverlay" class="pv-overlay"></div>
         <div id="pvText" class="pv-text"></div>
@@ -682,9 +686,25 @@ function updatePreview(){
   t.style.transform='translate('+x+'px,'+y+'px)';
   e.style.display=text.trim()?'none':'block';
   var bi=document.getElementById('pvBgImg');
+  var bl=document.getElementById('pvBgBlur');
   var src=document.getElementById('bgImg').src;
-  if(src){bi.src=src;bi.style.display='block';}
-  else{bi.removeAttribute('src');bi.style.display='none';}
+  /* Умный показ, как на сайте у гостя: горизонтальная картинка —
+     заливает весь экран без полей, вертикальная — кадр целиком,
+     а края закрывает размытая копия. */
+  function fitBg(){
+    if(!bi.naturalWidth)return;
+    var horizontal=bi.naturalWidth>=bi.naturalHeight;
+    bi.style.objectFit=horizontal?'cover':'contain';
+    bl.style.display=horizontal?'none':'block';
+  }
+  if(src){
+    bi.src=src;bi.style.display='block';
+    bl.style.backgroundImage='url("'+src+'")';
+    if(bi.complete)fitBg();else bi.onload=fitBg;
+  }else{
+    bi.removeAttribute('src');bi.style.display='none';
+    bl.style.display='none';bl.style.backgroundImage='';
+  }
   box.style.background=src?'#0f172a':pvBgColor();
   document.getElementById('pvOverlay').style.display=document.getElementById('nfull').checked?'block':'none';
 }
