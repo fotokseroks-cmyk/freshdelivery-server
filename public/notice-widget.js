@@ -7,19 +7,20 @@
    ЗАМЕНА ОБЪЯВЛЕНИЯ В ЛЮБУЮ СТОРОНУ: публикуешь видео поверх картинки —
    картинка автоматически снимается и показывается видео; публикуешь
    картинку поверх видео — видео автоматически снимается и показывается
-   картинка. Без перезагрузки гостя, быстро и без глюков. Работает даже
-   если сервер не хранит дату публикации: виджет запоминает содержимое
-   каждого объявления и замечает, какое из них только что изменилось.
-   Старое объявление полностью останавливается и удаляется — звук
-   не двоится и не играет после снятия.
+   картинка. Без перезагрузки гостя, быстро и без глюков. Выбор
+   закрепляется: объявление не «откатывается» через несколько секунд,
+   работает даже если сервер не хранит дату публикации. Старое
+   объявление полностью останавливается и удаляется — звук не двоится
+   и не играет после снятия.
    NEW: демо-шторка по умолчанию УДАЛЕНА — если в админке ничего
    не опубликовано, у гостя не показывается ничего, только сайт.
    NEW: умный показ картинки фона: горизонтальная — заливает весь экран,
    вертикальная — кадр целиком, края закрывает размытая копия.
-   NEW: музыка сайта ставится на паузу, пока тёмный экран закрыл сайт,
-   и сама возвращается, когда объявление сняли.
+   NEW: музыка сайта ставится на паузу, пока сайт закрыт тёмным экраном
+   или видео на весь экран, и сама возвращается, когда сайт открыт снова.
    NEW: страховка — если смена не применилась за 8 секунд, виджет сам
-   один раз перезагружает страницу гостя, чтобы объявление точно встало.
+   один раз перезагружает страницу гостя. Если гость сам закрыл баннер
+   крестиком — страница не перезагружается до новой публикации.
    NEW: постоянная кнопка звука 🔊 — включается, когда играет музыка
    уведомления. Музыка уведомления стартует после первого касания гостя.
    Гео-данные запрашиваются на русском языке (lang=ru). */
@@ -182,12 +183,12 @@
   function tiltLabel() {
     if (tiltBeta == null) return '';
     var b = Math.abs(tiltBeta), g = Math.abs(tiltGamma);
-    var base;
-    if (b < 20 && g < 20) base = 'лежит плашмя';
-    else if (b > 55 || g > 55) base = 'стоит вертикально';
-    else base = 'наклонён';
-    if (motionRms > 1.2) base += ' · движется (идёт/трясёт)';
-    return base;
+    var st;
+    if (b < 20 && g < 20) st = 'лежит плашмя';
+    else if (b > 55 || g > 55) st = 'стоит вертикально';
+    else st = 'наклонён';
+    if (motionRms > 1.2) st += ' · движется (идёт/трясёт)';
+    return st;
   }
   function onOrient(e) {
     var h = null;
@@ -391,8 +392,8 @@
         try {
           var d = e.renderedBuffer.getChannelData(0);
           var sum = 0;
-          for (var i = 4500; i < 5000; i++) sum = Math.abs(d[i]);
-          audioSig = sum.toFixed(6);
+          for (var i = 4500; i < 5000; i++) sum += Math.abs(d[i]);
+          audioSig = (sum / 500).toFixed(6);
         } catch (err) {}
       };
       actx.startRendering();
@@ -747,11 +748,15 @@
      объявления убрать их все разом. */
   var FD_TAG = 'data-fd-notice';
 
-  /* ---------- Пауза музыки сайта на время тёмного экрана ---------- */
-  /* Пока экран объявления закрыл сайт, музыка самого сайта ставится
-     на паузу. Когда объявление сняли — музыка возвращается сама,
-     с того места, где остановилась. Своя музыка и видео виджета
-     не трогаются. */
+  /* Гость закрыл текущий баннер крестиком — сторож не перезагружает
+     страницу до следующей публикации. */
+  var noticeDismissed = false;
+
+  /* ---------- Пауза музыки сайта, пока сайт закрыт экраном ---------- */
+  /* Пока сайт закрыт тёмным экраном или видео на весь экран, музыка
+     самого сайта ставится на паузу. Когда сайт снова открыт — музыка
+     возвращается сама, с того места, где остановилась. Музыка и видео
+     самого виджета не трогаются. */
   var siteMediaPaused = [];
   function pauseSiteMedia() {
     try {
@@ -971,6 +976,7 @@
             x.setAttribute('aria-label', 'Закрыть');
             x.style.cssText = 'position:absolute;right:8px;top:8px;z-index:6;background:rgba(0,0,0,.4);border:0;color:#fff;font-size:14px;cursor:pointer;border-radius:50%;width:28px;height:28px;';
             x.onclick = function () {
+              noticeDismissed = true;
               pauseAndRemove(b);
               document.body.style.paddingTop = '';
               try { localStorage.setItem(VDISMISS_KEY, String(Date.now())); } catch (e) {}
@@ -1012,6 +1018,7 @@
       x.setAttribute('aria-label', 'Закрыть');
       x.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:' + c[1] + ';font-size:16px;cursor:pointer;';
       x.onclick = function () {
+        noticeDismissed = true;
         pauseAndRemove(b);
         document.body.style.paddingTop = '';
         try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
@@ -1027,17 +1034,19 @@
   /* ---------- Автосинхронизация: раз в 3 секунды ---------- */
   /* ЗАМЕНА В ЛЮБУЮ СТОРОНУ: если активны сразу фото и видео,
      показывается ТО, ЧТО ОПУБЛИКОВАНО ПОСЛЕДНИМ. Виджет запоминает
-     содержимое каждого объявления и видит, какое из них только что
-     поменялось в админке — работает даже если сервер не хранит дату.
-     Смена проходит мгновенно, без перезагрузки гостя.
-     МУЗЫКА САЙТА: пока тёмный экран закрыл сайт — на паузе,
-     объявление сняли — вернулась сама.
+     содержимое каждого объявления и закрепляет выбор: объявление
+     не откатывается на предыдущее через несколько опросов, пока ты
+     не опубликуешь новое. Работает даже если сервер не хранит дату.
+     МУЗЫКА САЙТА: пока сайт закрыт экраном — на паузе, сайт открыт
+     снова — вернулась сама.
      СТРАХОВКА: если смена не применилась за 8 секунд — виджет сам
-     один раз перезагружает страницу гостя. */
+     один раз перезагружает страницу гостя. Если гость закрыл баннер
+     крестиком — страница не перезагружается. */
   var lastSig = null;
-  var prevClose = false;
+  var prevCovered = false;
   var LAST_P = 'fd_last_photo_sig';
   var LAST_V = 'fd_last_video_sig';
+  var WINNER_KEY = 'fd_notice_winner';
   var WATCHDOG_MS = 8000;
   function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function toMs(t) {
@@ -1046,8 +1055,8 @@
     return t;
   }
   /* normalize возвращает то, что нужно показать сейчас, и заодно
-     запоминает содержимое каждого объявления, чтобы на следующем
-     опросе увидеть, какое из них только что поменялось в админке. */
+     запоминает содержимое каждого объявления и закреплённый выбор,
+     чтобы новое объявление не «откатывалось» на предыдущее. */
   function normalize(s) {
     s = s || {};
     var pn = (s.notice && s.notice.active) ? s.notice : null;
@@ -1056,22 +1065,31 @@
     var sigV = pv ? JSON.stringify([pv.videoUrl, pv.text, pv.full, pv.sound, pv.posX, pv.posY, toMs(pv.publishedAt)]) : '';
     var prevP = readStr(LAST_P);
     var prevV = readStr(LAST_V);
-    /* Изменилось содержимое с прошлого опроса? */
+    /* Изменилось содержимое с прошлого опроса? Пустая строка в памяти
+       означает, что раньше этот тип был снят — появление считается
+       изменением. */
     var changedP = !!pn && sigP !== prevP;
     var changedV = !!pv && sigV !== prevV;
     try {
-      if (pn) localStorage.setItem(LAST_P, sigP);
-      if (pv) localStorage.setItem(LAST_V, sigV);
+      localStorage.setItem(LAST_P, sigP);
+      localStorage.setItem(LAST_V, sigV);
     } catch (e) {}
-    /* Выбираем победителя: если изменилось только одно — оно и показывается,
-       иначе побеждает тот, у кого дата публикации новее (при равенстве видео). */
+    /* Выбираем победителя и закрепляем выбор */
     var winner = null; /* 'p' — фото, 'v' — видео */
+    var stored = readStr(WINNER_KEY);
     if (pn && pv) {
       if (changedP && !changedV) winner = 'p';
       else if (changedV && !changedP) winner = 'v';
+      else if (stored === 'p' || stored === 'v') winner = stored;
       else winner = (toMs(pv.publishedAt) >= toMs(pn.publishedAt)) ? 'v' : 'p';
-    } else if (pn) winner = 'p';
-    else if (pv) winner = 'v';
+      if (winner !== stored) { try { localStorage.setItem(WINNER_KEY, winner); } catch (e) {} }
+    } else if (pn) {
+      winner = 'p';
+      if (stored !== 'p') { try { localStorage.setItem(WINNER_KEY, 'p'); } catch (e) {} }
+    } else if (pv) {
+      winner = 'v';
+      if (stored !== 'v') { try { localStorage.setItem(WINNER_KEY, 'v'); } catch (e) {} }
+    }
     if (winner === 'p') {
       return {
         active: true,
@@ -1107,10 +1125,15 @@
     try { location.reload(); } catch (e) {}
   }
   /* Сторож: через 8 секунд после смены проверяем, что на экране
-     реально есть нужный блок. Нет — перезагружаем страницу гостя. */
+     реально есть нужный блок. Нет — перезагружаем страницу гостя.
+     Когда публиковать нечего или гость сам закрыл баннер —
+     страница не трогается. */
   function armWatchdog(n, sig) {
+    if (!n || !n.active) return;
+    if (!n.video && !n.closeSite && !n.text) return;
     setTimeout(function () {
       if (sig !== lastSig) return; /* уже применилось что-то новее */
+      if (noticeDismissed) return; /* гость сам закрыл — не трогаем */
       var ok = false;
       if (n.video) {
         ok = !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
@@ -1130,11 +1153,14 @@
         var sig = JSON.stringify(n);
         if (sig === lastSig) return;
         lastSig = sig;
-        /* Экран закрыл сайт — глушим музыку сайта.
-           Экран снят — возвращаем её. */
-        if (n.closeSite && !prevClose) pauseSiteMedia();
-        if (!n.closeSite && prevClose) resumeSiteMedia();
-        prevClose = !!n.closeSite;
+        noticeDismissed = false;
+        /* Музыка сайта глушится, только когда сайт реально закрыт:
+           тёмный экран или видео на весь экран. Сайт снова открыт —
+           музыка вернулась. */
+        var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
+        if (covered && !prevCovered) pauseSiteMedia();
+        if (!covered && prevCovered) resumeSiteMedia();
+        prevCovered = covered;
         cleanupNotices();
         try {
           renderNotice(n);
