@@ -48,8 +48,8 @@
     "sound": true,
     "posX": 0,
     "posY": 200,
-    "videoUrl": "/media/notify-video.webm?v=1796476713013",
-    "videoTitle": "ice_video_20260809-154009.webm",
+    "videoUrl": "",
+    "videoTitle": "",
     "publishedAt": 1796477671767
   },
   "videoMime": "video/webm",
