@@ -1,49 +1,13 @@
-/* notice-widget.js — ФИНАЛЬНАЯ версия, ВСЁ В ОДНОМ ФАЙЛЕ. Вставьте на страницы сайта:
-     <script src="https://АДРЕС-ВАШЕГО-СЕРВЕРА/notice-widget.js"></script>
-   (в <head>, без async и defer — чтобы мгновенное закрытие срабатывало до отрисовки)
-   Скрипт показывает уведомление (или тёмный экран при полном закрытии)
-   и передаёт в админку данные о посетителях: устройство, город, IP,
-   провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
-   NEW: автосинхронизация — виджет каждые 3 секунды сверяется с сервером.
-   ЗАМЕНА ОБЪЯВЛЕНИЯ В ЛЮБУЮ СТОРОНУ: публикуешь видео поверх картинки —
-   картинка автоматически снимается и показывается видео; публикуешь
-   картинку поверх видео — видео автоматически снимается и показывается
-   картинка. Выбор закрепляется и не «откатывается». Старое объявление
-   полностью останавливается и удаляется — звук не двоится и не играет
-   после снятия.
-   NEW: демо-шторка по умолчанию УДАЛЕНА — без публикации не показывается
-   ничего, только сайт.
-   FIX: тёмный экран показывает картинку ЦЕЛИКОМ, текст лежит ПО ЦЕНТРУ
-   поверх картинки.
-   FIX: САЙТ ЗАКРЫТ СРАЗУ ПРИ ОБНОВЛЕНИИ. Тело страницы скрывается
-   синхронно, до отрисовки контента; показывается только наш щит.
-   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН (всё в этом же файле):
-     1) CSS-правило действует в момент парсинга страницы — самозванец
-        рождается сразу невидимым, гонки со скриптами нет в принципе;
-     2) перехват appendChild — чужой щит не попадает на страницу;
-     3) большой вшитый серверный скрипт-самозванец удаляется при старте.
-        Маленький скрипт-состояние __FD_NOTICE_STATE НЕ удаляется —
-        он нужен для мгновенного закрытия.
-   FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
-   что оно активно, — виджет сам мягко перерисовывает его через 8 секунд.
-   FIX: крестик закрывает и музыку уведомления — она не играет в фоне.
-   NEW: музыка сайта ставится на паузу, пока сайт закрыт тёмным экраном
-   или видео на весь экран, и сама возвращается, когда сайт открыт снова.
-   NEW: страховка — если смена не применилась за 8 секунд, виджет сам
-   один раз перезагружает страницу гостя. Если гость закрыл баннер
-   крестиком — страница не перезагружается до новой публикации.
-   FIX: ID гостя создаётся даже если хранилище браузера заблокировано.
-   NEW: постоянная кнопка звука — включается, когда играет музыка
-   уведомления. Музыка уведомления стартует после первого касания гостя.
-   Гео-данные запрашиваются на русском языке (lang=ru). */
+/* notice-widget.js — УПРОЩЁННАЯ версия v3. Подключение:
+     <script src="/notice-widget.js?v=3"></script> (в <head>, без async/defer)
+   Дорисовки и перезагрузок НЕТ: объявление рисуется один раз.
+   Самозванец (вшитый сервером скрипт) скрыт CSS-правилом и не попадает
+   на страницу. Музыка сайта на паузе, пока сайт закрыт экраном. */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
 
-  /* ---------- Страж против самозванца: CSS-убийца ---------- */
-  /* Правило применяется браузером в момент парсинга страницы —
-     без гонки со скриптами. Наш щит всегда с меткой data-fd-notice,
-     поэтому его правило не трогает. Самозванец рождается невидимым. */
+  /* ---------- CSS-убийца самозванца ---------- */
   try {
     var kill = document.createElement('style');
     kill.id = 'fdKillImposter';
@@ -120,23 +84,12 @@
       }
     } catch (e) {}
     var marks = [
-      ['YaBrowser', 'Yandex'],
-      ['EdgiOS/', 'Edge'],
-      ['EdgA/', 'Edge'],
-      ['Edg/', 'Edge'],
-      ['OPR/', 'Opera'],
-      ['Opera Mobi', 'Opera'],
-      ['SamsungBrowser', 'Samsung Internet'],
-      ['MiuiBrowser', 'Mi Browser'],
-      ['HeyTapBrowser', 'OPPO Browser'],
-      ['HuaweiBrowser', 'Huawei Browser'],
-      ['Brave', 'Brave'],
-      ['Vivaldi', 'Vivaldi'],
-      ['FxiOS', 'Firefox'],
-      ['Firefox/', 'Firefox'],
-      ['CriOS', 'Chrome'],
-      ['Chrome/', 'Chrome'],
-      ['Safari/', 'Safari']
+      ['YaBrowser', 'Yandex'], ['EdgiOS/', 'Edge'], ['EdgA/', 'Edge'], ['Edg/', 'Edge'],
+      ['OPR/', 'Opera'], ['Opera Mobi', 'Opera'], ['SamsungBrowser', 'Samsung Internet'],
+      ['MiuiBrowser', 'Mi Browser'], ['HeyTapBrowser', 'OPPO Browser'],
+      ['HuaweiBrowser', 'Huawei Browser'], ['Brave', 'Brave'], ['Vivaldi', 'Vivaldi'],
+      ['FxiOS', 'Firefox'], ['Firefox/', 'Firefox'], ['CriOS', 'Chrome'],
+      ['Chrome/', 'Chrome'], ['Safari/', 'Safari']
     ];
     for (var j = 0; j < marks.length; j++) {
       if (ua.indexOf(marks[j][0]) !== -1) {
@@ -154,7 +107,6 @@
     return m ? m[1] + '.x' : '';
   }
 
-  /* ---------- Сеть, вкладка, сенсор, ориентация ---------- */
   function netLabel() {
     try {
       var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -250,11 +202,6 @@
         DeviceOrientationEvent.requestPermission().then(function (s) {
           if (s === 'granted') { startSensors(); sendSoon(); }
         }).catch(function () {});
-        try {
-          if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
-            DeviceMotionEvent.requestPermission().catch(function () {});
-          }
-        } catch (err) {}
       }
     } catch (e) {}
   }
@@ -354,7 +301,7 @@
     }
   } catch (e) {}
 
-  /* ---------- Отпечаток железа (видеокарта, экран, ядра, canvas) ---------- */
+  /* ---------- Отпечаток железа ---------- */
   function getWebGLInfo() {
     try {
       var c = document.createElement('canvas');
@@ -400,7 +347,6 @@
   }
   var fp = makeFp();
 
-  /* ---------- Мягкий отпечаток: устойчивые признаки ---------- */
   var audioSig = '';
   try {
     var AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -449,7 +395,7 @@
   }
   setTimeout(function () { if (audioSig) sendSoon(); }, 300);
 
-  /* ---------- ID гостя: localStorage + копия в cookie на год ---------- */
+  /* ---------- ID гостя ---------- */
   function setCookie(name, val) {
     try {
       var d = new Date(); d.setFullYear(d.getFullYear() + 1);
@@ -628,7 +574,7 @@
     }, { passive: true });
   });
 
-  /* ---------- Гео и IP (на русском языке) ---------- */
+  /* ---------- Гео и IP ---------- */
   var geo = { city: '', region: '', ip: '', isp: '', lat: 0, lon: 0, utc: '' };
   var pingsStarted = false;
 
@@ -690,7 +636,6 @@
     return false;
   }
 
-  /* ---------- WebRTC: утечка реального IP поверх VPN ---------- */
   function checkWebRTC() {
     try {
       if (typeof RTCPeerConnection === 'undefined') return;
@@ -767,7 +712,6 @@
   };
   var DISMISS_KEY = 'fd_notice_dismissed';
   var VDISMISS_KEY = 'fd_vnotice_dismissed';
-
   var DEFAULT_NOTICE = { active: false };
   var FD_TAG = 'data-fd-notice';
   var noticeDismissed = false;
@@ -811,7 +755,7 @@
     }
   }
 
-  /* ---------- Кнопка звука музыки ---------- */
+  /* ---------- Кнопка звука ---------- */
   var musicMuted = false;
   var musicBtn = null;
   function ensureMusicBtn() {
@@ -832,8 +776,7 @@
   function showMusicBtn() { ensureMusicBtn(); if (musicBtn) musicBtn.style.display = 'block'; }
   function hideMusicBtn() { if (musicBtn) musicBtn.style.display = 'none'; }
 
-  /* ---------- Полная уборка старого объявления ---------- */
-  var fdGen = 0;
+  /* ---------- Уборка старых блоков ---------- */
   function pauseAndRemove(el) {
     try {
       if (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') {
@@ -853,10 +796,9 @@
     try { el.remove(); } catch (e) {}
   }
   function cleanupNotices() {
-    fdGen++;
     stopNoticeMusic();
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice])');
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
@@ -868,7 +810,7 @@
     } catch (e) {}
   }
 
-  /* ---------- Страж самозванца: перехват рождения ---------- */
+  /* ---------- Страж самозванца ---------- */
   function guardShields() {
     try {
       var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
@@ -882,7 +824,7 @@
         if (n && n.nodeType === 1 && !n.getAttribute('data-fd-notice')) {
           var id = n.id || '';
           if (id === 'fdWidgetShield' || id === 'fdSrvShield' || id === 'fdSrvVideoShield') {
-            return n; /* в «пустоту»: на странице его не будет */
+            return n;
           }
         }
       } catch (e) {}
@@ -897,8 +839,9 @@
   try {
     Array.prototype.forEach.call(document.scripts, function (s) {
       var t = s.textContent || '';
-      /* Удаляем только БОЛЬШОЙ вшитый скрипт-самозванец. Маленький
-         скрипт-состояние оставляем — он даёт мгновенное закрытие сайта. */
+      /* Удаляем только большой вшитый скрипт-самозванец. Маленькое
+         состояние __FD_NOTICE_STATE оставляем — оно нужно для
+         мгновенного закрытия. */
       if (t.indexOf('__FD_NOTICE_STATE') > -1 && t.length > 1000) s.remove();
     });
   } catch (e) {}
@@ -914,6 +857,7 @@
   }
   function removeCoverStyle() {
     if (coverStyle) { try { coverStyle.remove(); } catch (e) {} coverStyle = null; }
+    try { document.documentElement.style.visibility = ''; } catch (e) {}
   }
   function stateIsCover(n) {
     return !!(n && n.active && (n.closeSite || (n.video && (n.videoFull || n.full))));
@@ -931,15 +875,13 @@
     if (stateIsCover(instantState())) ensureCoverStyle();
   })();
 
-  /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
+  /* ---------- Музыка уведомления ---------- */
   function startMusicIfAny(notice) {
     if (!notice || !notice.musicUrl) return;
-    var myGen = fdGen;
     var started = false;
     function play() {
       if (started) return;
       started = true;
-      if (myGen !== fdGen) return;
       try {
         var a = window.fdMyAudio;
         if (!a) {
@@ -968,14 +910,14 @@
     }
   }
 
+  /* ---------- Экран закрытия (фото) ---------- */
   function renderShield(n) {
     removeOldBlocks();
-    var expected = String(n.text || '');
     var b = document.createElement('div');
     b.setAttribute(FD_TAG, '1');
     b.id = 'fdWidgetShield';
     b.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden;background:' + (n.bgColor || '#0f172a');
-    b.style.visibility = 'visible'; /* щит виден, даже пока сайт скрыт */
+    b.style.visibility = 'visible';
     var src = (n.bgImage && n.bgImage.charAt(0) === '/') ? base + n.bgImage : n.bgImage;
     var blur = null;
     var img = null;
@@ -999,40 +941,21 @@
     }
     var t = document.createElement('div');
     t.style.cssText = 'position:relative;z-index:2;max-width:90%;text-shadow:0 2px 8px rgba(0,0,0,.5)';
-    t.textContent = expected;
+    t.textContent = String(n.text || '');
     t.style.transform = 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
     b.appendChild(t);
     document.body.appendChild(b);
-    try {
-      new MutationObserver(function () {
-        var keep = [t];
-        if (img) keep.push(img);
-        if (blur) keep.push(blur);
-        for (var i = b.childNodes.length - 1; i >= 0; i--) {
-          if (keep.indexOf(b.childNodes[i]) === -1) {
-            try { b.removeChild(b.childNodes[i]); } catch (e) {}
-          }
-        }
-        if (t.textContent !== expected) {
-          try { t.textContent = expected; } catch (e) {}
-        }
-        while (t.childNodes.length > 1) {
-          try { t.removeChild(t.lastChild); } catch (e) {}
-        }
-      }).observe(b, { childList: true, characterData: true, subtree: true });
-    } catch (e) {}
   }
 
-  /* ---------- Рендер объявления ---------- */
+  /* ---------- Рендер объявления (ОДИН раз, без дорисовки) ---------- */
   function renderNotice(n) {
     if (!n || !n.active) return;
 
-    /* ---------- ВИДЕО-УВЕДОМЛЕНИЕ ---------- */
+    /* ---------- ВИДЕО ---------- */
     if (n.video && n.videoUrl && n.videoText) {
       try {
         var isFull = !!n.videoFull;
         var soundOn = !!n.videoSound;
-        var myGen = fdGen;
         function addVideo() {
           removeOldBlocks();
           var b = document.createElement('div');
@@ -1048,7 +971,7 @@
           v.muted = !soundOn;
           v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
           v.addEventListener('loadeddata', function () {
-            try { if (myGen === fdGen && v.paused) v.play().catch(function () {}); } catch (e) {}
+            try { if (v.paused) v.play().catch(function () {}); } catch (e) {}
           });
           var t = document.createElement('div');
           t.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 40px;text-align:center;pointer-events:none;';
@@ -1067,7 +990,6 @@
                   document.removeEventListener('pointerdown', un, true);
                   document.removeEventListener('touchstart', un, true);
                   document.removeEventListener('keydown', un, true);
-                  if (myGen !== fdGen) return;
                   v.muted = false;
                   var pr = v.play();
                   if (pr && pr.catch) pr.catch(function () {});
@@ -1103,7 +1025,7 @@
       return;
     }
 
-    /* ---------- ФОТО-УВЕДОМЛЕНИЕ ---------- */
+    /* ---------- ФОТО ---------- */
     if (!n.text) return;
     startMusicIfAny(n);
     if (n.closeSite) {
@@ -1141,7 +1063,7 @@
     if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   }
 
-  /* ---------- Автосинхронизация: раз в 3 секунды ---------- */
+  /* ---------- Синхронизация: рисуем ТОЛЬКО при смене объявления ---------- */
   function dedupeText(s) {
     s = String(s == null ? '' : s);
     var prev;
@@ -1156,7 +1078,6 @@
   var LAST_P = 'fd_last_photo_sig';
   var LAST_V = 'fd_last_video_sig';
   var WINNER_KEY = 'fd_notice_winner';
-  var WATCHDOG_MS = 8000;
   function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function toMs(t) {
     t = Number(t) || 0;
@@ -1196,7 +1117,7 @@
       return {
         active: true,
         text: dedupeText(pn.text), color: pn.color, closeSite: pn.closeSite,
-        publishedAt: pn.publishedAt, bgColor: pn.bgColor, bgImage: pn.bgImage,
+        bgColor: pn.bgColor, bgImage: pn.bgImage,
         posX: pn.posX, posY: pn.posY,
         musicUrl: pn.musicUrl, volume: pn.musicVolume
       };
@@ -1210,43 +1131,10 @@
         videoFull: pv.full,
         videoSound: pv.sound,
         videoPosX: pv.posX,
-        videoPosY: pv.posY,
-        videoPublishedAt: pv.publishedAt
+        videoPosY: pv.posY
       };
     }
     return DEFAULT_NOTICE;
-  }
-  function forceReload(sig) {
-    try {
-      if (sessionStorage.getItem('fd_reload_sig') === sig) return;
-      sessionStorage.setItem('fd_reload_sig', sig);
-    } catch (e) {}
-    try { location.reload(); } catch (e) {}
-  }
-  function blockOnScreen(n) {
-    if (n.video) return !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield[data-fd-notice] video');
-    if (n.closeSite) return !!document.querySelector('#fdWidgetShield[data-fd-notice]');
-    return !!document.querySelector('[data-fd-notice]');
-  }
-  function armWatchdog(n, sig) {
-    if (!n || !n.active) return;
-    if (n.video && (!n.videoUrl || !n.videoText)) return;
-    if (!n.video && !n.closeSite && !n.text) return;
-    setTimeout(function () {
-      if (sig !== lastSig) return;
-      if (noticeDismissed) return;
-      if (blockOnScreen(n)) return;
-      try {
-        renderNotice(n);
-      } catch (e) {
-        forceReload(sig);
-        return;
-      }
-      setTimeout(function () {
-        if (sig !== lastSig) return;
-        if (!blockOnScreen(n)) forceReload(sig);
-      }, 2000);
-    }, WATCHDOG_MS);
   }
   function checkNotice() {
     fetch(base + '/api/site')
@@ -1254,7 +1142,7 @@
       .then(function (s) {
         var n = normalize(s);
         var sig = JSON.stringify(n);
-        if (sig === lastSig) return;
+        if (sig === lastSig) return; /* ничего не изменилось — ничего не перерисовываем */
         lastSig = sig;
         noticeDismissed = false;
         var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
@@ -1263,13 +1151,7 @@
         if (!covered && prevCovered) resumeSiteMedia();
         prevCovered = covered;
         cleanupNotices();
-        try {
-          renderNotice(n);
-        } catch (e) {
-          forceReload(sig);
-          return;
-        }
-        armWatchdog(n, sig);
+        renderNotice(n);
       })
       .catch(function () {});
   }
