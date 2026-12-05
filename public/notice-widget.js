@@ -29,10 +29,9 @@
    NEW: музыка уведомления играет после первого касания гостя.
    NEW: умный показ картинки фона: горизонтальная — заливает весь экран,
    вертикальная — кадр целиком, края закрывает размытая копия.
-   FIX: смена объявления приходит гостю сразу — виджет берёт объявление
-   прямо из /api/site (там всегда актуальные данные) и сам рисует
-   тёмный экран с картинкой, не полагаясь на версию, впечатанную
-   в HTML при загрузке страницы. Обновление — каждые 5 секунд.
+   FIX: если активны сразу фото и видео уведомление, показывается то,
+   что опубликовано ПОЗЖЕ: видео поверх картинки заменяет её,
+   и звук не остаётся висеть под невидимым экраном.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -979,8 +978,6 @@
     if (!n.text) return;
     startMusicIfAny(n);
     if (n.closeSite) {
-      /* Полное закрытие сайта: тёмный экран с картинкой (умный показ)
-         или просто цвет фона, если картинки нет. */
       if (document.body) renderShield(n);
       else document.addEventListener('DOMContentLoaded', function () { renderShield(n); });
       return;
@@ -1018,34 +1015,47 @@
 
   /* ---------- Автосинхронизация: раз в 5 секунд ---------- */
   /* Виджет берёт объявление прямо из /api/site — там всегда актуальные
-     данные, включая картинку и видео. При каждой смене старое объявление
+     данные. Если активны сразу фото и видео — показывается то,
+     что опубликовано ПОЗЖЕ. При каждой смене старое объявление
      полностью убирается (со остановкой звука) и рисуется новое —
      без перезагрузки страницы гостем. */
   var lastSig = null;
   function normalize(s) {
     s = s || {};
-    if (s.notice && s.notice.active) {
-      var n = s.notice;
+    /* Активными могут быть сразу фото и видео уведомление.
+       Показываем то, что опубликовано ПОЗЖЕ: публикуешь видео поверх
+       картинки — видео заменяет картинку, и наоборот. */
+    var pn = (s.notice && s.notice.active) ? s.notice : null;
+    var pv = (s.vnotice && s.vnotice.active) ? s.vnotice : null;
+    function ms(t) {
+      t = Number(t) || 0;
+      if (t > 0 && t < 1e12) t = t * 1000; /* секунды -> миллисекунды */
+      return t;
+    }
+    if (pn && pv) {
+      if (ms(pv.publishedAt) >= ms(pn.publishedAt)) pn = null;
+      else pv = null;
+    }
+    if (pn) {
       return {
         active: true,
-        text: n.text, color: n.color, closeSite: n.closeSite,
-        publishedAt: n.publishedAt, bgColor: n.bgColor, bgImage: n.bgImage,
-        posX: n.posX, posY: n.posY,
-        musicUrl: n.musicUrl, volume: n.musicVolume
+        text: pn.text, color: pn.color, closeSite: pn.closeSite,
+        publishedAt: pn.publishedAt, bgColor: pn.bgColor, bgImage: pn.bgImage,
+        posX: pn.posX, posY: pn.posY,
+        musicUrl: pn.musicUrl, volume: pn.musicVolume
       };
     }
-    if (s.vnotice && s.vnotice.active) {
-      var v = s.vnotice;
+    if (pv) {
       return {
         active: true,
         video: true,
-        videoUrl: v.videoUrl,
-        videoText: v.text,
-        videoFull: v.full,
-        videoSound: v.sound,
-        videoPosX: v.posX,
-        videoPosY: v.posY,
-        videoPublishedAt: v.publishedAt
+        videoUrl: pv.videoUrl,
+        videoText: pv.text,
+        videoFull: pv.full,
+        videoSound: pv.sound,
+        videoPosX: pv.posX,
+        videoPosY: pv.posY,
+        videoPublishedAt: pv.publishedAt
       };
     }
     return DEFAULT_NOTICE;
