@@ -1,5 +1,11 @@
 /* freshdelivery-server — версия на Express.
-   Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне. */
+   Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
+   FIX v2: index.html теперь один — в корне репозитория. Папочная копия
+   (public/index.html) больше не участвует и её можно удалить.
+   FIX v2: перед отправкой гостю сервер сам вырезает старый сниппет
+   скрытия (__FD_NOTICE_STATE), если он где-то остался, и выставляет
+   свежую версию виджета ?v=4. Правки в index.html больше не могут
+   навредить странице. */
 'use strict';
 const express = require('express');
 const path = require('path');
@@ -17,16 +23,19 @@ require('./server-admin')(app);
 /* Здоровье для проверки */
 app.get('/health', (req, res) => res.json({ ok: true }));
 
-/* Статика: admin.html, notice-widget.js и сайт из public/ */
+/* Статика: admin.html, notice-widget.js и медиа из public/ */
 app.use(express.static(path.join(__dirname, 'public')));
 
-/* Главная страница из корня, со вставкой виджета, если его нет в файле */
+/* Главная страница из корня: чистим сниппет, выставляем ?v=4,
+   вставляем виджет, если его нет в файле */
 let INDEX = null;
 function getIndex() {
   if (!INDEX) {
     let html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    html = html.replace(/<script[^>]*>[\s\S]*?__FD_NOTICE_STATE[\s\S]*?<\/script>/g, '');
+    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=4');
     if (!html.includes('notice-widget.js')) {
-      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js"></script></body>');
+      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=4"></script></body>');
     }
     INDEX = html;
   }
@@ -39,5 +48,5 @@ app.get('/index.html', (req, res) => res.type('html').send(getIndex()));
 app.listen(PORT, () => {
   console.log('Сервер запущен');
   console.log('Админка:   ' + BASE + '/admin.html');
-  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js"></script>');
+  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js?v=4"></script>');
 });
