@@ -1,15 +1,17 @@
 [
   {
-    "id": "vmxanc14d1pg1qx",
+    "id": "vmxart8pvu9nazx",
     "ids": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
       "vmxalgphe9fvkzj",
       "vmxalxw9ygbqn1p",
       "vmxamxvi5jajyew",
-      "vmxanc14d1pg1qx"
+      "vmxanc14d1pg1qx",
+      "vmxarefmfw1a2iy",
+      "vmxart8pvu9nazx"
     ],
-    "visits": 1,
+    "visits": 2,
     "firstSeen": 1796482680664,
     "pages": [
       {
@@ -139,21 +141,23 @@
     "tzo": 180,
     "browserCountry": "RU",
     "net": "4G / быстрый · ≈10 Мбит/с",
-    "tabActive": "Свернул сайт / ушёл",
+    "tabActive": "Вкладка активна",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru-RU, ru, en-US, en",
-    "adblock": "Не обнаружен",
+    "adblock": "Проверяем…",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796494366601,
+    "lastSeen": 1796496822612,
     "connectionIp": "194.71.227.103",
     "prevIds": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
       "vmxalgphe9fvkzj",
       "vmxalxw9ygbqn1p",
-      "vmxamxvi5jajyew"
+      "vmxamxvi5jajyew",
+      "vmxanc14d1pg1qx",
+      "vmxarefmfw1a2iy"
     ],
     "identVia": "fp",
     "ipMismatch": true
