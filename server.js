@@ -1,7 +1,9 @@
 /* freshdelivery-server — версия на Express.
    Файлы: sw.js (сторож), server-admin.js (API), public/ (admin.html, notice-widget.js), index.html.
-   v6.6: проверка публикации идёт по внутреннему адресу (мгновенно);
-   если проверка не прошла — сайт считается ЗАКРЫТЫМ (заглушка вместо сайта).
+   v6.7: проверка публикации по внутреннему адресу (мгновенно);
+   если проверка не прошла — сайт считается ЗАКРЫТЫМ;
+   заглушка сама опрашивает сервер каждые 1,5 сек и перезагружается,
+   когда публикация снята — сайт открывается за 1,5–3 секунды.
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
@@ -81,7 +83,25 @@ const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">'
   '<title>FreshDelivery</title>' +
   '<style>body{margin:0;min-height:100vh;background:#0d1117;' +
   'font-family:Arial,sans-serif}</style></head>' +
-  '<body><script src="' + BASE + '/notice-widget.js?v=6"></script></body></html>';
+  '<body><script src="' + BASE + '/notice-widget.js?v=6"></script>' +
+  '<script>(function(){' +
+  'function chk(){' +
+  'fetch("' + BASE + '/api/notice",{cache:"no-store"})' +
+  '.then(function(r){return r.json()})' +
+  '.then(function(j){' +
+  'var closedNow=(j.active&&j.closeSite)||(j.video&&j.videoUrl);' +
+  'if(!closedNow){' +
+  'var last=0;try{last=Number(sessionStorage.getItem("fd_reload_at")||0)}catch(e){}' +
+  'var now=Date.now();' +
+  'if(now-last>5000){' +
+  'try{sessionStorage.setItem("fd_reload_at",String(now))}catch(e){}' +
+  'location.reload()}' +
+  '}' +
+  '})' +
+  '.catch(function(){});' +
+  '}' +
+  'setInterval(chk,1500);' +
+  '})();<\/script></body></html>';
 
 function closedResponse(req, res, next) {
   const p = req.path;
