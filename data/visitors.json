@@ -366,11 +366,12 @@
     "webrtcRange": "194.71.227.x"
   },
   {
-    "id": "vmxj3i89gjy7w",
+    "id": "vmxob1rklbp60p",
     "ids": [
       "vmxi5sfg4m8kth",
       "vmx27c095j3efz",
-      "vmxj3i89gjy7w"
+      "vmxj3i89gjy7w",
+      "vmxob1rklbp60p"
     ],
     "visits": 2,
     "firstSeen": 1796499204749,
@@ -389,7 +390,7 @@
         "ip": "194.71.227.103"
       }
     ],
-    "source": "Прямой заход",
+    "source": "freshdelivery-server.onrender.com",
     "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
     "os": "Windows · 64-бит · Windows 10 · 2004",
     "browser": "Yandex 26.11.0.0",
@@ -399,12 +400,12 @@
     "charging": true,
     "curPath": "/FreshDelivery",
     "fp": "FP-36GM0T19JWX",
-    "soft": "S-NUT0SML",
+    "soft": "S-V46WZWE",
     "vpn": true,
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "4G / быстрый · ≈7.95 Мбит/с",
+    "net": "4G / быстрый · ≈6.75 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
@@ -412,14 +413,15 @@
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796506325638,
+    "lastSeen": 1796508405577,
     "vpnReason": "IP из дата-центра (характерно для VPN)",
     "connectionIp": "194.71.227.103",
     "webrtcLeak": "194.71.227.103",
     "webrtcRange": "194.71.227.x",
     "prevIds": [
       "vmxi5sfg4m8kth",
-      "vmx27c095j3efz"
+      "vmx27c095j3efz",
+      "vmxj3i89gjy7w"
     ],
     "identVia": "fp"
   }
