@@ -1,0 +1,62 @@
+[
+  {
+    "id": "vmxaj2dwh23tir2",
+    "ids": [
+      "vmxaj2dwh23tir2"
+    ],
+    "visits": 1,
+    "firstSeen": 1796482680664,
+    "pages": [
+      {
+        "t": 1796482680664,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796483208851,
+        "path": "/Главная"
+      }
+    ],
+    "ips": [
+      "178.155.125.84"
+    ],
+    "ipLog": [
+      {
+        "t": 1796482680664,
+        "ip": "178.155.125.84"
+      }
+    ],
+    "source": "Прямой заход",
+    "city": "Волгоград",
+    "region": "Волгоградская область, Российская Федерация",
+    "ip": "178.155.125.84",
+    "isp": "MTS PJSC",
+    "lat": 48.7137786,
+    "lon": 44.4976482,
+    "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
+    "os": "Windows · 64-бит · x86-64 · Windows 10 · 2004",
+    "browser": "Yandex 26.11.0.0",
+    "screen": "1920×1080",
+    "lang": "ru-RU · пояс Europe/Moscow (UTC+3)",
+    "battery": 100,
+    "charging": true,
+    "curPath": "/Главная",
+    "fp": "FP-GNDRF81D91J51",
+    "soft": "S-15LOWOP",
+    "ipRange": "178.155.125.x",
+    "vpn": true,
+    "vpnReason": "Часовой пояс устройства не совпадает с поясом IP",
+    "tzName": "Europe/Moscow",
+    "tzo": 180,
+    "browserCountry": "RU",
+    "net": "4G / быстрый · ≈10 Мбит/с",
+    "tabActive": "Свернул сайт / ушёл",
+    "touch": "Без сенсора (мышь)",
+    "orient": "горизонтально",
+    "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
+    "langs": "ru-RU, ru, en-US, en",
+    "adblock": "Не обнаружен",
+    "notifPerm": "Уведомления: запрещены",
+    "lastSeen": 1796483269370,
+    "connectionIp": "178.155.125.84"
+  }
+]
