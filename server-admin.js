@@ -21,7 +21,7 @@
    виджет снимает его вместе со щитом после удаления объявления.
    FIX v2: щит вшивается в КОРНЕВОЙ index.html (единый файл сайта),
    а перед вшиванием страница чистится: старый сниппет скрытия
-   вырезается, версия виджета принудительно ?v=4. */
+   вырезается, версия виджета принудительно ?v=5. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
@@ -174,11 +174,16 @@ module.exports = function attachAdmin(app) {
   /* FIX v2: перед вшиванием щита страница чистится:
      1) вырезается старый сниппет со скрытием (__FD_NOTICE_STATE), если он
         где-то остался — именно он давал чёрный экран вместо щита;
-     2) версия виджета принудительно ?v=4 — гости всегда получают свежий. */
+     2) версия виджета принудительно ?v=5 — гости всегда получают свежий. */
   function readIndexClean() {
     let html = fs.readFileSync(INDEX_FILE, 'utf8');
-    html = html.replace(/<script[^>]*>[\s\S]*?__FD_NOTICE_STATE[\s\S]*?<\/script>/g, '');
-    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=4');
+    /* Вырезаем ТОЛЬКО целые блоки <script>...</script>, внутри которых
+       есть маркеры старого кода уведомлений. Функция-проверщик не даёт
+       регулярке «съесть» соседние скрипты страницы. */
+    html = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, function (m) {
+      return /__FD_NOTICE_STATE|fd_notice_v1|fdMyAudio/.test(m) ? '' : m;
+    });
+    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=5');
     return html;
   }
 
