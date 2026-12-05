@@ -15,12 +15,17 @@
    FIX: тёмный экран показывает картинку ЦЕЛИКОМ. Размытые края — только
    если картинка вертикальная, а экран горизонтальный. Горизонтальная
    картинка — без размытого фона вовсе.
-   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН. Сервер вшивает в страницу свой скрипт-щит
-   (самозванец) с тем же id и каждые 15 секунд доливает в него слой текста —
-   отсюда «бесконечное двоение». Виджет теперь: 1) при старте удаляет
-   вшитый скрипт-самозванец и все его экраны; 2) перехватывает самозванца
-   В МОМЕНТ РОЖДЕНИЯ — чужой щит больше никогда не попадает на страницу,
-   он рисуется в отрезанную от страницы «пустоту» и гость его не видит.
+   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН. Большой вшитый серверный скрипт-щит
+   (он дублировал виджет и каждые 15 секунд доливал слой текста —
+   «бесконечное двоение») удаляется при старте, а его щиты перехватываются
+   в момент рождения и никогда не попадают на страницу. Маленький
+   скрипт-состояние (__FD_NOTICE_STATE) НЕ удаляется — он нужен для
+   мгновенного закрытия.
+   FIX: САЙТ ЗАКРЫТ СРАЗУ ПРИ ОБНОВЛЕНИИ. Если по вшитому состоянию
+   или кэшу сайт должен быть закрыт, тело страницы скрывается
+   синхронно, до отрисовки контента — грубое обновление не показывает
+   сайт ни на мгновение. Показывается только наш щит. Когда объявление
+   снято — сайт открывается сам.
    FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
    что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
    без перезагрузки гостя.
@@ -781,7 +786,6 @@
         var el = list[i];
         if (el.closest && el.closest('[data-fd-notice]')) continue;
         if (el === window.__fdMusic) continue;
-        if (el.closest && el.closest('#fdSrvShield')) continue;
         if (el.paused) continue;
         el.pause();
         siteMediaPaused.push(el);
@@ -810,6 +814,7 @@
     musicBtn.setAttribute('aria-label', 'Включить или выключить музыку');
     musicBtn.textContent = '🔊';
     musicBtn.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:2147483646;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,20,20,.75);color:#fff;font-size:20px;line-height:44px;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);display:none;';
+    musicBtn.style.visibility = 'visible';
     musicBtn.onclick = function () {
       musicMuted = !musicMuted;
       musicBtn.textContent = musicMuted ? '🔇' : '🔊';
@@ -857,26 +862,19 @@
   }
 
   /* ---------- Самозванец: УДАЛЁН НАСОВСЕМ ---------- */
-  /* Сервер вшивает в страницу свой скрипт-щит с тем же id
-     (fdWidgetShield) и каждые 15 секунд доливает в него слой текста —
-     отсюда «бесконечное двоение». Наша защита работает в три слоя:
-     1) при старте удаляем вшитый скрипт-самозванец и все его экраны;
-     2) перехватываем самозванца В МОМЕНТ РОЖДЕНИЯ: любой чужой щит
-        (fdWidgetShield, fdSrvShield, fdSrvVideoShield без нашей метки)
-        больше не попадает на страницу — он навсегда остаётся в
-        отрезанной «пустоте», гость его не видит никогда;
-     3) сторож на всякий случай убирает всё, что успело прорваться. */
+  /* Большой вшитый серверный скрипт-щит дублировал виджет и каждые
+     15 секунд доливал слой текста («бесконечное двоение») — он
+     удаляется при старте. Маленький скрипт-состояние НЕ удаляется:
+     он безвреден и даёт мгновенное закрытие. Любой чужой щит
+     (fdWidgetShield, fdSrvShield, fdSrvVideoShield без нашей метки)
+     перехватывается в момент рождения и никогда не попадает на
+     страницу. */
   function guardShields() {
     try {
       var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
   }
-  /* Блокировка на рождении: самозванец создаёт щит и добавляет его
-     на страницу через appendChild — теперь такой щит молча
-     выбрасывается, не попав в DOM. Его внутренняя переменная «щит
-     создан» заполняется, поэтому он больше даже не пытается
-     рисовать заново. */
   try {
     var realAppend = Node.prototype.appendChild;
     Node.prototype.appendChild = function (n) {
@@ -898,9 +896,46 @@
   guardShields();
   try {
     Array.prototype.forEach.call(document.scripts, function (s) {
-      if ((s.textContent || '').indexOf('__FD_NOTICE_STATE') > -1) s.remove();
+      var t = s.textContent || '';
+      /* Удаляем только БОЛЬШОЙ вшитый скрипт-самозванец: он целиком
+         дублирует виджет и двоит текст. Маленький скрипт-состояние
+         оставляем — он нужен для мгновенного закрытия сайта. */
+      if (t.indexOf('__FD_NOTICE_STATE') > -1 && t.length > 1000) s.remove();
     });
   } catch (e) {}
+
+  /* ---------- Мгновенное закрытие сайта при обновлении ---------- */
+  /* Если по вшитому состоянию сервера или кэшу сайт должен быть
+     закрыт — тело страницы скрывается СИНХРОННО, до отрисовки
+     контента. Грубое обновление не показывает сайт ни на мгновение.
+     Показывается только наш щит. Когда объявление снято — сайт
+     открывается сам. */
+  var coverStyle = null;
+  function ensureCoverStyle() {
+    if (coverStyle) return;
+    coverStyle = document.createElement('style');
+    coverStyle.id = 'fdCoverStyle';
+    coverStyle.textContent = 'body{visibility:hidden!important}';
+    (document.head || document.documentElement).appendChild(coverStyle);
+  }
+  function removeCoverStyle() {
+    if (coverStyle) { try { coverStyle.remove(); } catch (e) {} coverStyle = null; }
+  }
+  function stateIsCover(n) {
+    return !!(n && n.active && (n.closeSite || (n.video && (n.videoFull || n.full))));
+  }
+  function instantState() {
+    try { if (window.__FD_NOTICE_STATE) return window.__FD_NOTICE_STATE; } catch (e) {}
+    try {
+      var w = JSON.parse(localStorage.getItem('fd_notice_v1') || 'null');
+      if (w && w.n) return w.n;
+      if (w && w.active !== undefined) return w;
+    } catch (e) {}
+    return null;
+  }
+  (function instantCover() {
+    if (stateIsCover(instantState())) ensureCoverStyle();
+  })();
 
  /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
 function startMusicIfAny(notice) {
@@ -946,6 +981,7 @@ function startMusicIfAny(notice) {
     b.setAttribute(FD_TAG, '1');
     b.id = 'fdWidgetShield';
     b.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden;background:' + (n.bgColor || '#0f172a');
+    b.style.visibility = 'visible'; /* щит виден, даже пока сайт скрыт */
     var src = (n.bgImage && n.bgImage.charAt(0) === '/') ? base + n.bgImage : n.bgImage;
     var blur = null;
     var img = null;
@@ -1011,6 +1047,7 @@ function startMusicIfAny(notice) {
           b.style.cssText = isFull
             ? 'position:fixed;inset:0;z-index:2147483647;background:#000;'
             : 'position:fixed;top:0;left:0;right:0;height:120px;z-index:2147483000;overflow:hidden;background:#000;';
+          if (isFull) b.style.visibility = 'visible';
           var v = document.createElement('video');
           v.src = base + n.videoUrl;
           v.autoplay = true; v.loop = true; v.playsInline = true;
@@ -1227,6 +1264,9 @@ function startMusicIfAny(notice) {
         lastSig = sig;
         noticeDismissed = false;
         var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
+        /* Мгновенное закрытие: сайт скрыт с самого старта — остаёмся
+           скрытыми, пока он закрыт. Сайт открыт — открываем. */
+        if (covered) ensureCoverStyle(); else removeCoverStyle();
         if (covered && !prevCovered) pauseSiteMedia();
         if (!covered && prevCovered) resumeSiteMedia();
         prevCovered = covered;
