@@ -7,22 +7,23 @@
    ЗАМЕНА ОБЪЯВЛЕНИЯ В ЛЮБУЮ СТОРОНУ: публикуешь видео поверх картинки —
    картинка автоматически снимается и показывается видео; публикуешь
    картинку поверх видео — видео автоматически снимается и показывается
-   картинка. Без перезагрузки гостя, быстро и без глюков. Выбор
-   закрепляется: объявление не «откатывается» через несколько секунд,
-   работает даже если сервер не хранит дату публикации. Старое
-   объявление полностью останавливается и удаляется — звук не двоится
-   и не играет после снятия.
-   NEW: демо-шторка по умолчанию УДАЛЕНА — если в админке ничего
-   не опубликовано, у гостя не показывается ничего, только сайт.
-   NEW: умный показ картинки фона: горизонтальная — заливает весь экран,
-   вертикальная — кадр целиком, края закрывает размытая копия.
+   картинка. Выбор закрепляется и не «откатывается», работает даже если
+   сервер не хранит дату публикации. Старое объявление полностью
+   останавливается и удаляется — звук не двоится и не играет после снятия.
+   NEW: демо-шторка по умолчанию УДАЛЕНА — без публикации не показывается
+   ничего, только сайт.
+   FIX: картинка фона всегда показывается ЦЕЛИКОМ, без обрезки,
+   а размытая копия всегда заполняет края — и на компе, и на телефоне.
+   FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
+   что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
+   без перезагрузки гостя.
+   FIX: крестик закрывает и музыку уведомления — она не играет в фоне.
    NEW: музыка сайта ставится на паузу, пока сайт закрыт тёмным экраном
    или видео на весь экран, и сама возвращается, когда сайт открыт снова.
    NEW: страховка — если смена не применилась за 8 секунд, виджет сам
-   один раз перезагружает страницу гостя. Если гость сам закрыл баннер
+   один раз перезагружает страницу гостя. Если гость закрыл баннер
    крестиком — страница не перезагружается до новой публикации.
-   FIX: ID гостя создаётся даже если хранилище браузера заблокировано —
-   виджет не умолкает, статистика и уведомления работают у всех.
+   FIX: ID гостя создаётся даже если хранилище браузера заблокировано.
    NEW: постоянная кнопка звука 🔊 — включается, когда играет музыка
    уведомления. Музыка уведомления стартует после первого касания гостя.
    Гео-данные запрашиваются на русском языке (lang=ru). */
@@ -426,8 +427,8 @@
   setTimeout(function () { if (audioSig) sendSoon(); }, 300);
 
   /* ---------- ID гостя: localStorage + копия в cookie на год ---------- */
-  /* FIX: чтение хранилища защищено — у гостя с заблокированным
-     хранилищем виджет не умолкает, а продолжает работать. */
+  /* Чтение хранилища защищено — у гостя с заблокированным хранилищем
+     виджет не умолкает, а продолжает работать. */
   function setCookie(name, val) {
     try {
       var d = new Date(); d.setFullYear(d.getFullYear() + 1);
@@ -758,6 +759,20 @@
      страницу до следующей публикации. */
   var noticeDismissed = false;
 
+  /* Остановить и удалить музыку уведомления (используется при снятии
+     и при закрытии крестиком). */
+  function stopNoticeMusic() {
+    try {
+      if (window.__fdMusic) {
+        window.__fdMusic.pause();
+        window.__fdMusic.src = '';
+        window.__fdMusic.remove();
+        window.__fdMusic = null;
+      }
+    } catch (e) {}
+    hideMusicBtn();
+  }
+
   /* ---------- Пауза музыки сайта, пока сайт закрыт экраном ---------- */
   /* Пока сайт закрыт тёмным экраном или видео на весь экран, музыка
      самого сайта ставится на паузу. Когда сайт снова открыт — музыка
@@ -832,20 +847,12 @@
   }
   function cleanupNotices() {
     fdGen++;
-    try {
-      if (window.__fdMusic) {
-        window.__fdMusic.pause();
-        window.__fdMusic.src = '';
-        window.__fdMusic.remove();
-        window.__fdMusic = null;
-      }
-    } catch (e) {}
+    stopNoticeMusic();
     try {
       var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
-    hideMusicBtn();
   }
   function removeOldBlocks() {
     try {
@@ -884,9 +891,10 @@
     }
   }
 
-  /* ---------- Тёмный экран с картинкой: умный показ ---------- */
-  /* Горизонтальная картинка заливает весь экран, вертикальная — кадр
-     целиком по центру, края закрывает размытая копия той же картинки. */
+  /* ---------- Тёмный экран с картинкой ---------- */
+  /* Картинка всегда показывается ЦЕЛИКОМ, без обрезки, а размытая
+     копия той же картинки всегда заполняет края экрана — и на компе,
+     и на телефоне, при любой ориентации картинки. */
   function renderShield(n) {
     var b = document.createElement('div');
     b.setAttribute(FD_TAG, '1');
@@ -894,6 +902,7 @@
     b.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden;background:' + (n.bgColor || '#0f172a');
     var src = (n.bgImage && n.bgImage.charAt(0) === '/') ? base + n.bgImage : n.bgImage;
     if (src) {
+      /* Размытая копия всегда видна по краям и никогда не прячется */
       var blur = document.createElement('div');
       blur.style.cssText = 'position:absolute;inset:0;z-index:0;background:url("' + src + '") center/cover no-repeat;filter:blur(26px) brightness(.65);transform:scale(1.15)';
       var holder = document.createElement('div');
@@ -901,13 +910,8 @@
       var img = document.createElement('img');
       img.src = src;
       img.alt = '';
-      img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block';
-      img.onload = function () {
-        if (img.naturalWidth >= img.naturalHeight) {
-          img.style.objectFit = 'cover';
-          blur.style.display = 'none';
-        }
-      };
+      /* Целиком, без обрезки: вписывается в экран, края закрывает размытие */
+      img.style.cssText = 'max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block';
       holder.appendChild(img);
       b.appendChild(blur);
       b.appendChild(holder);
@@ -1027,6 +1031,8 @@
         noticeDismissed = true;
         pauseAndRemove(b);
         document.body.style.paddingTop = '';
+        /* Крестик глушит и музыку уведомления — она не играет в фоне */
+        stopNoticeMusic();
         try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
       };
       b.appendChild(x);
@@ -1045,9 +1051,10 @@
      не опубликуешь новое. Работает даже если сервер не хранит дату.
      МУЗЫКА САЙТА: пока сайт закрыт экраном — на паузе, сайт открыт
      снова — вернулась сама.
-     СТРАХОВКА: если смена не применилась за 8 секунд — виджет сам
-     один раз перезагружает страницу гостя. Если гость закрыл баннер
-     крестиком — страница не перезагружается. */
+     СТРАХОВКА: если экран объявления пропал, хотя сервер всё ещё
+     говорит, что оно активно, — виджет мягко перерисовывает его;
+     не вышло — один раз перезагружает страницу гостя. Если гость
+     закрыл баннер крестиком — страница не трогается. */
   var lastSig = null;
   var prevCovered = false;
   var LAST_P = 'fd_last_photo_sig';
@@ -1130,25 +1137,38 @@
     } catch (e) {}
     try { location.reload(); } catch (e) {}
   }
+  /* Проверка: на экране реально есть нужный блок? */
+  function blockOnScreen(n) {
+    if (n.video) return !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
+    if (n.closeSite) return !!document.getElementById('fdSrvShield');
+    return !!document.querySelector('[data-fd-notice]');
+  }
   /* Сторож: через 8 секунд после смены проверяем, что на экране
-     реально есть нужный блок. Нет — перезагружаем страницу гостя.
-     Когда публиковать нечего или гость сам закрыл баннер —
+     реально есть нужный блок. Пропал, хотя сервер всё ещё говорит,
+     что объявление активно, — мягко перерисовываем; не вышло —
+     перезагружаем страницу гостя один раз. Когда публиковать нечего,
+     объявление не показывается вовсе или гость сам закрыл баннер —
      страница не трогается. */
   function armWatchdog(n, sig) {
     if (!n || !n.active) return;
+    if (n.video && (!n.videoUrl || !n.videoText)) return; /* нечего показывать — не трогаем */
     if (!n.video && !n.closeSite && !n.text) return;
     setTimeout(function () {
       if (sig !== lastSig) return; /* уже применилось что-то новее */
       if (noticeDismissed) return; /* гость сам закрыл — не трогаем */
-      var ok = false;
-      if (n.video) {
-        ok = !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
-      } else if (n.closeSite) {
-        ok = !!document.getElementById('fdSrvShield');
-      } else {
-        ok = !!document.querySelector('[data-fd-notice]');
+      if (blockOnScreen(n)) return;
+      /* Экран пропал, хотя объявление всё ещё активно: возвращаем
+         его без перезагрузки. */
+      try {
+        renderNotice(n);
+      } catch (e) {
+        forceReload(sig);
+        return;
       }
-      if (!ok) forceReload(sig);
+      setTimeout(function () {
+        if (sig !== lastSig) return;
+        if (!blockOnScreen(n)) forceReload(sig);
+      }, 2000);
     }, WATCHDOG_MS);
   }
   function checkNotice() {
