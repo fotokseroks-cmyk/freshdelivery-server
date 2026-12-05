@@ -41,7 +41,7 @@
   "siteTs": 1796421186514,
   "vnotice": {
     "active": true,
-    "text": "Мы скоро вернёмся",
+    "text": "Сайт на профилактике",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 200,
     "videoUrl": "/media/notify-video.webm?v=1796476713013",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 1796477622545
+    "publishedAt": 1796477671767
   },
   "videoMime": "video/webm",
   "notice": {
