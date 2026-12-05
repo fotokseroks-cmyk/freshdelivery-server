@@ -1,9 +1,11 @@
 /* freshdelivery-server — версия на Express.
    Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v6: щит и публикация — единое целое:
+   v6.1: щит и публикация — единое целое:
    - «Опубликовать» в админке → сайт скрыт, гости видят тёмный экран
      с обложкой, музыкой и текстом;
    - «Снять публикацию» → тёмный экран исчезает, сайт снова открыт и работает.
+   Правка v6.1: щит верит ТОЛЬКО флагу active из /api/notice —
+   старые тексты после снятия больше не держат сайт закрытым.
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
@@ -22,7 +24,7 @@ app.disable('x-powered-by');
 /* ==================== СЕРВЕРНЫЙ ЩИТ ==================== */
 
 /* Впиши сюда свой НОВЫЙ админ-пароль (старый использовать нельзя) */
-const ADMIN_PASS = '892640';
+const ADMIN_PASS = 'ВПИШИ_НОВЫЙ_ПАРОЛЬ';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
@@ -45,24 +47,13 @@ function setManual(m) {
   fs.writeFileSync(STATUS_FILE, JSON.stringify(s));
 }
 
-/* Авто-режим: щит следует за публикацией. Состояние узнаём у того же
-   API, который слушает виджет. Результат кэшим на 3 секунды. */
+/* Авто-режим: щит следует за публикацией. Смотрим ТОЛЬКО флаг active —
+   сервер после снятия оставляет старые тексты в ответе, на них
+   ориентироваться нельзя. Результат кэшируем на 3 секунды. */
 const PROBE = { at: 0, active: false };
 
 function published(j) {
-  if (!j || typeof j !== 'object') return false;
-  if (j.notice === null || j.data === null || j.item === null) return false;
-  if (j.active === false || j.published === false) return false;
-  const IGNORE = { ok: 1, status: 1, success: 1, error: 1, message: 1, ts: 1, time: 1, at: 1, volume: 1 };
-  for (const k in j) {
-    if (IGNORE[k]) continue;
-    const v = j[k];
-    if (v === true) return true;
-    if (typeof v === 'string' && v.trim()) return true;
-    if (Array.isArray(v) && v.length) return true;
-    if (v && typeof v === 'object' && Object.keys(v).length) return true;
-  }
-  return false;
+  return !!(j && j.active === true);
 }
 
 function noticeActive(cb) {
