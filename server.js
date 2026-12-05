@@ -1,16 +1,7 @@
 /* freshdelivery-server — версия на Express.
-   Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v6.2: щит и публикация — единое целое:
-   - «Опубликовать» (с галочкой «Полностью закрыть сайт») → сайт скрыт,
-     гости видят тёмный экран с обложкой, музыкой и текстом;
-   - «Снять публикацию» → тёмный экран исчезает, сайт снова открыт.
-   Правки v6.1–v6.2:
-   - щит верит ТОЛЬКО флагу active (старые тексты после снятия больше
-     не держат сайт закрытым);
-   - сайт закрывается только при активной галочке closeSite — баннер
-     без галочки сайт не прячет;
-   - у запроса щита появился таймаут 6 секунд: если сервер не ответил,
-     сайт открывается, «закрыто навсегда» из-за сбоя не бывает.
+   Файлы: sw.js (сторож), server-admin.js (API), public/ (admin.html, notice-widget.js), index.html.
+   v6.5: раздаётся файл сторожа sw.js; страницы сайта отдаются без кэша;
+   в index.html вшит мгновенный «тёмный старт» на случай прикрытия.
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
@@ -33,7 +24,6 @@ const ADMIN_PASS = '892640';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
-/* Ручной режим (mode=open / mode=close), если задан — он главнее авто-режима */
 function manualMode() {
   try {
     const s = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'));
@@ -52,9 +42,6 @@ function setManual(m) {
   fs.writeFileSync(STATUS_FILE, JSON.stringify(s));
 }
 
-/* Авто-режим: щит следует за публикацией.
-   Сайт закрываем только если публикация активна И стоит галочка
-   «Полностью закрыть сайт». Баннер без галочки сайт не прячет. */
 const PROBE = { at: 0, active: false };
 
 function published(j) {
@@ -71,12 +58,12 @@ function noticeActive(cb) {
     PROBE.at = Date.now();
     cb(v);
   }
-  if (typeof fetch !== 'function') return finish(false); /* старая Node — щит открыт */
+  if (typeof fetch !== 'function') return finish(false);
   var ctl = null;
   try { ctl = new AbortController(); } catch (e) {}
   var t = setTimeout(function () {
     try { if (ctl) ctl.abort(); } catch (e) {}
-    finish(false); /* не дождались ответа — сайт открываем */
+    finish(false);
   }, 6000);
   fetch(BASE + '/api/notice', ctl ? { signal: ctl.signal } : {})
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -84,7 +71,6 @@ function noticeActive(cb) {
     .catch(function () { clearTimeout(t); finish(false); });
 }
 
-/* Тёмная страница-заглушка с виджетом */
 const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<title>FreshDelivery</title>' +
@@ -94,14 +80,13 @@ const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">'
 
 function closedResponse(req, res, next) {
   const p = req.path;
-  if (p === '/health' || p === '/notice-widget.js' || p === '/api/notice' ||
+  if (p === '/health' || p === '/notice-widget.js' || p === '/sw.js' || p === '/api/notice' ||
       p.startsWith('/admin') || p.startsWith('/api/admin') ||
       p.startsWith('/uploads') || p.startsWith('/media')) return next();
   res.set('Cache-Control', 'no-store');
   res.status(503).type('html').send(MAINT_HTML);
 }
 
-/* Щит работает ДО всех остальных маршрутов */
 app.use(function shield(req, res, next) {
   const manual = manualMode();
   if (manual === 'open') { res.set('Cache-Control', 'no-store'); return next(); }
@@ -112,7 +97,6 @@ app.use(function shield(req, res, next) {
   });
 });
 
-/* Ручной переключатель (запасной, без него всё работает само) */
 app.get('/api/admin/site-shield', (req, res) => {
   if (req.query.pass !== ADMIN_PASS) return res.status(403).send('Неверный пароль');
   if (req.query.mode === 'close') {
@@ -134,17 +118,25 @@ app.get('/api/admin/site-shield', (req, res) => {
 
 /* ==================== конец щита ==================== */
 
+/* Сторож-щит: service worker, живущий в браузере гостя */
+app.get('/sw.js', (req, res) => {
+  res.set('Content-Type', 'application/javascript');
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'sw.js'));
+});
+
 /* Все маршруты /api/track, /api/notice, /api/admin/* — из server-admin.js */
 require('./server-admin')(app);
 
-/* Здоровье для проверки */
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 /* Статика: admin.html, notice-widget.js и медиа из public/ */
 app.use(express.static(path.join(__dirname, 'public')));
 
-/* Главная страница из корня: чистим сниппет, выставляем ?v=6,
-   вставляем виджет, если его нет в файле */
+/* Мгновенный «тёмный старт»: если в памяти браузера стоит флаг
+   закрытия, содержимое сайта прячется до первого кадра */
+const DARK = '<script>(function(){try{if(localStorage.getItem("fd_closed")==="1"){var st=document.createElement("style");st.id="fdInstDark";st.textContent="html{background:#0d1117!important}body>*:not([id^=fdWidget]):not(#fdSrvShield):not(#fdSrvVideoShield){visibility:hidden!important}";document.head.appendChild(st)}}catch(e){}})();<\/script>';
+
 let INDEX = null;
 function getIndex() {
   if (!INDEX) {
@@ -156,13 +148,21 @@ function getIndex() {
     if (!html.includes('notice-widget.js')) {
       html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=6"></script></body>');
     }
+    html = html.replace(/<head[^>]*>/i, function (m) { return m + DARK; });
+    if (html.indexOf('fdInstDark') === -1) html = DARK + html;
     INDEX = html;
   }
   return INDEX;
 }
 
-app.get('/', (req, res) => res.type('html').send(getIndex()));
-app.get('/index.html', (req, res) => res.type('html').send(getIndex()));
+app.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.type('html').send(getIndex());
+});
+app.get('/index.html', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.type('html').send(getIndex());
+});
 
 app.listen(PORT, () => {
   console.log('Сервер запущен');
