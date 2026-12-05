@@ -13,7 +13,8 @@
      1) сбор данных гостя (устройство, сеть, батарея, VPN-признаки)
         и отправка на сервер (/api/track);
      2) показ уведомлений: фото-щит, баннер, видео-щит, музыка;
-     3) при снятии объявления убирает ВСЁ — сайт открывается сам.
+     3) при снятии объявления убирает ВСЁ — сайт открывается сам
+        (заглушка перезагружается автоматически).
 */
 
 (function () {
@@ -504,6 +505,30 @@
     try {
       document.documentElement.style.visibility = '';
       if (document.body) document.body.style.visibility = '';
+    } catch (e) {}
+    /* Если это серверная заглушка (настоящего сайта на странице нет) —
+       перезагружаемся сами, чтобы сайт открылся */
+    try {
+      var body = document.body;
+      if (body && location.pathname.indexOf('/admin') !== 0) {
+        var real = 0, els = body.children;
+        for (var i = 0; i < els.length; i++) {
+          var tn = els[i].tagName;
+          if (tn === 'SCRIPT' || tn === 'STYLE') continue;
+          var id = els[i].id || '';
+          if (id.indexOf('fd') === 0) continue;
+          real++;
+        }
+        if (real === 0) {
+          var now = Date.now();
+          var last = 0;
+          try { last = Number(sessionStorage.getItem('fd_reload_at') || 0); } catch (e) {}
+          if (now - last > 20000) {
+            try { sessionStorage.setItem('fd_reload_at', String(now)); } catch (e) {}
+            setTimeout(function () { location.reload(); }, 600);
+          }
+        }
+      }
     } catch (e) {}
   }
 
