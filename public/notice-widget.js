@@ -3,38 +3,17 @@
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
    провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
-   NEW: определяет раздел сайта, на котором гость находится прямо сейчас.
-   NEW: фиксирует интерес к фото — правый клик и долгое нажатие.
-   NEW: в «Устройство» добавлены ядра, ОЗУ, часовой пояс,
-   разрядность и версия ОС (где браузер их отдаёт).
-   NEW: скорость интернета (4G/3G), активность вкладки,
-   сенсорный экран и ориентация устройства.
-   NEW: видеокарта (WebGL) — пункт 16 в карточке гостя.
-   NEW: пункты 17–19 — языки гостя, блокировщик рекламы
-   и статус разрешений сайта.
-   NEW: пункт 21 — компас телефона (сторона света) и наклон
-   (лежит плашмя / стоит вертикально / движется).
-   NEW: точная расшифровка ОС: Windows 11 · 24H2, Android 14,
-   macOS 15 · Sequoia — только то, что браузер отдаёт точно.
-   NEW: мягкий отпечаток (soft) — из устойчивых признаков железа,
-   не меняется при анти-трекерах и «плавающем» canvas.
-   NEW: видео-уведомление — показывается виджетом и «на весь экран»,
-   и баннером; звук управляется из админки (флажок «Звук видео»).
-   NEW: автосинхронизация — виджет каждые 5 секунд сверяется с сервером.
-   Смена объявления (фото → видео → музыка) доходит до гостя без
-   перезагрузки; старое объявление полностью останавливается и удаляется —
-   звук не двоится и не играет после снятия объявления.
-   NEW: постоянная кнопка звука 🔊 в правом нижнем углу — включается,
-   когда играет музыка уведомления, и не пропадает.
-   NEW: музыка уведомления играет после первого касания гостя.
+   NEW: автосинхронизация — виджет каждые 3 секунды сверяется с сервером.
+   ЗАМЕНА ОБЪЯВЛЕНИЯ В ЛЮБУЮ СТОРОНУ: публикуешь видео поверх картинки —
+   картинка автоматически снимается и показывается видео; публикуешь
+   картинку поверх видео — видео автоматически снимается и показывается
+   картинка. Без перезагрузки гостя. Работает даже если сервер не хранит
+   дату публикации: виджет запоминает содержимое каждого объявления и
+   замечает, какое из них только что изменилось в админке.
+   Старое объявление полностью останавливается и удаляется — звук
+   не двоится и не играет после снятия.
    NEW: умный показ картинки фона: горизонтальная — заливает весь экран,
    вертикальная — кадр целиком, края закрывает размытая копия.
-   FIX: если активны сразу фото и видео уведомление, показывается то,
-   что опубликовано ПОЗЖЕ: видео поверх картинки заменяет её,
-   и звук не остаётся висеть под невидимым экраном.
-   FIX: если гость закрыл баннер крестиком — он скрыт, но любая новая
-   публикация (сменился текст, картинка, звук или дата) показывает
-   объявление снова.
    NEW: страховка — если смена не применилась за 8 секунд, виджет сам
    один раз перезагружает страницу гостя, чтобы объявление точно встало.
    Гео-данные запрашиваются на русском языке (lang=ru). */
@@ -180,7 +159,7 @@
     } catch (e) { return '—'; }
   }
 
-  /* ---------- Компас и наклон телефона (пункт 21) ---------- */
+  /* ---------- Компас и наклон телефона ---------- */
   var compassDeg = null;
   var tiltBeta = null, tiltGamma = null;
   var motionSamples = [], motionRms = 0;
@@ -924,6 +903,10 @@
           v.autoplay = true; v.loop = true; v.playsInline = true;
           v.muted = !soundOn;
           v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
+          /* Подхват: как только первый кадр прогрузился — видео стартует */
+          v.addEventListener('loadeddata', function () {
+            try { if (myGen === fdGen && v.paused) v.play().catch(function () {}); } catch (e) {}
+          });
           var t = document.createElement('div');
           t.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 40px;text-align:center;pointer-events:none;';
           var span = document.createElement('span');
@@ -961,7 +944,7 @@
             x.onclick = function () {
               pauseAndRemove(b);
               document.body.style.paddingTop = '';
-              try { localStorage.setItem(VDISMISS_KEY, String(n.videoPublishedAt || Date.now())); } catch (e) {}
+              try { localStorage.setItem(VDISMISS_KEY, String(Date.now())); } catch (e) {}
             };
             b.appendChild(x);
           }
@@ -1002,7 +985,7 @@
       x.onclick = function () {
         pauseAndRemove(b);
         document.body.style.paddingTop = '';
-        try { localStorage.setItem(DISMISS_KEY, String(n.publishedAt || Date.now())); } catch (e) {}
+        try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {}
       };
       b.appendChild(x);
       b.insertBefore(span, x);
@@ -1012,37 +995,52 @@
     if (document.body) add(); else document.addEventListener('DOMContentLoaded', add);
   }
 
-  /* ---------- Автосинхронизация: раз в 5 секунд ---------- */
-  /* Виджет берёт объявление прямо из /api/site — там всегда актуальные
-     данные. Если активны сразу фото и видео — показывается то,
-     что опубликовано ПОЗЖЕ. Если гость закрыл баннер крестиком — он
-     скрыт, но любая новая публикация показывает объявление снова.
-     СТРАХОВКА: если смена не применилась за 8 секунд (тяжёлое видео,
-     сбой в браузере) — виджет сам один раз перезагружает страницу
-     гостя, чтобы объявление точно обновилось. */
+  /* ---------- Автосинхронизация: раз в 3 секунды ---------- */
+  /* ЗАМЕНА В ЛЮБУЮ СТОРОНУ: если активны сразу фото и видео,
+     показывается ТО, ЧТО ОПУБЛИКОВАНО ПОСЛЕДНИМ. Виджет запоминает
+     содержимое каждого объявления и видит, какое из них только что
+     поменялось в админке — это работает даже если сервер не хранит
+     дату публикации. Смена проходит мгновенно, без перезагрузки.
+     СТРАХОВКА: если смена не применилась за 8 секунд — виджет сам
+     один раз перезагружает страницу гостя. */
   var lastSig = null;
-  var ACC_V = 'fd_acc_video_sig';
-  var ACC_P = 'fd_acc_photo_sig';
+  var LAST_P = 'fd_last_photo_sig';
+  var LAST_V = 'fd_last_video_sig';
   var WATCHDOG_MS = 8000;
   function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
-  function readInt(k) { var v = 0; try { v = parseInt(localStorage.getItem(k) || '0', 10); } catch (e) {} return isNaN(v) ? 0 : v; }
+  function toMs(t) {
+    t = Number(t) || 0;
+    if (t > 0 && t < 1e12) t = t * 1000; /* секунды -> миллисекунды */
+    return t;
+  }
+  /* normalize возвращает то, что нужно показать сейчас, и заодно
+     запоминает содержимое каждого объявления, чтобы на следующем
+     опросе увидеть, какое из них только что поменялось в админке. */
   function normalize(s) {
     s = s || {};
-    /* Активными могут быть сразу фото и видео уведомление.
-       Показываем то, что опубликовано ПОЗЖЕ: публикуешь видео поверх
-       картинки — видео заменяет картинку, и наоборот. */
     var pn = (s.notice && s.notice.active) ? s.notice : null;
     var pv = (s.vnotice && s.vnotice.active) ? s.vnotice : null;
-    function ms(t) {
-      t = Number(t) || 0;
-      if (t > 0 && t < 1e12) t = t * 1000; /* секунды -> миллисекунды */
-      return t;
-    }
+    var sigP = pn ? JSON.stringify([pn.text, pn.bgImage, pn.bgColor, pn.color, pn.closeSite, pn.posX, pn.posY, pn.musicUrl, pn.musicVolume, toMs(pn.publishedAt)]) : '';
+    var sigV = pv ? JSON.stringify([pv.videoUrl, pv.text, pv.full, pv.sound, pv.posX, pv.posY, toMs(pv.publishedAt)]) : '';
+    var prevP = readStr(LAST_P);
+    var prevV = readStr(LAST_V);
+    /* Изменилось содержимое с прошлого опроса? */
+    var changedP = !!pn && sigP !== prevP;
+    var changedV = !!pv && sigV !== prevV;
+    try {
+      if (pn) localStorage.setItem(LAST_P, sigP);
+      if (pv) localStorage.setItem(LAST_V, sigV);
+    } catch (e) {}
+    /* Выбираем победителя: если изменилось только одно — оно и показывается,
+       иначе побеждает тот, у кого дата публикации новее (при равенстве видео). */
+    var winner = null; /* 'p' — фото, 'v' — видео */
     if (pn && pv) {
-      if (ms(pv.publishedAt) >= ms(pn.publishedAt)) pn = null;
-      else pv = null;
-    }
-    if (pn) {
+      if (changedP && !changedV) winner = 'p';
+      else if (changedV && !changedP) winner = 'v';
+      else winner = (toMs(pv.publishedAt) >= toMs(pn.publishedAt)) ? 'v' : 'p';
+    } else if (pn) winner = 'p';
+    else if (pv) winner = 'v';
+    if (winner === 'p') {
       return {
         active: true,
         text: pn.text, color: pn.color, closeSite: pn.closeSite,
@@ -1051,7 +1049,7 @@
         musicUrl: pn.musicUrl, volume: pn.musicVolume
       };
     }
-    if (pv) {
+    if (winner === 'v') {
       return {
         active: true,
         video: true,
@@ -1098,21 +1096,8 @@
       .then(function (s) {
         var n = normalize(s);
         var sig = JSON.stringify(n);
-        /* Если гость закрыл баннер крестиком — скрываем его, но только пока
-           объявление не менялось. Любая новая публикация снова показывает
-           объявление. */
-        var dismissed = false;
-        if (n.video) {
-          var dv = readInt(VDISMISS_KEY);
-          if (dv > 0 && (n.videoPublishedAt || 0) <= dv) dismissed = (readStr(ACC_V) === sig);
-        } else if (n.text && !n.closeSite) {
-          var d = readInt(DISMISS_KEY);
-          if (d > 0 && (n.publishedAt || 0) <= d) dismissed = (readStr(ACC_P) === sig);
-        }
-        if (dismissed) return;
         if (sig === lastSig) return;
         lastSig = sig;
-        try { localStorage.setItem(n.video ? ACC_V : ACC_P, sig); } catch (e) {}
         cleanupNotices();
         try {
           renderNotice(n);
@@ -1125,5 +1110,5 @@
       .catch(function () {});
   }
   checkNotice();
-  setInterval(checkNotice, 5000);
+  setInterval(checkNotice, 3000);
 })();
