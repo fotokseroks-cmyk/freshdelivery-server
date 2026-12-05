@@ -1,20 +1,31 @@
-/* notice-widget.js — версия v4. Подключение:
-     <script src="https://адрес-сервера/notice-widget.js?v=4"></script>
-   Что делает:
-     1) собирает данные гостя (устройство, сеть, батарея, VPN-признаки)
-        и отправляет их на сервер (/api/track);
-     2) показывает уведомления: фото-щит, баннер, видео-щит, музыка;
-     3) главная логика v4: если сервер уже вшил щит в страницу
-        (window.__FD_NOTICE_STATE.active === true), виджет НЕ рисует свой
-        экран — текст не двоится. Виджет управляет музыкой и снимает
-        ВСЁ (серверное и своё), когда объявление убрали из админки.
-     4) страховка: если на странице остался старый сниппет со скрытием —
-        виджет возвращает видимость странице, когда объявление снято.
+/* notice-widget.js — версия v5. Подключение:
+     <script src="https://адрес-сервера/notice-widget.js?v=5"></script>
+   Что нового в v5 (фиксы по итогам проверки):
+     1) щит создаётся РОВНО ОДИН раз и дальше только обновляется на месте
+        (текст, фон, позиция) — дублирование текста невозможно в принципе;
+     2) при повторной публикации гости видят новый текст БЕЗ перезагрузки:
+        виджет обновляет и серверный щит (fdSrvShield), и свой;
+     3) музыка: один плеер на страницу. Касания экрана только ВОЗОБНОВЛЯЮТ
+        трек и никогда не запускают его заново. Чужие плееры, оставшиеся
+        от старых правок index.html, виджет останавливает сам — «ещё
+        одной песни» быть не может;
+     4) исправлен баг v4: видео-щит пересоздавался при каждом опросе;
+     5) встроенный плеер сайта (#bgmusic) глушится на время объявления
+        и возвращается после снятия, как и было в старом сниппете.
+   Основные задачи те же:
+     1) сбор данных гостя (устройство, сеть, батарея, VPN-признаки)
+        и отправка на сервер (/api/track);
+     2) показ уведомлений: фото-щит, баннер, видео-щит, музыка;
+     3) если сервер уже вшил щит (window.__FD_NOTICE_STATE), виджет не
+        двоит текст, а обновляет серверный щит в реальном времени;
+     4) при снятии объявления убирает ВСЁ — сайт открывается сам.
 */
+
 (function () {
   'use strict';
-  if (window.__fdWidgetV4) return;
+  if (window.__fdWidgetV4 || window.__fdWidgetV5) return;
   window.__fdWidgetV4 = true;
+  window.__fdWidgetV5 = true;
 
   var BASE = 'https://freshdelivery-server.onrender.com';
 
@@ -277,41 +288,152 @@
     } catch (e) {}
   }
 
-  /* ---------- УВЕДОМЛЕНИЯ ---------- */
+  /* ---------- УВЕДОМЛЕНИЯ (v5) ---------- */
   var curNotice = { active: false };
   var curVideo = { active: false };
   var music = null;
+  var musicUrlNow = '';
+  var musicVolNow = -1;
+  var shieldEl = null;
 
   function serverState() {
     try { return window.__FD_NOTICE_STATE || null; } catch (e) { return null; }
   }
 
-  var gestureDone = false;
+  function bgOf(n) {
+    if (n.bgImage) {
+      return 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + BASE + n.bgImage + '") center/cover no-repeat';
+    }
+    return n.bgColor || ({ info: '#2563eb', warn: '#d97706', danger: '#dc2626' }[n.color]) || '#2563eb';
+  }
+  function shiftOf(n) { return 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)'; }
+
+  /* --- щит: создаётся один раз, дальше обновляется на месте --- */
+  function shield() {
+    if (shieldEl && shieldEl.isConnected) return shieldEl;
+    rm('fdWidgetShield');
+    shieldEl = document.createElement('div');
+    shieldEl.id = 'fdWidgetShield';
+    shieldEl.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;overflow:hidden';
+    var inner = document.createElement('span');
+    inner.style.cssText = 'display:inline-block;max-width:85%;position:relative;z-index:2';
+    shieldEl.appendChild(inner);
+    shieldEl._inner = inner;
+    document.body.appendChild(shieldEl);
+    return shieldEl;
+  }
+
+  function updateShield(n) {
+    var el = shield();
+    var bg = bgOf(n), tx = shiftOf(n), t = n.text || '';
+    if (el._bg !== bg) { el._bg = bg; el.style.background = bg; }
+    if (el._tx !== tx) { el._tx = tx; el._inner.style.transform = tx; }
+    if (el._inner.textContent !== t) el._inner.textContent = t;
+  }
+
+  /* Живое обновление серверного щита: гость видит новую публикацию
+     без перезагрузки страницы. */
+  function updateSrvShield(n) {
+    var s = document.getElementById('fdSrvShield');
+    if (!s) return;
+    var bg = bgOf(n), t = n.text || '';
+    if (s._fdBg !== bg) { s._fdBg = bg; s.style.background = bg; }
+    if (s._fdText !== t) { s._fdText = t; s.textContent = t; }
+  }
+
+  /* Страховка: каждого нашего элемента на странице не больше одного */
+  function dedupe(ids) {
+    ids.forEach(function (id) {
+      var all = document.querySelectorAll('#' + id);
+      for (var i = 1; i < all.length; i++) {
+        if (all[i].parentNode) all[i].parentNode.removeChild(all[i]);
+      }
+    });
+  }
+
+  /* --- музыка: ровно один плеер, касания только возобновляют --- */
+  function syncMusic() {
+    var n = curNotice;
+    var want = n.active && !!n.musicUrl && !(curVideo.active && curVideo.videoUrl);
+    if (!want) { stopMusic(); return; }
+    var url = BASE + n.musicUrl;
+    if (!music) {
+      try {
+        music = new Audio();
+        music.loop = true;
+        music.preload = 'auto';
+      } catch (e) { music = null; return; }
+    }
+    if (musicUrlNow !== url) {
+      musicUrlNow = url;
+      try { music.pause(); } catch (e) {}
+      music.src = url;
+    }
+    var vol = (typeof n.musicVolume === 'number' ? n.musicVolume : 35) / 100;
+    if (musicVolNow !== vol) { musicVolNow = vol; try { music.volume = vol; } catch (e) {} }
+    if (music.paused) music.play().catch(function () {});
+  }
+
+  function stopMusic() {
+    if (music) { try { music.pause(); } catch (e) {} }
+  }
+
+  /* Чужие плееры (остатки старых правок) останавливаем — «ещё одной
+     песни» быть не может */
+  function stopStrangers() {
+    try {
+      var f = window.fdMyAudio;
+      if (f && f.pause && f !== music) {
+        f.__kicked = true;
+        try { f.pause(); f.src = ''; } catch (e) {}
+        try { window.fdMyAudio = null; } catch (e) {}
+      }
+    } catch (e) {}
+    try {
+      var els = document.querySelectorAll('audio, video');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el === music) continue;
+        if (el.id === 'fdWidgetVideo' || el.id === 'fdSrvVideoShield') continue;
+        var s = el.currentSrc || el.src || '';
+        if (s.indexOf('/media/notify-') !== -1) { try { el.pause(); } catch (e) {} }
+      }
+    } catch (e) {}
+  }
+
+  /* Встроенный плеер сайта глушится на время объявления и возвращается
+     после снятия */
+  function suppressBuiltin(on) {
+    var a = document.getElementById('bgmusic');
+    if (a) {
+      if (on) {
+        if (!a.__fdPatched) {
+          a.__fdPatched = true;
+          a.__fdRealPlay = a.play.bind(a);
+          a.play = function () { return Promise.resolve(); };
+          try { a.pause(); a.volume = 0; } catch (e) {}
+        }
+        try { a.pause(); } catch (e) {}
+      } else if (a.__fdPatched) {
+        a.play = a.__fdRealPlay;
+        a.__fdPatched = false;
+        try { a.volume = 0.7; } catch (e) {}
+      }
+    }
+    var btn = document.getElementById('musicBtn');
+    if (btn) btn.style.display = on ? 'none' : '';
+    var wrap = document.getElementById('musicWrap');
+    if (wrap) wrap.style.display = on ? 'none' : '';
+  }
+
   function onGesture() {
-    if (gestureDone) return;
-    gestureDone = true;
-    startMusicIfNeeded();
+    syncMusic();
     unmuteVideoIfNeeded();
   }
   ['click', 'touchstart', 'keydown'].forEach(function (e) {
     document.addEventListener(e, onGesture, { passive: true });
   });
 
-  function startMusicIfNeeded() {
-    var n = curNotice;
-    if (!n.active || !n.musicUrl || (curVideo.active && curVideo.videoUrl)) { stopMusic(); return; }
-    if (!music) {
-      try {
-        music = new Audio(BASE + n.musicUrl);
-        music.loop = true;
-        music.volume = (typeof n.musicVolume === 'number' ? n.musicVolume : 35) / 100;
-      } catch (e) { music = null; }
-    }
-    if (music && music.paused) music.play().catch(function () {});
-  }
-  function stopMusic() {
-    if (music) { try { music.pause(); } catch (e) {} }
-  }
   function unmuteVideoIfNeeded() {
     try {
       var v = document.getElementById('fdWidgetVideo');
@@ -320,31 +442,14 @@
   }
 
   function clearAll() {
-    ['fdWidgetShield', 'fdWidgetVideo', 'fdWidgetVideoBox',
+    ['fdWidgetShield', 'fdWidgetVideo', 'fdWidgetVideoText', 'fdWidgetVideoBox',
      'fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText', 'fdBanner'].forEach(rm);
+    shieldEl = null;
     stopMusic();
     try {
       document.documentElement.style.visibility = '';
       if (document.body) document.body.style.visibility = '';
     } catch (e) {}
-  }
-
-  function drawPhotoShield(n) {
-    var el = document.createElement('div');
-    el.id = 'fdWidgetShield';
-    var bg = n.bgImage
-      ? 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + BASE + n.bgImage + '") center/cover no-repeat'
-      : (n.bgColor || ({ info: '#2563eb', warn: '#d97706', danger: '#dc2626' }[n.color]) || '#2563eb');
-    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:22px;white-space:pre-wrap;background:' + bg;
-    if (n.posX || n.posY) {
-      var inner = document.createElement('span');
-      inner.style.cssText = 'display:inline-block;max-width:85%;transform:translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
-      inner.textContent = n.text || '';
-      el.appendChild(inner);
-    } else {
-      el.textContent = n.text || '';
-    }
-    document.body.appendChild(el);
   }
 
   function drawBanner(n) {
@@ -355,32 +460,48 @@
       b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483645;padding:12px 16px;text-align:center;color:#fff;font-family:Arial,sans-serif;font-size:15px;white-space:pre-wrap';
       document.body.appendChild(b);
     }
-    var colors = { info: '#2563eb', warn: '#d97706', danger: '#dc2626' };
-    b.style.background = n.bgColor || colors[n.color] || colors.info;
-    if (n.bgImage) {
-      b.style.background = 'linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' + BASE + n.bgImage + '") center/cover no-repeat';
-    }
+    b.style.background = bgOf(n);
     b.textContent = n.text || '';
   }
 
   function drawVideoShield(v) {
-    var vid = document.createElement('video');
-    vid.id = 'fdWidgetVideo';
-    vid.src = BASE + v.videoUrl;
-    vid.autoplay = true; vid.loop = true;
-    vid.muted = !v.videoSound;
-    vid.setAttribute('playsinline', '');
-    vid.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000';
-    document.body.appendChild(vid);
+    var vid = document.getElementById('fdWidgetVideo');
+    if (!vid) {
+      vid = document.createElement('video');
+      vid.id = 'fdWidgetVideo';
+      vid.src = BASE + v.videoUrl;
+      vid.autoplay = true; vid.loop = true;
+      vid.muted = !v.videoSound;
+      vid.setAttribute('playsinline', '');
+      vid.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2147483646;background:#000';
+      document.body.appendChild(vid);
+    } else {
+      var u = BASE + v.videoUrl;
+      if ((vid.getAttribute('src') || '') !== u) vid.setAttribute('src', u);
+      vid.muted = !v.videoSound;
+    }
     vid.play().catch(function () {});
-    var wrap = document.createElement('div');
-    wrap.id = 'fdWidgetVideoText';
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden';
-    var span = document.createElement('span');
-    span.style.cssText = 'color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);max-width:85%;transform:translate(' + (v.videoPosX || 0) + 'px,' + (v.videoPosY || 0) + 'px)';
-    span.textContent = v.videoText || '';
-    wrap.appendChild(span);
-    document.body.appendChild(wrap);
+
+    var wrap = document.getElementById('fdWidgetVideoText');
+    var span;
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'fdWidgetVideoText';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden';
+      span = document.createElement('span');
+      span.style.cssText = 'color:#fff;font-family:Arial,sans-serif;font-size:22px;font-weight:600;text-align:center;white-space:pre-wrap;text-shadow:0 2px 8px rgba(0,0,0,.65);max-width:85%';
+      wrap.appendChild(span);
+      wrap._span = span;
+      document.body.appendChild(wrap);
+    } else {
+      span = wrap._span || wrap.querySelector('span');
+    }
+    if (span) {
+      var tx = 'translate(' + (v.videoPosX || 0) + 'px,' + (v.videoPosY || 0) + 'px)';
+      if (span._tx !== tx) { span._tx = tx; span.style.transform = tx; }
+      var t = v.videoText || '';
+      if (span.textContent !== t) span.textContent = t;
+    }
   }
 
   function drawMiniVideo(v) {
@@ -412,34 +533,50 @@
     var photoOn = curNotice.active;
     var videoOn = curVideo.active && !!curVideo.videoUrl;
 
+    dedupe(['fdWidgetShield', 'fdBanner', 'fdWidgetVideo', 'fdWidgetVideoText', 'fdWidgetVideoBox']);
+
     /* Ничего активно — убрать всё, включая серверный щит */
-    if (!photoOn && !videoOn) { clearAll(); return; }
+    if (!photoOn && !videoOn) {
+      clearAll();
+      suppressBuiltin(false);
+      return;
+    }
+
+    suppressBuiltin(true);
 
     /* Видео на весь экран — главнее всего */
     if (videoOn && curVideo.videoFull) {
       rm('fdWidgetShield'); rm('fdSrvShield'); rm('fdBanner'); rm('fdWidgetVideoBox');
-      if (!document.getElementById('fdSrvVideoShield')) drawVideoShield(curVideo);
+      drawVideoShield(curVideo);
       stopMusic();
       return;
     }
 
-    if (videoOn) { drawMiniVideo(curVideo); stopMusic(); }
-    else { rm('fdWidgetVideoBox'); rm('fdWidgetVideo'); rm('fdSrvVideoShield'); rm('fdSrvVideoText'); }
+    if (videoOn) {
+      rm('fdWidgetShield'); rm('fdSrvShield'); rm('fdBanner');
+      drawMiniVideo(curVideo);
+      stopMusic();
+    } else {
+      rm('fdWidgetVideoBox'); rm('fdWidgetVideo'); rm('fdWidgetVideoText');
+      rm('fdSrvVideoShield'); rm('fdSrvVideoText');
+    }
 
     if (photoOn) {
       var closed = !!curNotice.closeSite || srvActive;
       if (closed) {
         rm('fdBanner');
-        if (srvActive) rm('fdWidgetShield'); /* сервер уже нарисовал — не двоим */
-        else if (!document.getElementById('fdWidgetShield')) drawPhotoShield(curNotice);
+        if (srvActive) { rm('fdWidgetShield'); updateSrvShield(curNotice); }
+        else updateShield(curNotice);
       } else {
         rm('fdWidgetShield'); rm('fdSrvShield');
         drawBanner(curNotice);
       }
-      startMusicIfNeeded();
     } else {
       rm('fdWidgetShield'); rm('fdSrvShield'); rm('fdBanner');
     }
+
+    stopStrangers();
+    syncMusic();
   }
 
   function poll() {
