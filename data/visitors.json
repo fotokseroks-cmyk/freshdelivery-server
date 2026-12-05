@@ -1,12 +1,13 @@
 [
   {
-    "id": "vmxamxvi5jajyew",
+    "id": "vmxanc14d1pg1qx",
     "ids": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
       "vmxalgphe9fvkzj",
       "vmxalxw9ygbqn1p",
-      "vmxamxvi5jajyew"
+      "vmxamxvi5jajyew",
+      "vmxanc14d1pg1qx"
     ],
     "visits": 1,
     "firstSeen": 1796482680664,
@@ -58,6 +59,18 @@
       {
         "t": 1796488007739,
         "path": "/Главная"
+      },
+      {
+        "t": 1796489326407,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796489573906,
+        "path": "/Наши работы"
+      },
+      {
+        "t": 1796489588021,
+        "path": "/Меню"
       }
     ],
     "ips": [
@@ -88,7 +101,7 @@
     "lang": "ru-RU · пояс Europe/Moscow (UTC+3)",
     "battery": 100,
     "charging": true,
-    "curPath": "/Главная",
+    "curPath": "/Меню",
     "fp": "FP-GNDRF81D91J51",
     "soft": "S-15LOWOP",
     "ipRange": "194.71.227.x",
@@ -97,21 +110,22 @@
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "4G / быстрый · ≈10 Мбит/с",
+    "net": "4G / быстрый · ≈7.45 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
-    "orient": "горизонтально",
+    "orient": "вертикально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796488632455,
+    "lastSeen": 1796489808010,
     "connectionIp": "194.71.227.103",
     "prevIds": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
       "vmxalgphe9fvkzj",
-      "vmxalxw9ygbqn1p"
+      "vmxalxw9ygbqn1p",
+      "vmxamxvi5jajyew"
     ],
     "identVia": "fp",
     "ipMismatch": true
@@ -156,7 +170,7 @@
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "4G / быстрый · ≈3.15 Мбит/с",
+    "net": "4G / быстрый · ≈1.6 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
@@ -164,7 +178,7 @@
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: не спрашивали",
-    "lastSeen": 1796488673744,
+    "lastSeen": 1796489272858,
     "vpnReason": "IP принадлежит дата-центру/VPN-сервису (EDIS GmbH)",
     "connectionIp": "194.71.227.103",
     "city": "Брюссельский столичный регион",
