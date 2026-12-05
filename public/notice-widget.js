@@ -497,7 +497,8 @@
 
   function clearAll() {
     ['fdWidgetShield', 'fdWidgetVideo', 'fdWidgetVideoText', 'fdWidgetVideoBox',
-     'fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText', 'fdBanner'].forEach(rm);
+     'fdSrvShield', 'fdSrvVideoShield', 'fdSrvVideoText', 'fdBanner',
+     'fdInstDark'].forEach(rm);
     shieldEl = null;
     stopMusic();
     try {
@@ -585,6 +586,11 @@
     var photoOn = curNotice.active;
     var videoOn = curVideo.active && !!curVideo.videoUrl;
 
+    try {
+      if (photoOn && curNotice.closeSite) localStorage.setItem('fd_closed', '1');
+      else localStorage.removeItem('fd_closed');
+    } catch (e) {}
+
     dedupe(['fdWidgetShield', 'fdBanner', 'fdWidgetVideo', 'fdWidgetVideoText', 'fdWidgetVideoBox']);
 
     /* Ничего активно — убрать всё, включая серверный щит */
@@ -656,6 +662,10 @@
 
   /* ---------- ЗАПУСК ---------- */
   function init() {
+    /* Сторож: мгновенный щит при обновлении страницы */
+    if ('serviceWorker' in navigator) {
+      try { navigator.serviceWorker.register(BASE + '/sw.js', { scope: '/' }).catch(function () {}); } catch (e) {}
+    }
     setTimeout(track, 800);
     poll();
     setInterval(poll, 10000);
