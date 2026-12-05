@@ -921,16 +921,10 @@ function startMusicIfAny(notice) {
   }
 }
 
-
-  /* ---------- Тёмный экран с картинкой ---------- */
-  /* Картинка всегда показывается ЦЕЛИКОМ. Размытая копия на фоне
-     добавляется ТОЛЬКО если картинка вертикальная, а экран
-     горизонтальный. Горизонтальная картинка — без фона вовсе,
-     только на цветной подложке. id = fdWidgetShield, чтобы серверный
-     скрипт не находил и не «растягивал» наш блок. */
-    function renderShield(n) {
+  function renderShield(n) {
     /* Перед рисованием сносим старые экраны: наш и чужие серверные */
     removeOldBlocks();
+    var expected = String(n.text || '');
     var b = document.createElement('div');
     b.setAttribute(FD_TAG, '1');
     b.id = 'fdWidgetShield';
@@ -958,12 +952,13 @@ function startMusicIfAny(notice) {
     }
     var t = document.createElement('div');
     t.style.cssText = 'position:relative;z-index:2;max-width:90%;text-shadow:0 2px 8px rgba(0,0,0,.5)';
-    t.textContent = n.text || '';
+    t.textContent = expected;
     t.style.transform = 'translate(' + (n.posX || 0) + 'px,' + (n.posY || 0) + 'px)';
     b.appendChild(t);
     document.body.appendChild(b);
-    /* Сторож чистоты: чужой скрипт дописывает копии текста в наш
-       экран — тут же стираем всё, что нарисовали не мы. */
+    /* Сторож чистоты: следит и за новыми элементами, и за самим
+       текстом. Если чужой скрипт дописал копию в текстовый узел или
+       подменил надпись — возвращаем ровно опубликованный текст. */
     try {
       new MutationObserver(function () {
         var keep = [t];
@@ -974,10 +969,13 @@ function startMusicIfAny(notice) {
             try { b.removeChild(b.childNodes[i]); } catch (e) {}
           }
         }
+        if (t.textContent !== expected) {
+          try { t.textContent = expected; } catch (e) {}
+        }
         while (t.childNodes.length > 1) {
           try { t.removeChild(t.lastChild); } catch (e) {}
         }
-      }).observe(b, { childList: true, subtree: false });
+      }).observe(b, { childList: true, characterData: true, subtree: true });
     } catch (e) {}
   }
 
