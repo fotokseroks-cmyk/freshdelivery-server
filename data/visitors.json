@@ -319,7 +319,7 @@
     "ids": [
       "vmxg3ruabjg83"
     ],
-    "visits": 1,
+    "visits": 2,
     "firstSeen": 1796499197194,
     "pages": [
       {
@@ -336,7 +336,7 @@
         "ip": "194.71.227.103"
       }
     ],
-    "source": "e.mail.ru",
+    "source": "Прямой заход",
     "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
     "os": "Windows · 64-бит · Windows 10 · 2004",
     "browser": "Yandex 26.11.0.0",
@@ -351,7 +351,7 @@
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "3G / средний · ≈1.55 Мбит/с",
+    "net": "4G / быстрый · ≈8.55 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
@@ -359,18 +359,19 @@
     "langs": "ru, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796500366319,
+    "lastSeen": 1796504751630,
     "vpnReason": "IP из дата-центра (характерно для VPN)",
     "connectionIp": "194.71.227.103",
     "webrtcLeak": "194.71.227.103",
     "webrtcRange": "194.71.227.x"
   },
   {
-    "id": "vmxi5sfg4m8kth",
+    "id": "vmx27c095j3efz",
     "ids": [
-      "vmxi5sfg4m8kth"
+      "vmxi5sfg4m8kth",
+      "vmx27c095j3efz"
     ],
-    "visits": 1,
+    "visits": 2,
     "firstSeen": 1796499204749,
     "pages": [
       {
@@ -397,12 +398,12 @@
     "charging": true,
     "curPath": "/FreshDelivery",
     "fp": "FP-36GM0T19JWX",
-    "soft": "S-UDROT7I",
+    "soft": "S-YS47N4H",
     "vpn": true,
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "browserCountry": "RU",
-    "net": "4G / быстрый · ≈3.65 Мбит/с",
+    "net": "4G / быстрый · ≈7.95 Мбит/с",
     "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
@@ -410,10 +411,14 @@
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796499620128,
+    "lastSeen": 1796505291962,
     "vpnReason": "IP из дата-центра (характерно для VPN)",
     "connectionIp": "194.71.227.103",
     "webrtcLeak": "194.71.227.103",
-    "webrtcRange": "194.71.227.x"
+    "webrtcRange": "194.71.227.x",
+    "prevIds": [
+      "vmxi5sfg4m8kth"
+    ],
+    "identVia": "fp"
   }
 ]
