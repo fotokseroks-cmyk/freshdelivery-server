@@ -1,8 +1,10 @@
 /* freshdelivery-server — версия на Express.
    Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v4: серверный щит РАБОТАЕТ ПО УМОЛЧАНИЮ — сайт закрыт сразу после
-   деплоя/перезапуска, без всяких ссылок. Открыть можно только ссылкой
-   с паролем: /api/admin/site-shield?pass=ПАРОЛЬ&mode=open
+   v5: серверный щит закрыт по умолчанию. Когда закрыт, сервер НЕ отдаёт
+   index.html и файлы сайта, но отдаёт тёмную страницу с виджетом —
+   гости видят публикацию из админки (фото, музыка, текст),
+   а сам сайт полностью скрыт, в исходном коде его нет.
+   Открыть сайт: /api/admin/site-shield?pass=ПАРОЛЬ&mode=open
    Переменная окружения SITE_CLOSED главнее всего: 1 — закрыт всегда,
    0 — открыт всегда. */
 'use strict';
@@ -41,16 +43,17 @@ function setSiteClosed(v) {
   fs.writeFileSync(STATUS_FILE, JSON.stringify({ closed: !!v, at: new Date().toISOString() }));
 }
 
+/* Тёмная страница-заглушка с виджетом: на ней работает публикация
+   из админки (фото, музыка, текст), а сайт скрыт за ней */
 const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-  '<title>FreshDelivery — на профилактике</title>' +
-  '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;' +
-  'background:#0d1117;color:#e6edf3;font-family:Arial,sans-serif}' +
-  '.msg{text-align:center}.msg h1{font-size:22px;font-weight:normal;margin:0}</style></head>' +
-  '<body><div class="msg"><h1>Сайт на профилактике</h1></div></body></html>';
+  '<title>FreshDelivery</title>' +
+  '<style>body{margin:0;min-height:100vh;background:#0d1117;' +
+  'font-family:Arial,sans-serif}</style></head>' +
+  '<body><script src="' + BASE + '/notice-widget.js?v=5"></script></body></html>';
 
 /* Щит работает ДО всех остальных маршрутов: закрытый сайт не отдаётся
-   никому, кроме админки и служебных адресов. */
+   никому, кроме админки, служебных адресов и самого виджета с публикацией. */
 app.use(function shield(req, res, next) {
   if (!siteClosed()) {
     /* открытый сайт тоже не кэшируем — старая версия не застрянет в браузере */
@@ -58,7 +61,9 @@ app.use(function shield(req, res, next) {
     return next();
   }
   const p = req.path;
-  if (p === '/health' || p.startsWith('/admin') || p.startsWith('/api/admin')) return next();
+  if (p === '/health' || p === '/notice-widget.js' || p === '/api/notice' ||
+      p.startsWith('/admin') || p.startsWith('/api/admin') ||
+      p.startsWith('/uploads') || p.startsWith('/media')) return next();
   res.set('Cache-Control', 'no-store');
   res.status(503).type('html').send(MAINT_HTML);
 });
@@ -69,7 +74,7 @@ app.get('/api/admin/site-shield', (req, res) => {
   if (req.query.pass !== ADMIN_PASS) return res.status(403).send('Неверный пароль');
   if (req.query.mode === 'close') {
     setSiteClosed(true);
-    return res.type('html').send('Щит ВКЛЮЧЁН — сайт закрыт');
+    return res.type('html').send('Щит ВКЛЮЧЁН — сайт закрыт (на заглушке работает публикация)');
   }
   if (req.query.mode === 'open') {
     setSiteClosed(false);
