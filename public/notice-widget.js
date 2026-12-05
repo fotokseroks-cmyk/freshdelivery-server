@@ -35,6 +35,8 @@
    FIX: если гость закрыл баннер крестиком — он скрыт, но любая новая
    публикация (сменился текст, картинка, звук или дата) показывает
    объявление снова.
+   NEW: страховка — если смена не применилась за 8 секунд, виджет сам
+   один раз перезагружает страницу гостя, чтобы объявление точно встало.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -1014,10 +1016,14 @@
   /* Виджет берёт объявление прямо из /api/site — там всегда актуальные
      данные. Если активны сразу фото и видео — показывается то,
      что опубликовано ПОЗЖЕ. Если гость закрыл баннер крестиком — он
-     скрыт, но любая новая публикация показывает объявление снова. */
+     скрыт, но любая новая публикация показывает объявление снова.
+     СТРАХОВКА: если смена не применилась за 8 секунд (тяжёлое видео,
+     сбой в браузере) — виджет сам один раз перезагружает страницу
+     гостя, чтобы объявление точно обновилось. */
   var lastSig = null;
   var ACC_V = 'fd_acc_video_sig';
   var ACC_P = 'fd_acc_photo_sig';
+  var WATCHDOG_MS = 8000;
   function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function readInt(k) { var v = 0; try { v = parseInt(localStorage.getItem(k) || '0', 10); } catch (e) {} return isNaN(v) ? 0 : v; }
   function normalize(s) {
@@ -1060,6 +1066,32 @@
     }
     return DEFAULT_NOTICE;
   }
+  /* Принудительная перезагрузка — один раз на каждое новое объявление,
+     чтобы не зациклиться: после перезагрузки та же сигнатура больше
+     не вызывает повторный reload. */
+  function forceReload(sig) {
+    try {
+      if (sessionStorage.getItem('fd_reload_sig') === sig) return;
+      sessionStorage.setItem('fd_reload_sig', sig);
+    } catch (e) {}
+    try { location.reload(); } catch (e) {}
+  }
+  /* Сторож: через 8 секунд после смены проверяем, что на экране
+     реально есть нужный блок. Нет — перезагружаем страницу гостя. */
+  function armWatchdog(n, sig) {
+    setTimeout(function () {
+      if (sig !== lastSig) return; /* уже применилось что-то новее */
+      var ok = false;
+      if (n.video) {
+        ok = !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
+      } else if (n.closeSite) {
+        ok = !!document.getElementById('fdSrvShield');
+      } else {
+        ok = !!document.querySelector('[data-fd-notice]');
+      }
+      if (!ok) forceReload(sig);
+    }, WATCHDOG_MS);
+  }
   function checkNotice() {
     fetch(base + '/api/site')
       .then(function (r) { return r.json(); })
@@ -1067,8 +1099,8 @@
         var n = normalize(s);
         var sig = JSON.stringify(n);
         /* Если гость закрыл баннер крестиком — скрываем его, но только пока
-           объявление не менялось. Любая новая публикация (изменился текст,
-           картинка, звук или дата) снова показывает объявление. */
+           объявление не менялось. Любая новая публикация снова показывает
+           объявление. */
         var dismissed = false;
         if (n.video) {
           var dv = readInt(VDISMISS_KEY);
@@ -1082,7 +1114,13 @@
         lastSig = sig;
         try { localStorage.setItem(n.video ? ACC_V : ACC_P, sig); } catch (e) {}
         cleanupNotices();
-        renderNotice(n);
+        try {
+          renderNotice(n);
+        } catch (e) {
+          forceReload(sig);
+          return;
+        }
+        armWatchdog(n, sig);
       })
       .catch(function () {});
   }
