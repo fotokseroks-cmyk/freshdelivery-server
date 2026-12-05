@@ -32,6 +32,9 @@
    FIX: если активны сразу фото и видео уведомление, показывается то,
    что опубликовано ПОЗЖЕ: видео поверх картинки заменяет её,
    и звук не остаётся висеть под невидимым экраном.
+   FIX: если гость закрыл баннер крестиком — он скрыт, но любая новая
+   публикация (сменился текст, картинка, звук или дата) показывает
+   объявление снова.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
@@ -903,9 +906,6 @@
     /* ---------- ВИДЕО-УВЕДОМЛЕНИЕ ---------- */
     if (n.video && n.videoUrl && n.videoText) {
       try {
-        var dismissedV = 0;
-        try { dismissedV = parseInt(localStorage.getItem(VDISMISS_KEY) || '0', 10); } catch (e) {}
-        if (dismissedV >= (n.videoPublishedAt || 0)) return;
         var isFull = !!n.videoFull;
         var soundOn = !!n.videoSound;
         var myGen = fdGen;
@@ -983,9 +983,6 @@
       return;
     }
     var c = NCOLORS[n.color] || NCOLORS.info;
-    var dismissed = 0;
-    try { dismissed = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10); } catch (e) {}
-    if (dismissed >= (n.publishedAt || 0)) return;
     function add() {
       removeOldBlocks();
       var b = document.createElement('div');
@@ -1016,10 +1013,13 @@
   /* ---------- Автосинхронизация: раз в 5 секунд ---------- */
   /* Виджет берёт объявление прямо из /api/site — там всегда актуальные
      данные. Если активны сразу фото и видео — показывается то,
-     что опубликовано ПОЗЖЕ. При каждой смене старое объявление
-     полностью убирается (со остановкой звука) и рисуется новое —
-     без перезагрузки страницы гостем. */
+     что опубликовано ПОЗЖЕ. Если гость закрыл баннер крестиком — он
+     скрыт, но любая новая публикация показывает объявление снова. */
   var lastSig = null;
+  var ACC_V = 'fd_acc_video_sig';
+  var ACC_P = 'fd_acc_photo_sig';
+  function readStr(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function readInt(k) { var v = 0; try { v = parseInt(localStorage.getItem(k) || '0', 10); } catch (e) {} return isNaN(v) ? 0 : v; }
   function normalize(s) {
     s = s || {};
     /* Активными могут быть сразу фото и видео уведомление.
@@ -1066,8 +1066,21 @@
       .then(function (s) {
         var n = normalize(s);
         var sig = JSON.stringify(n);
+        /* Если гость закрыл баннер крестиком — скрываем его, но только пока
+           объявление не менялось. Любая новая публикация (изменился текст,
+           картинка, звук или дата) снова показывает объявление. */
+        var dismissed = false;
+        if (n.video) {
+          var dv = readInt(VDISMISS_KEY);
+          if (dv > 0 && (n.videoPublishedAt || 0) <= dv) dismissed = (readStr(ACC_V) === sig);
+        } else if (n.text && !n.closeSite) {
+          var d = readInt(DISMISS_KEY);
+          if (d > 0 && (n.publishedAt || 0) <= d) dismissed = (readStr(ACC_P) === sig);
+        }
+        if (dismissed) return;
         if (sig === lastSig) return;
         lastSig = sig;
+        try { localStorage.setItem(n.video ? ACC_V : ACC_P, sig); } catch (e) {}
         cleanupNotices();
         renderNotice(n);
       })
