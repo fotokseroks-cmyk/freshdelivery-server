@@ -1,15 +1,20 @@
 /* freshdelivery-server — версия на Express.
    Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v6.1: щит и публикация — единое целое:
-   - «Опубликовать» в админке → сайт скрыт, гости видят тёмный экран
-     с обложкой, музыкой и текстом;
-   - «Снять публикацию» → тёмный экран исчезает, сайт снова открыт и работает.
-   Правка v6.1: щит верит ТОЛЬКО флагу active из /api/notice —
-   старые тексты после снятия больше не держат сайт закрытым.
+   v6.2: щит и публикация — единое целое:
+   - «Опубликовать» (с галочкой «Полностью закрыть сайт») → сайт скрыт,
+     гости видят тёмный экран с обложкой, музыкой и текстом;
+   - «Снять публикацию» → тёмный экран исчезает, сайт снова открыт.
+   Правки v6.1–v6.2:
+   - щит верит ТОЛЬКО флагу active (старые тексты после снятия больше
+     не держат сайт закрытым);
+   - сайт закрывается только при активной галочке closeSite — баннер
+     без галочки сайт не прячет;
+   - у запроса щита появился таймаут 6 секунд: если сервер не ответил,
+     сайт открывается, «закрыто навсегда» из-за сбоя не бывает.
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
-   .../api/admin/site-shield?pass=ПАРОЛЬ&mode=auto  — вернуть авто-режим (за публикацией). */
+   .../api/admin/site-shield?pass=ПАРОЛЬ&mode=auto  — вернуть авто-режим. */
 'use strict';
 const express = require('express');
 const path = require('path');
@@ -24,7 +29,7 @@ app.disable('x-powered-by');
 /* ==================== СЕРВЕРНЫЙ ЩИТ ==================== */
 
 /* Впиши сюда свой НОВЫЙ админ-пароль (старый использовать нельзя) */
-const ADMIN_PASS = 'ВПИШИ_НОВЫЙ_ПАРОЛЬ';
+const ADMIN_PASS = '892640';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
@@ -47,21 +52,36 @@ function setManual(m) {
   fs.writeFileSync(STATUS_FILE, JSON.stringify(s));
 }
 
-/* Авто-режим: щит следует за публикацией. Смотрим ТОЛЬКО флаг active —
-   сервер после снятия оставляет старые тексты в ответе, на них
-   ориентироваться нельзя. Результат кэшируем на 3 секунды. */
+/* Авто-режим: щит следует за публикацией.
+   Сайт закрываем только если публикация активна И стоит галочка
+   «Полностью закрыть сайт». Баннер без галочки сайт не прячет. */
 const PROBE = { at: 0, active: false };
 
 function published(j) {
-  return !!(j && j.active === true);
+  return !!(j && j.active === true && j.closeSite === true);
 }
 
 function noticeActive(cb) {
   if (Date.now() - PROBE.at < 3000) return cb(PROBE.active);
-  fetch(BASE + '/api/notice')
-    .then(r => (r.ok ? r.json() : null))
-    .then(j => { PROBE.active = published(j); PROBE.at = Date.now(); cb(PROBE.active); })
-    .catch(() => { PROBE.active = false; PROBE.at = Date.now(); cb(false); });
+  var done = false;
+  function finish(v) {
+    if (done) return;
+    done = true;
+    PROBE.active = v;
+    PROBE.at = Date.now();
+    cb(v);
+  }
+  if (typeof fetch !== 'function') return finish(false); /* старая Node — щит открыт */
+  var ctl = null;
+  try { ctl = new AbortController(); } catch (e) {}
+  var t = setTimeout(function () {
+    try { if (ctl) ctl.abort(); } catch (e) {}
+    finish(false); /* не дождались ответа — сайт открываем */
+  }, 6000);
+  fetch(BASE + '/api/notice', ctl ? { signal: ctl.signal } : {})
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { clearTimeout(t); finish(published(j)); })
+    .catch(function () { clearTimeout(t); finish(false); });
 }
 
 /* Тёмная страница-заглушка с виджетом */
