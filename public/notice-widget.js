@@ -22,7 +22,7 @@
    с тем же id (fdWidgetShield) и каждые 15 секунд добавляет в него
    ещё один слой текста — отсюда «бесконечное двоение». Виджет теперь
    распознаёт самозванца (щит с нашим id без нашей метки data-fd-notice)
-   и мгновенно его снимает: и при рендере, и сторожем.
+   и мгновенно его снимает: и при рендере, и сторожем, и сразу при старте.
    FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
    что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
    без перезагрузки гостя.
@@ -877,7 +877,6 @@
      уже на экране, — чужой мгновенно останавливается и удаляется. */
   function guardShields() {
     try {
-      if (!document.querySelector('[data-fd-notice]')) return; /* своего ещё нет — ждём */
       /* Внимание: сервер вшивает свой щит с тем же id fdWidgetShield
          и каждые 15 секунд доливает в него новый слой текста — отсюда
          «бесконечное двоение». Снимаем все щиты без нашей метки,
@@ -890,6 +889,14 @@
     new MutationObserver(guardShields).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {}
   setInterval(guardShields, 1500);
+  /* Зачистка сразу при старте: снимаем самозванца и удаляем вшитый
+     серверный скрипт-щит, не дожидаясь загрузки данных с сервера */
+  guardShields();
+  try {
+    Array.prototype.forEach.call(document.scripts, function (s) {
+      if ((s.textContent || '').indexOf('__FD_NOTICE_STATE') > -1) s.remove();
+    });
+  } catch (e) {}
 
  /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
 function startMusicIfAny(notice) {
@@ -945,7 +952,7 @@ function startMusicIfAny(notice) {
       img = document.createElement('img');
       img.src = src;
       img.alt = '';
-      img.style.cssText = 'position:relative;z-index:1;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block';
+      img.style.cssText = 'position:absolute;inset:0;margin:auto;z-index:1;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block';
       img.onload = function () {
         try {
           var portrait = img.naturalHeight > img.naturalWidth;
