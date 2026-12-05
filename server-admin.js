@@ -9,7 +9,10 @@
    (Render → Environment): GH_TOKEN, GH_REPO и, при желании, GH_BRANCH.
    Без них зашивание выключено и всё работает как раньше.
    FIX: пустое поле в контактах записывается пустым — стёртые данные
-   больше не «воскресают» при сохранении. */
+   больше не «воскресают» при сохранении.
+   FIX: /api/site теперь отдаёт блоки notice и vnotice — виджет на
+   сайте видит состояние объявлений и умеет менять картинку <-> видео.
+   NEW: журнал гостей раз в 10 минут бэкапится в репозиторий. */
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
@@ -401,14 +404,46 @@ module.exports = function attachAdmin(app) {
     }
   });
 
-  // Контакты и цены для сайта гостей (обновляются сами, раз в 30 секунд на клиенте)
+  // Контакты, цены И состояние объявлений — для сайта гостей.
+  // FIX: раньше здесь не было notice и vnotice, из-за чего виджет
+  // на сайте не видел опубликованные объявления и не мог сменить
+  // картинку на видео и обратно. Теперь отдаёт всё.
   app.get('/api/site', (req, res) => {
     const site = readJSON(SITE_FILE, {});
+    const n = site.notice || {};
+    const v = site.vnotice || {};
     res.json({
       contacts: site.contacts || {},
       prices: site.prices || {},
       items: site.items || [],
-      ts: site.siteTs || 0
+      ts: site.siteTs || 0,
+      notice: {
+        active: !!n.active,
+        text: n.text || '',
+        color: n.color || 'info',
+        closeSite: !!site.closeSite,
+        publishedAt: n.publishedAt || 0,
+        bgColor: n.bgColor || '',
+        bgImage: n.bgImage || '',
+        posX: (n.posX == null ? 0 : n.posX),
+        posY: (n.posY == null ? 0 : n.posY),
+        musicUrl: n.musicUrl || '',
+        musicTitle: n.musicTitle || '',
+        musicVolume: (n.musicVolume == null ? 35 : n.musicVolume)
+      },
+      vnotice: {
+        active: !!v.active,
+        text: v.text || '',
+        color: v.color || 'info',
+        bgColor: v.bgColor || '',
+        full: (v.full !== false),
+        sound: !!v.sound,
+        posX: (v.posX == null ? 0 : v.posX),
+        posY: (v.posY == null ? 0 : v.posY),
+        videoUrl: v.videoUrl || '',
+        videoTitle: v.videoTitle || '',
+        publishedAt: v.publishedAt || 0
+      }
     });
   });
 
@@ -915,4 +950,21 @@ module.exports = function attachAdmin(app) {
     saveSite(site, 'Реклама: уведомление снято');
     res.json({ ok: true });
   });
+
+  /* Бэкап журнала гостей в репозиторий: раз в 10 минут, если файл менялся */
+  let lastVisSig = '';
+  setInterval(function () {
+    if (!gh.ready()) return;
+    try {
+      const st = fs.statSync(VISITORS_FILE);
+      const sig = st.size + ':' + st.mtimeMs;
+      if (sig !== lastVisSig) {
+        lastVisSig = sig;
+        gh.commitFiles(
+          [{ path: 'data/visitors.json', buf: fs.readFileSync(VISITORS_FILE) }],
+          'Бэкап: журнал посетителей'
+        );
+      }
+    } catch (e) {}
+  }, 10 * 60 * 1000);
 };
