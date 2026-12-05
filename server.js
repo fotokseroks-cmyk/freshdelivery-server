@@ -1,12 +1,13 @@
 /* freshdelivery-server — версия на Express.
    Файлы: server-admin.js (API), public/ (admin.html, notice-widget.js), index.html в корне.
-   v5: серверный щит закрыт по умолчанию. Когда закрыт, сервер НЕ отдаёт
-   index.html и файлы сайта, но отдаёт тёмную страницу с виджетом —
-   гости видят публикацию из админки (фото, музыка, текст),
-   а сам сайт полностью скрыт, в исходном коде его нет.
-   Открыть сайт: /api/admin/site-shield?pass=ПАРОЛЬ&mode=open
-   Переменная окружения SITE_CLOSED главнее всего: 1 — закрыт всегда,
-   0 — открыт всегда. */
+   v6: щит и публикация — единое целое:
+   - «Опубликовать» в админке → сайт скрыт, гости видят тёмный экран
+     с обложкой, музыкой и текстом;
+   - «Снять публикацию» → тёмный экран исчезает, сайт снова открыт и работает.
+   Ручной запасной вариант (не обязателен):
+   .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
+   .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
+   .../api/admin/site-shield?pass=ПАРОЛЬ&mode=auto  — вернуть авто-режим (за публикацией). */
 'use strict';
 const express = require('express');
 const path = require('path');
@@ -25,62 +26,99 @@ const ADMIN_PASS = '892640';
 
 const STATUS_FILE = path.join(__dirname, 'data', 'site-status.json');
 
-function siteClosed() {
-  /* Переменная окружения главнее файла: SITE_CLOSED=1 — закрыт всегда,
-     SITE_CLOSED=0 — открыт всегда. */
-  if (process.env.SITE_CLOSED === '1') return true;
-  if (process.env.SITE_CLOSED === '0') return false;
+/* Ручной режим (mode=open / mode=close), если задан — он главнее авто-режима */
+function manualMode() {
   try {
-    const v = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')).closed;
-    return v === false ? false : true;
-  } catch (e) {
-    return true; /* файла нет — сайт ЗАКРЫТ по умолчанию */
-  }
+    const s = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8'));
+    if (s.manual === 'open') return 'open';
+    if (s.manual === 'close') return 'close';
+  } catch (e) {}
+  return null;
 }
 
-function setSiteClosed(v) {
+function setManual(m) {
   fs.mkdirSync(path.dirname(STATUS_FILE), { recursive: true });
-  fs.writeFileSync(STATUS_FILE, JSON.stringify({ closed: !!v, at: new Date().toISOString() }));
+  let s = {};
+  try { s = JSON.parse(fs.readFileSync(STATUS_FILE, 'utf8')) || {}; } catch (e) {}
+  s.manual = m || null;
+  s.at = new Date().toISOString();
+  fs.writeFileSync(STATUS_FILE, JSON.stringify(s));
 }
 
-/* Тёмная страница-заглушка с виджетом: на ней работает публикация
-   из админки (фото, музыка, текст), а сайт скрыт за ней */
+/* Авто-режим: щит следует за публикацией. Состояние узнаём у того же
+   API, который слушает виджет. Результат кэшим на 3 секунды. */
+const PROBE = { at: 0, active: false };
+
+function published(j) {
+  if (!j || typeof j !== 'object') return false;
+  if (j.notice === null || j.data === null || j.item === null) return false;
+  if (j.active === false || j.published === false) return false;
+  const IGNORE = { ok: 1, status: 1, success: 1, error: 1, message: 1, ts: 1, time: 1, at: 1, volume: 1 };
+  for (const k in j) {
+    if (IGNORE[k]) continue;
+    const v = j[k];
+    if (v === true) return true;
+    if (typeof v === 'string' && v.trim()) return true;
+    if (Array.isArray(v) && v.length) return true;
+    if (v && typeof v === 'object' && Object.keys(v).length) return true;
+  }
+  return false;
+}
+
+function noticeActive(cb) {
+  if (Date.now() - PROBE.at < 3000) return cb(PROBE.active);
+  fetch(BASE + '/api/notice')
+    .then(r => (r.ok ? r.json() : null))
+    .then(j => { PROBE.active = published(j); PROBE.at = Date.now(); cb(PROBE.active); })
+    .catch(() => { PROBE.active = false; PROBE.at = Date.now(); cb(false); });
+}
+
+/* Тёмная страница-заглушка с виджетом */
 const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">' +
   '<meta name="viewport" content="width=device-width, initial-scale=1">' +
   '<title>FreshDelivery</title>' +
   '<style>body{margin:0;min-height:100vh;background:#0d1117;' +
   'font-family:Arial,sans-serif}</style></head>' +
-  '<body><script src="' + BASE + '/notice-widget.js?v=5"></script></body></html>';
+  '<body><script src="' + BASE + '/notice-widget.js?v=6"></script></body></html>';
 
-/* Щит работает ДО всех остальных маршрутов: закрытый сайт не отдаётся
-   никому, кроме админки, служебных адресов и самого виджета с публикацией. */
-app.use(function shield(req, res, next) {
-  if (!siteClosed()) {
-    /* открытый сайт тоже не кэшируем — старая версия не застрянет в браузере */
-    if (req.path === '/' || req.path === '/index.html') res.set('Cache-Control', 'no-store');
-    return next();
-  }
+function closedResponse(req, res, next) {
   const p = req.path;
   if (p === '/health' || p === '/notice-widget.js' || p === '/api/notice' ||
       p.startsWith('/admin') || p.startsWith('/api/admin') ||
       p.startsWith('/uploads') || p.startsWith('/media')) return next();
   res.set('Cache-Control', 'no-store');
   res.status(503).type('html').send(MAINT_HTML);
+}
+
+/* Щит работает ДО всех остальных маршрутов */
+app.use(function shield(req, res, next) {
+  const manual = manualMode();
+  if (manual === 'open') { res.set('Cache-Control', 'no-store'); return next(); }
+  if (manual === 'close') return closedResponse(req, res, next);
+  noticeActive(function (active) {
+    if (active) closedResponse(req, res, next);
+    else { res.set('Cache-Control', 'no-store'); next(); }
+  });
 });
 
-/* Управление щитом (для себя): mode=open — открыть сайт, mode=close — закрыть,
-   без mode — показать текущий статус. Без верного пароля не работает. */
+/* Ручной переключатель (запасной, без него всё работает само) */
 app.get('/api/admin/site-shield', (req, res) => {
   if (req.query.pass !== ADMIN_PASS) return res.status(403).send('Неверный пароль');
   if (req.query.mode === 'close') {
-    setSiteClosed(true);
-    return res.type('html').send('Щит ВКЛЮЧЁН — сайт закрыт (на заглушке работает публикация)');
+    setManual('close');
+    return res.type('html').send('Сайт закрыт принудительно (mode=close)');
   }
   if (req.query.mode === 'open') {
-    setSiteClosed(false);
-    return res.type('html').send('Щит ВЫКЛЮЧЕН — сайт открыт');
+    setManual('open');
+    return res.type('html').send('Сайт открыт принудительно (mode=open)');
   }
-  return res.type('html').send('Щит сейчас: ' + (siteClosed() ? 'ВКЛЮЧЁН (сайт закрыт)' : 'ВЫКЛЮЧЕН (сайт открыт)'));
+  if (req.query.mode === 'auto') {
+    setManual(null);
+    return res.type('html').send('Авто-режим: щит следует за публикацией');
+  }
+  const m = manualMode();
+  return res.type('html').send('Режим: ' + (m === 'open' ? 'открыт принудительно' :
+    m === 'close' ? 'закрыт принудительно' : 'авто (щит следует за публикацией)'));
 });
 
 /* ==================== конец щита ==================== */
@@ -94,7 +132,7 @@ app.get('/health', (req, res) => res.json({ ok: true }));
 /* Статика: admin.html, notice-widget.js и медиа из public/ */
 app.use(express.static(path.join(__dirname, 'public')));
 
-/* Главная страница из корня: чистим сниппет, выставляем ?v=5,
+/* Главная страница из корня: чистим сниппет, выставляем ?v=6,
    вставляем виджет, если его нет в файле */
 let INDEX = null;
 function getIndex() {
@@ -103,9 +141,9 @@ function getIndex() {
     html = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, function (m) {
       return /__FD_NOTICE_STATE|fd_notice_v1|fdMyAudio/.test(m) ? '' : m;
     });
-    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=5');
+    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=6');
     if (!html.includes('notice-widget.js')) {
-      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=5"></script></body>');
+      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=6"></script></body>');
     }
     INDEX = html;
   }
@@ -118,5 +156,5 @@ app.get('/index.html', (req, res) => res.type('html').send(getIndex()));
 app.listen(PORT, () => {
   console.log('Сервер запущен');
   console.log('Админка:   ' + BASE + '/admin.html');
-  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js?v=5"></script>');
+  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js?v=6"></script>');
 });
