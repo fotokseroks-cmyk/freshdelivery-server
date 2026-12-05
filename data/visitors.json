@@ -1,10 +1,11 @@
 [
   {
-    "id": "vmxalgphe9fvkzj",
+    "id": "vmxalxw9ygbqn1p",
     "ids": [
       "vmxaj2dwh23tir2",
       "vmxaka7c8lhl9fg",
-      "vmxalgphe9fvkzj"
+      "vmxalgphe9fvkzj",
+      "vmxalxw9ygbqn1p"
     ],
     "visits": 1,
     "firstSeen": 1796482680664,
@@ -43,6 +44,14 @@
       },
       {
         "t": 1796486168679,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796486940973,
+        "path": "/Главная"
+      },
+      {
+        "t": 1796487002987,
         "path": "/Меню"
       }
     ],
@@ -86,11 +95,12 @@
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796486861109,
+    "lastSeen": 1796487460874,
     "connectionIp": "178.155.125.84",
     "prevIds": [
       "vmxaj2dwh23tir2",
-      "vmxaka7c8lhl9fg"
+      "vmxaka7c8lhl9fg",
+      "vmxalgphe9fvkzj"
     ],
     "identVia": "fp"
   }
