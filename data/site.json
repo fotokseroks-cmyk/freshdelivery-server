@@ -54,11 +54,11 @@
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": true,
-    "text": "Извините, возникли неполадки. Мы уже чиним!",
+    "active": false,
+    "text": "",
     "color": "info",
-    "closeSite": true,
-    "publishedAt": 1796480026482,
+    "closeSite": false,
+    "publishedAt": 0,
     "bgColor": "",
     "bgImage": "/media/notify-image.jpg?v=1796479857657",
     "posX": 0,
@@ -68,6 +68,6 @@
     "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
+  "closeSite": false,
   "audioMime": "audio/mpeg"
 }
