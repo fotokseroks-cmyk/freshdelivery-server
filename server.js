@@ -1,9 +1,10 @@
 /* freshdelivery-server — версия на Express.
    Файлы: sw.js (сторож), server-admin.js (API), public/ (admin.html, notice-widget.js), index.html.
-   v6.7: проверка публикации по внутреннему адресу (мгновенно);
-   если проверка не прошла — сайт считается ЗАКРЫТЫМ;
+   v6.8: проверка публикации по внутреннему адресу (память 0,5 сек —
+   снятие публикации подхватывается сразу);
    заглушка сама опрашивает сервер каждые 1,5 сек и перезагружается,
-   когда публикация снята — сайт открывается за 1,5–3 секунды.
+   когда публикация снята — сайт открывается за 2–4 секунды;
+   ссылки на виджет подняты до v=7, чтобы браузеры взяли новый виджет.
    Ручной запасной вариант (не обязателен):
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=open  — открыть сайт всегда,
    .../api/admin/site-shield?pass=ПАРОЛЬ&mode=close — закрыть всегда,
@@ -55,7 +56,7 @@ function published(j) {
    Если ответа нет или он с ошибкой — считаем сайт ЗАКРЫТЫМ:
    заглушка вместо сайта, никогда не наоборот. */
 function noticeActive(cb) {
-  if (Date.now() - PROBE.at < 3000) return cb(PROBE.active);
+  if (Date.now() - PROBE.at < 500) return cb(PROBE.active);
   var done = false;
   function finish(v) {
     if (done) return;
@@ -83,7 +84,7 @@ const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">'
   '<title>FreshDelivery</title>' +
   '<style>body{margin:0;min-height:100vh;background:#0d1117;' +
   'font-family:Arial,sans-serif}</style></head>' +
-  '<body><script src="' + BASE + '/notice-widget.js?v=6"></script>' +
+  '<body><script src="' + BASE + '/notice-widget.js?v=7"></script>' +
   '<script>(function(){' +
   'function chk(){' +
   'fetch("' + BASE + '/api/notice",{cache:"no-store"})' +
@@ -91,10 +92,10 @@ const MAINT_HTML = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8">'
   '.then(function(j){' +
   'var closedNow=(j.active&&j.closeSite)||(j.video&&j.videoUrl);' +
   'if(!closedNow){' +
-  'var last=0;try{last=Number(sessionStorage.getItem("fd_reload_at")||0)}catch(e){}' +
+  'var last=0;try{last=Number(sessionStorage.getItem("fd_stub_reload_at")||0)}catch(e){}' +
   'var now=Date.now();' +
   'if(now-last>5000){' +
-  'try{sessionStorage.setItem("fd_reload_at",String(now))}catch(e){}' +
+  'try{sessionStorage.setItem("fd_stub_reload_at",String(now))}catch(e){}' +
   'location.reload()}' +
   '}' +
   '})' +
@@ -169,9 +170,9 @@ function getIndex() {
     html = html.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, function (m) {
       return /__FD_NOTICE_STATE|fd_notice_v1|fdMyAudio/.test(m) ? '' : m;
     });
-    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=6');
+    html = html.replace(/(notice-widget\.js)(\?v=\d+)?/g, '$1?v=7');
     if (!html.includes('notice-widget.js')) {
-      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=6"></script></body>');
+      html = html.replace('</body>', '<script src="' + BASE + '/notice-widget.js?v=7"></script></body>');
     }
     html = html.replace(/<head[^>]*>/i, function (m) { return m + DARK; });
     if (html.indexOf('fdInstDark') === -1) html = DARK + html;
@@ -192,5 +193,5 @@ app.get('/index.html', (req, res) => {
 app.listen(PORT, () => {
   console.log('Сервер запущен');
   console.log('Админка:   ' + BASE + '/admin.html');
-  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js?v=6"></script>');
+  console.log('Счётчик:   <script src="' + BASE + '/notice-widget.js?v=7"></script>');
 });
