@@ -55,10 +55,10 @@
   "videoMime": "video/webm",
   "notice": {
     "active": true,
-    "text": "Извините, возникли неполадки. Мы уже чиним!",
+    "text": "Сайт на профилактике",
     "color": "info",
     "closeSite": false,
-    "publishedAt": 1796480855213,
+    "publishedAt": 1796482161077,
     "bgColor": "",
     "bgImage": "",
     "posX": 0,
