@@ -57,8 +57,8 @@
     "active": true,
     "text": "Извините, возникли неполадки. Мы уже чиним!",
     "color": "info",
-    "closeSite": true,
-    "publishedAt": 1796476549800,
+    "closeSite": false,
+    "publishedAt": 1796476654841,
     "bgColor": "",
     "bgImage": "",
     "posX": 0,
@@ -68,6 +68,6 @@
     "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
+  "closeSite": false,
   "audioMime": "audio/mpeg"
 }
