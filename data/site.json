@@ -40,8 +40,8 @@
   ],
   "siteTs": 1796421186514,
   "vnotice": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "когда шеф секунду спустя сказала что я прааав )",
     "color": "info",
     "bgColor": "",
     "full": true,
@@ -50,7 +50,7 @@
     "posY": 200,
     "videoUrl": "/media/notify-video.webm?v=1796475870600",
     "videoTitle": "ice_video_20260809-154009.webm",
-    "publishedAt": 0
+    "publishedAt": 1796475907189
   },
   "videoMime": "video/webm",
   "notice": {
