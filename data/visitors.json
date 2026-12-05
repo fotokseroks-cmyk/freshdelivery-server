@@ -298,14 +298,14 @@
     "tzName": "Europe/Moscow",
     "tzo": 180,
     "net": "4G / быстрый · ≈5.85 Мбит/с",
-    "tabActive": "Свернул сайт / ушёл",
+    "tabActive": "Вкладка активна",
     "touch": "Без сенсора (мышь)",
     "orient": "горизонтально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru, en",
-    "adblock": "Обнаружен",
+    "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796498566559,
+    "lastSeen": 1796499186069,
     "vpnReason": "IP принадлежит дата-центру/VPN-сервису (EDIS GmbH)",
     "connectionIp": "194.71.227.103",
     "city": "Брюссельский столичный регион",
@@ -313,5 +313,107 @@
     "ip": "194.71.227.103",
     "isp": "EDIS GmbH",
     "ipRange": "194.71.227.x"
+  },
+  {
+    "id": "vmxg3ruabjg83",
+    "ids": [
+      "vmxg3ruabjg83"
+    ],
+    "visits": 1,
+    "firstSeen": 1796499197194,
+    "pages": [
+      {
+        "t": 1796499197194,
+        "path": "/FreshDelivery"
+      }
+    ],
+    "ips": [
+      "194.71.227.103"
+    ],
+    "ipLog": [
+      {
+        "t": 1796499197194,
+        "ip": "194.71.227.103"
+      }
+    ],
+    "source": "e.mail.ru",
+    "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
+    "os": "Windows · 64-бит · Windows 10 · 2004",
+    "browser": "Yandex 26.11.0.0",
+    "screen": "1920×1080",
+    "lang": "ru · пояс Europe/Moscow (UTC+3)",
+    "battery": 100,
+    "charging": true,
+    "curPath": "/FreshDelivery",
+    "fp": "FP-NJ4CO917REI",
+    "soft": "S-143P74Q",
+    "vpn": true,
+    "tzName": "Europe/Moscow",
+    "tzo": 180,
+    "browserCountry": "RU",
+    "net": "4G / быстрый · ≈10 Мбит/с",
+    "tabActive": "Свернул сайт / ушёл",
+    "touch": "Без сенсора (мышь)",
+    "orient": "горизонтально",
+    "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "langs": "ru, en",
+    "adblock": "Не обнаружен",
+    "notifPerm": "Уведомления: запрещены",
+    "lastSeen": 1796499765110,
+    "vpnReason": "IP из дата-центра (характерно для VPN)",
+    "connectionIp": "194.71.227.103",
+    "webrtcLeak": "194.71.227.103",
+    "webrtcRange": "194.71.227.x"
+  },
+  {
+    "id": "vmxi5sfg4m8kth",
+    "ids": [
+      "vmxi5sfg4m8kth"
+    ],
+    "visits": 1,
+    "firstSeen": 1796499204749,
+    "pages": [
+      {
+        "t": 1796499204749,
+        "path": "/FreshDelivery"
+      }
+    ],
+    "ips": [
+      "194.71.227.103"
+    ],
+    "ipLog": [
+      {
+        "t": 1796499204749,
+        "ip": "194.71.227.103"
+      }
+    ],
+    "source": "Прямой заход",
+    "model": "Компьютер · 4 ядер · ≈8 ГБ ОЗУ",
+    "os": "Windows · 64-бит · Windows 10 · 2004",
+    "browser": "Yandex 26.11.0.0",
+    "screen": "1920×1080",
+    "lang": "ru-RU · пояс Europe/Moscow (UTC+3)",
+    "battery": 100,
+    "charging": true,
+    "curPath": "/FreshDelivery",
+    "fp": "FP-36GM0T19JWX",
+    "soft": "S-UDROT7I",
+    "vpn": true,
+    "tzName": "Europe/Moscow",
+    "tzo": 180,
+    "browserCountry": "RU",
+    "net": "4G / быстрый · ≈3.65 Мбит/с",
+    "tabActive": "Свернул сайт / ушёл",
+    "touch": "Без сенсора (мышь)",
+    "orient": "горизонтально",
+    "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "langs": "ru-RU, ru, en-US, en",
+    "adblock": "Не обнаружен",
+    "notifPerm": "Уведомления: запрещены",
+    "lastSeen": 1796499620128,
+    "vpnReason": "IP из дата-центра (характерно для VPN)",
+    "connectionIp": "194.71.227.103",
+    "webrtcLeak": "194.71.227.103",
+    "webrtcRange": "194.71.227.x"
   }
 ]
