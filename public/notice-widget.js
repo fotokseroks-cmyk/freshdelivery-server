@@ -1,5 +1,6 @@
-/* notice-widget.js — ФИНАЛЬНАЯ версия. Вставьте на страницы сайта:
+/* notice-widget.js — ФИНАЛЬНАЯ версия, ВСЁ В ОДНОМ ФАЙЛЕ. Вставьте на страницы сайта:
      <script src="https://АДРЕС-ВАШЕГО-СЕРВЕРА/notice-widget.js"></script>
+   (в <head>, без async и defer — чтобы мгновенное закрытие срабатывало до отрисовки)
    Скрипт показывает уведомление (или тёмный экран при полном закрытии)
    и передаёт в админку данные о посетителях: устройство, город, IP,
    провайдер, батарея, страницы, VPN (4 слоя), подсеть IP и отпечаток железа.
@@ -7,28 +8,24 @@
    ЗАМЕНА ОБЪЯВЛЕНИЯ В ЛЮБУЮ СТОРОНУ: публикуешь видео поверх картинки —
    картинка автоматически снимается и показывается видео; публикуешь
    картинку поверх видео — видео автоматически снимается и показывается
-   картинка. Выбор закрепляется и не «откатывается», работает даже если
-   сервер не хранит дату публикации. Старое объявление полностью
-   останавливается и удаляется — звук не двоится и не играет после снятия.
+   картинка. Выбор закрепляется и не «откатывается». Старое объявление
+   полностью останавливается и удаляется — звук не двоится и не играет
+   после снятия.
    NEW: демо-шторка по умолчанию УДАЛЕНА — без публикации не показывается
    ничего, только сайт.
-   FIX: тёмный экран показывает картинку ЦЕЛИКОМ. Размытые края — только
-   если картинка вертикальная, а экран горизонтальный. Горизонтальная
-   картинка — без размытого фона вовсе.
-   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН. Большой вшитый серверный скрипт-щит
-   (он дублировал виджет и каждые 15 секунд доливал слой текста —
-   «бесконечное двоение») удаляется при старте, а его щиты перехватываются
-   в момент рождения и никогда не попадают на страницу. Маленький
-   скрипт-состояние (__FD_NOTICE_STATE) НЕ удаляется — он нужен для
-   мгновенного закрытия.
-   FIX: САЙТ ЗАКРЫТ СРАЗУ ПРИ ОБНОВЛЕНИИ. Если по вшитому состоянию
-   или кэшу сайт должен быть закрыт, тело страницы скрывается
-   синхронно, до отрисовки контента — грубое обновление не показывает
-   сайт ни на мгновение. Показывается только наш щит. Когда объявление
-   снято — сайт открывается сам.
+   FIX: тёмный экран показывает картинку ЦЕЛИКОМ, текст лежит ПО ЦЕНТРУ
+   поверх картинки.
+   FIX: САЙТ ЗАКРЫТ СРАЗУ ПРИ ОБНОВЛЕНИИ. Тело страницы скрывается
+   синхронно, до отрисовки контента; показывается только наш щит.
+   FIX: СЕРВЕРНЫЙ ДУБЛЬ УСТРАНЁН (всё в этом же файле):
+     1) CSS-правило действует в момент парсинга страницы — самозванец
+        рождается сразу невидимым, гонки со скриптами нет в принципе;
+     2) перехват appendChild — чужой щит не попадает на страницу;
+     3) большой вшитый серверный скрипт-самозванец удаляется при старте.
+        Маленький скрипт-состояние __FD_NOTICE_STATE НЕ удаляется —
+        он нужен для мгновенного закрытия.
    FIX: если экран объявления пропал, хотя сервер всё ещё говорит,
-   что оно активно, — виджет сам мягко перерисовывает его через 8 секунд,
-   без перезагрузки гостя.
+   что оно активно, — виджет сам мягко перерисовывает его через 8 секунд.
    FIX: крестик закрывает и музыку уведомления — она не играет в фоне.
    NEW: музыка сайта ставится на паузу, пока сайт закрыт тёмным экраном
    или видео на весь экран, и сама возвращается, когда сайт открыт снова.
@@ -36,12 +33,26 @@
    один раз перезагружает страницу гостя. Если гость закрыл баннер
    крестиком — страница не перезагружается до новой публикации.
    FIX: ID гостя создаётся даже если хранилище браузера заблокировано.
-   NEW: постоянная кнопка звука 🔊 — включается, когда играет музыка
+   NEW: постоянная кнопка звука — включается, когда играет музыка
    уведомления. Музыка уведомления стартует после первого касания гостя.
    Гео-данные запрашиваются на русском языке (lang=ru). */
 (function () {
   var base = '';
   try { base = new URL(document.currentScript.src).origin; } catch (e) {}
+
+  /* ---------- Страж против самозванца: CSS-убийца ---------- */
+  /* Правило применяется браузером в момент парсинга страницы —
+     без гонки со скриптами. Наш щит всегда с меткой data-fd-notice,
+     поэтому его правило не трогает. Самозванец рождается невидимым. */
+  try {
+    var kill = document.createElement('style');
+    kill.id = 'fdKillImposter';
+    kill.textContent =
+      '#fdWidgetShield:not([data-fd-notice]),' +
+      '#fdSrvShield:not([data-fd-notice]),' +
+      '#fdSrvVideoShield:not([data-fd-notice]){display:none!important}';
+    (document.head || document.documentElement).appendChild(kill);
+  } catch (e) {}
 
   /* ---------- Данные об устройстве ---------- */
   var ua = navigator.userAgent || '';
@@ -757,12 +768,8 @@
   var DISMISS_KEY = 'fd_notice_dismissed';
   var VDISMISS_KEY = 'fd_vnotice_dismissed';
 
-  /* Демо-шторка по умолчанию УДАЛЕНА: если в админке ничего
-     не опубликовано — у гостя не показывается ничего, только сайт. */
   var DEFAULT_NOTICE = { active: false };
-
   var FD_TAG = 'data-fd-notice';
-
   var noticeDismissed = false;
 
   function stopNoticeMusic() {
@@ -804,7 +811,7 @@
     }
   }
 
-  /* ---------- Кнопка звука музыки: живёт постоянно ---------- */
+  /* ---------- Кнопка звука музыки ---------- */
   var musicMuted = false;
   var musicBtn = null;
   function ensureMusicBtn() {
@@ -849,26 +856,19 @@
     fdGen++;
     stopNoticeMusic();
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield, #fdWidgetShield');
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
     try { document.body.style.paddingTop = ''; } catch (e) {}
   }
   function removeOldBlocks() {
     try {
-      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield, #fdSrvShield, #fdWidgetShield');
+      var olds = document.querySelectorAll('[' + FD_TAG + '], #fdSrvVideoShield:not([data-fd-notice]), #fdSrvShield:not([data-fd-notice])');
       for (var i = 0; i < olds.length; i++) pauseAndRemove(olds[i]);
     } catch (e) {}
   }
 
-  /* ---------- Самозванец: УДАЛЁН НАСОВСЕМ ---------- */
-  /* Большой вшитый серверный скрипт-щит дублировал виджет и каждые
-     15 секунд доливал слой текста («бесконечное двоение») — он
-     удаляется при старте. Маленький скрипт-состояние НЕ удаляется:
-     он безвреден и даёт мгновенное закрытие. Любой чужой щит
-     (fdWidgetShield, fdSrvShield, fdSrvVideoShield без нашей метки)
-     перехватывается в момент рождения и никогда не попадает на
-     страницу. */
+  /* ---------- Страж самозванца: перехват рождения ---------- */
   function guardShields() {
     try {
       var olds = document.querySelectorAll('#fdSrvShield:not([data-fd-notice]), #fdSrvVideoShield:not([data-fd-notice]), #fdWidgetShield:not([data-fd-notice])');
@@ -882,7 +882,7 @@
         if (n && n.nodeType === 1 && !n.getAttribute('data-fd-notice')) {
           var id = n.id || '';
           if (id === 'fdWidgetShield' || id === 'fdSrvShield' || id === 'fdSrvVideoShield') {
-            return n; /* молча в «пустоту»: на странице его не будет */
+            return n; /* в «пустоту»: на странице его не будет */
           }
         }
       } catch (e) {}
@@ -897,19 +897,13 @@
   try {
     Array.prototype.forEach.call(document.scripts, function (s) {
       var t = s.textContent || '';
-      /* Удаляем только БОЛЬШОЙ вшитый скрипт-самозванец: он целиком
-         дублирует виджет и двоит текст. Маленький скрипт-состояние
-         оставляем — он нужен для мгновенного закрытия сайта. */
+      /* Удаляем только БОЛЬШОЙ вшитый скрипт-самозванец. Маленький
+         скрипт-состояние оставляем — он даёт мгновенное закрытие сайта. */
       if (t.indexOf('__FD_NOTICE_STATE') > -1 && t.length > 1000) s.remove();
     });
   } catch (e) {}
 
   /* ---------- Мгновенное закрытие сайта при обновлении ---------- */
-  /* Если по вшитому состоянию сервера или кэшу сайт должен быть
-     закрыт — тело страницы скрывается СИНХРОННО, до отрисовки
-     контента. Грубое обновление не показывает сайт ни на мгновение.
-     Показывается только наш щит. Когда объявление снято — сайт
-     открывается сам. */
   var coverStyle = null;
   function ensureCoverStyle() {
     if (coverStyle) return;
@@ -937,42 +931,42 @@
     if (stateIsCover(instantState())) ensureCoverStyle();
   })();
 
- /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
-function startMusicIfAny(notice) {
-  if (!notice || !notice.musicUrl) return;
-  var myGen = fdGen;
-  var started = false;
-  function play() {
-    if (started) return;
-    started = true;
-    if (myGen !== fdGen) return;
-    try {
-      var a = window.fdMyAudio;
-      if (!a) {
-        a = new Audio();
-        a.loop = true;
-        a.preload = 'auto';
-        window.fdMyAudio = a;
-      }
-      var url = base + notice.musicUrl;
-      var absUrl = url;
-      try { absUrl = new URL(url, location.href).href; } catch (e) {}
-      if (!a.paused && a.src === absUrl) return;
-      a.pause();
-      a.src = url;
-      a.muted = musicMuted;
-      a.volume = Math.max(0, Math.min(1, (notice.volume == null ? 35 : notice.volume) / 100));
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () {});
-      window.__fdMusic = a;
-      showMusicBtn();
-    } catch (e) {}
+  /* ---------- Музыка уведомления: стартует после первого касания гостя ---------- */
+  function startMusicIfAny(notice) {
+    if (!notice || !notice.musicUrl) return;
+    var myGen = fdGen;
+    var started = false;
+    function play() {
+      if (started) return;
+      started = true;
+      if (myGen !== fdGen) return;
+      try {
+        var a = window.fdMyAudio;
+        if (!a) {
+          a = new Audio();
+          a.loop = true;
+          a.preload = 'auto';
+          window.fdMyAudio = a;
+        }
+        var url = base + notice.musicUrl;
+        var absUrl = url;
+        try { absUrl = new URL(url, location.href).href; } catch (e) {}
+        if (!a.paused && a.src === absUrl) return;
+        a.pause();
+        a.src = url;
+        a.muted = musicMuted;
+        a.volume = Math.max(0, Math.min(1, (notice.volume == null ? 35 : notice.volume) / 100));
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () {});
+        window.__fdMusic = a;
+        showMusicBtn();
+      } catch (e) {}
+    }
+    if (document.body) {
+      document.addEventListener('pointerdown', play, { once: true });
+      document.addEventListener('touchstart', play, { once: true });
+    }
   }
-  if (document.body) {
-    document.addEventListener('pointerdown', play, { once: true });
-    document.addEventListener('touchstart', play, { once: true });
-  }
-}
 
   function renderShield(n) {
     removeOldBlocks();
@@ -1230,8 +1224,8 @@ function startMusicIfAny(notice) {
     try { location.reload(); } catch (e) {}
   }
   function blockOnScreen(n) {
-    if (n.video) return !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield video');
-    if (n.closeSite) return !!document.getElementById('fdWidgetShield');
+    if (n.video) return !!document.querySelector('[data-fd-notice] video, #fdSrvVideoShield[data-fd-notice] video');
+    if (n.closeSite) return !!document.querySelector('#fdWidgetShield[data-fd-notice]');
     return !!document.querySelector('[data-fd-notice]');
   }
   function armWatchdog(n, sig) {
@@ -1264,8 +1258,6 @@ function startMusicIfAny(notice) {
         lastSig = sig;
         noticeDismissed = false;
         var covered = !!(n && n.active && (n.closeSite || (n.video && n.videoFull)));
-        /* Мгновенное закрытие: сайт скрыт с самого старта — остаёмся
-           скрытыми, пока он закрыт. Сайт открыт — открываем. */
         if (covered) ensureCoverStyle(); else removeCoverStyle();
         if (covered && !prevCovered) pauseSiteMedia();
         if (!covered && prevCovered) resumeSiteMedia();
