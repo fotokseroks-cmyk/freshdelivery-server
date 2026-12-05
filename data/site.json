@@ -54,11 +54,11 @@
   },
   "videoMime": "video/webm",
   "notice": {
-    "active": true,
-    "text": "Сайт временно не работает",
+    "active": false,
+    "text": "",
     "color": "info",
-    "closeSite": true,
-    "publishedAt": 1796504283738,
+    "closeSite": false,
+    "publishedAt": 0,
     "bgColor": "",
     "bgImage": "",
     "posX": 1,
@@ -68,6 +68,6 @@
     "musicTitle": ""
   },
   "bgMime": "image/jpeg",
-  "closeSite": true,
+  "closeSite": false,
   "audioMime": "audio/mpeg"
 }
