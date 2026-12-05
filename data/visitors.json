@@ -1,8 +1,9 @@
 [
   {
-    "id": "vmxaj2dwh23tir2",
+    "id": "vmxaka7c8lhl9fg",
     "ids": [
-      "vmxaj2dwh23tir2"
+      "vmxaj2dwh23tir2",
+      "vmxaka7c8lhl9fg"
     ],
     "visits": 1,
     "firstSeen": 1796482680664,
@@ -21,6 +22,22 @@
       },
       {
         "t": 1796483428833,
+        "path": "/Главная"
+      },
+      {
+        "t": 1796484247385,
+        "path": "/"
+      },
+      {
+        "t": 1796484247882,
+        "path": "/Главная"
+      },
+      {
+        "t": 1796484293990,
+        "path": "/Меню"
+      },
+      {
+        "t": 1796484398020,
         "path": "/Главная"
       }
     ],
@@ -57,14 +74,18 @@
     "tzo": 180,
     "browserCountry": "RU",
     "net": "4G / быстрый · ≈10 Мбит/с",
-    "tabActive": "Вкладка активна",
+    "tabActive": "Свернул сайт / ушёл",
     "touch": "Без сенсора (мышь)",
     "orient": "вертикально",
     "gpu": "ANGLE (AMD, AMD Radeon HD 7700 Series (0x0000683F) Direct3D11 vs_5_0 ps_5_0, D3D11) · Google Inc. (AMD)",
     "langs": "ru-RU, ru, en-US, en",
     "adblock": "Не обнаружен",
     "notifPerm": "Уведомления: запрещены",
-    "lastSeen": 1796483864648,
-    "connectionIp": "178.155.125.84"
+    "lastSeen": 1796484459214,
+    "connectionIp": "178.155.125.84",
+    "prevIds": [
+      "vmxaj2dwh23tir2"
+    ],
+    "identVia": "fp"
   }
 ]
